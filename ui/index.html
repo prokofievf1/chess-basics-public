@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN" class="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>西洋棋入门</title>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/learn.css">
+<link rel="stylesheet" href="css/chessground.base.css">
+<link rel="stylesheet" href="css/chessground.brown.css">
+<link rel="stylesheet" href="css/offline.css">
+<link rel="stylesheet" href="css/course.css">
+<script defer src="vendor/chessground.js"></script>
+<script defer src="vendor/rules.js"></script>
+<script defer src="vendor/course-locales.js"></script>
+<script defer src="locales/index.js"></script>
+<script defer src="locales/cs.js"></script>
+<script defer src="locales/fi.js"></script>
+<script defer src="locales/ru.js"></script>
+<script defer src="locales/pl.js"></script>
+<script defer src="locales/de.js"></script>
+<script defer src="locales/ja.js"></script>
+<script defer src="vendor/exercises.js"></script>
+<script defer src="vendor/legacy-exercises.js"></script>
+<script defer src="vendor/puzzles.js"></script>
+<script defer src="vendor/puzzle-replies.js"></script>
+<script defer src="vendor/foundations.js"></script>
+<script defer src="vendor/expansion.js"></script>
+<script defer src="vendor/expansion-replies.js"></script>
+<script defer src="study-curriculum.js"></script>
+<script defer src="puzzle-engine.js"></script>
+<script defer src="lichess-puzzle.js"></script>
+<script defer src="course-coaching.js"></script>
+<script defer src="locales/coaching.js"></script>
+<script defer src="course-review.js"></script>
+<script defer src="course-themes.js"></script>
+<script defer src="course-storage.js"></script>
+<script defer src="course.js"></script>
+</head>
+<body class="course-app light brown cburnett coords-out is2d">
+<header id="top">
+  <nav class="course-main-nav">
+    <button class="course-nav-button" id="home" type="button"></button>
+    <button class="course-nav-button" id="analysis-board" type="button"></button>
+    <button class="course-nav-button" id="review-library" type="button"></button>
+  </nav>
+  <button class="course-nav-button" id="appearance" type="button" aria-haspopup="dialog"></button>
+</header>
+<p id="save-warning" role="status" hidden></p>
+<main id="course" aria-live="polite"></main>
+<dialog id="promotion"></dialog>
+<dialog id="restart-topic" aria-labelledby="restart-heading" aria-describedby="restart-description"></dialog>
+<dialog id="appearance-dialog" aria-labelledby="settings-heading">
+  <h2 id="settings-heading"></h2>
+  <label class="appearance-row">
+    <span id="settings-language-label"></span>
+    <select id="language">
+      <option value="0" lang="zh-CN">简体中文</option>
+      <option value="1" lang="zh-TW">繁體中文</option>
+      <option value="2" lang="en">English</option>
+      <option value="3" lang="cs">Čeština</option>
+      <option value="4" lang="fi">Suomi</option>
+      <option value="5" lang="ru">Русский</option>
+      <option value="6" lang="pl">Polski</option>
+      <option value="7" lang="de">Deutsch</option>
+      <option value="8" lang="ja">日本語</option>
+    </select>
+  </label>
+  <label class="appearance-row">
+    <span id="settings-theme-label"></span>
+    <select id="theme">
+      <option value="light">白底</option><option value="dark">黑底</option><option value="system">跟隨系統</option>
+      <option value="paper">紙白</option><option value="ocean">深海</option><option value="forest">森林</option>
+    </select>
+  </label>
+  <div class="settings-sound">
+    <button class="button button-empty" id="sound" type="button"></button>
+  </div>
+  <div id="settings-preferences"></div>
+  <div id="theme-preview" aria-hidden="true"></div>
+  <button class="button" id="settings-close" type="button"></button>
+</dialog>
+</body>
+</html>

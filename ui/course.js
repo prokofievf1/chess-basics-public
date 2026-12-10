@@ -1,0 +1,1347 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const app = $('course');
+const first = ['rook','bishop','queen','king','knight','pawn','setup','castling','enpassant','stalemate','checkmate1'];
+const second = ['capture','protection','combat','check1','outOfCheck','value','check2'];
+const study = registerStudy(puzzleBank,foundationBank,expansionBank);
+const supplementalBasics=(ids,page)=>ids.flatMap(id=>[id,...registerSupplement(id,expansionBank[id],page)]);
+supplementalBasics(first,0);
+supplementalBasics(second,1);
+const originalBank = {...exerciseBank,...puzzleBank,...foundationBank};
+const oldQuestions = {...originalBank,...studySets};
+const oldGroups = {...studyGroups};
+const oldPages = balanceStudy(originalBank,[first,second,...study.map(lesson=>lesson.topics)],expansionBank);
+const chapters = arrangeChapters();
+const pages = chapters.map(([,ids])=>ids);
+const pageTitles = chapters.map(([title])=>title);
+const mateLimits = {mateOne:1,endMateOne:1,mateTwo:2,endMateTwo:2,mateDeep:4};
+const offlineReplies = new WeakMap();
+for(const [theme,entries] of Object.entries(puzzleReplies)){
+  for(const [index,replies] of Object.entries(entries))offlineReplies.set(puzzleBank[theme][index],replies);
+}
+for(const [theme,entries] of Object.entries(expansionReplies)){
+  for(const [index,replies] of Object.entries(entries))offlineReplies.set(expansionBank[theme][index],replies);
+}
+const questions = {...originalBank,...studySets};
+const rounds = id => saved.attempts[id]&&!saved.attempts[id].revised&&legacyExerciseBank[id]
+  ? legacyExerciseBank[id] : questions[id];
+const pageFor = id => studyPages.get(id)??(second.includes(id)?1:0);
+const themeFor = id => studyGroups[id]?.topic??id;
+const roles = {p:'pawn',r:'rook',b:'bishop',n:'knight',q:'queen',k:'king'};
+const storage = 'chess-basics.course-180.v1';
+const courseStorage=createCourseStorage(storage,failed=>{
+  $('save-warning').hidden=!failed;
+  $('save-warning').textContent=failed?coachText('saveWarning'):'';
+});
+const saved=courseStorage.read();
+const queueReviewSave=(id,record)=>courseStorage.queue(id,record);
+const systemLanguage=String(navigator.language??'').toLowerCase();
+const systemLocale=systemLanguage.startsWith('zh')
+  ? (/^zh-(tw|hk|mo|hant)/.test(systemLanguage)?1:0)
+  : courseLanguages.indexOf(systemLanguage.split('-')[0]);
+const defaultLanguage=window.__installLanguage??(systemLocale<0?2:systemLocale);
+let language = Number.isInteger(saved.language)&&courseLanguages[saved.language]?saved.language:defaultLanguage;
+let page=0, key=first[0], mode='menu', number=0, scores=[], carried=0;
+let ground, board, item, collector, remaining, steps, assisted, solved, caseIndex=0, playback=0;
+let puzzlePath=[], puzzlePly=0, busy=false, wrongMove=null, wrongPreview=false, analysis, standaloneAnalysis;
+let previouslyDone=new Set(), pendingCheckpoints={};
+let hintVisible=false, solutionPly=0, helpAvailableAt=0;
+let takenLine=[], reviewFrom='menu', reviewEntry=null, reviewFilter='all';
+const chessgroundMove=(from,to)=>move(from,to);
+const examplePaces={slow:2400,normal:1550,fast:950};
+let layoutObserver;
+let renderedPanelKey;
+let renderFrame;
+const directoryScroll=new Map();
+let themePreview;
+const moveAudio = new Audio('sound/sfx/Move.mp3');
+const localized = (key, values) => courseTranslations[courseLanguages[language]]?.[key]??values[language]??values[2];
+const txt = (set, id,...values) => localized(set+'.'+id,courseLocales[set][id]).replace(/\{(\d+)\}/g,(_,i)=>String(values[Number(i)]??''));
+const t = (id,...values) => txt('wording',id,...values);
+const name = id => {
+  const topic=themeFor(id);
+  const title=localized('themes.'+topic+'.0',courseLocales.themes[topic][0]);
+  const group=studyGroups[id];
+  if(!group)return title;
+  return t('practiceSet',title,group.part);
+};
+const law = id => {
+  const topic=themeFor(id);
+  return localized('themes.'+topic+'.1',courseLocales.themes[topic][1]);
+};
+const caseText = (example, field) => localized('cases.'+themeFor(key)+'.'+field,example[field]);
+const lessonTitle = index => t('numberedLesson',index+1,t(pageTitles[index]));
+const percent = keys => Math.floor(100*keys.filter(completed).length/keys.length);
+const completed = id => Number.isInteger(saved.best[id])||!!saved.migratedComplete?.[id];
+const totalScore = () => carried+scores.reduce((sum,score)=>sum+score,0);
+const maxScore = id => 10*questions[id].length;
+const scoredMaximum=()=>carried?maxScore(key):
+  10*(questions[key].length-[...previouslyDone].filter(index=>!Number.isInteger(scores[index])).length);
+
+function remember(){courseStorage.save(saved);}
+function upgradeScores(){
+  if(saved.scoreVersion===2)return;
+  saved.legacyBest={...saved.best};
+  saved.best={};
+  saved.scoreVersion=2;
+  for(const [id,score] of Object.entries(saved.legacyBest)){
+    const question=exerciseBank[id]?.[10];
+    if(!question||!Number.isInteger(score)||saved.attempts[id])continue;
+    saved.attempts[id]={
+      number:10,scores:Array(10).fill(null),carried:score,questionFen:question.fen,fen:question.fen,
+      collector:question.origin,remaining:question.targets??[],steps:0,assisted:false,solved:false,revised:true,
+      previouslyDone:Array.from({length:10},(_,index)=>index),
+    };
+  }
+  remember();
+}
+function migrateGroups(){
+  if(saved.groupingVersion===1)return;
+  const destinations=new Map();
+  for(const [id,rows] of Object.entries(studySets))rows.forEach((row,index)=>destinations.set(row,{id,index}));
+  const sections=new Map();
+  const archive=[];
+  let destination;
+  for(const id of new Set([...Object.keys(saved.best),...Object.keys(saved.attempts),...Object.keys(saved.legacyBest??{})])){
+    const attempt=saved.attempts[id];
+    const rows=attempt&&!attempt.revised&&legacyExerciseBank[id]?legacyExerciseBank[id]:oldQuestions[id];
+    if(!rows)continue;
+    const topicId=oldGroups[id]?.topic??id;
+    const best=saved.best[id];
+    const oldBest=saved.legacyBest?.[id];
+    archive.push({id,topic:topicId,part:oldGroups[id]?.part??1,total:best??oldBest,
+      max:Number.isInteger(best)?10*rows.length:100,attempt});
+    const currentRows=(originalBank[topicId]??[]).concat(expansionBank[topicId]??[]);
+    for(const [index,row] of rows.entries()){
+      const equivalent=destinations.has(row)?row:currentRows.find(candidate=>candidate.fen===row.fen&&candidate.goal===row.goal);
+      const target=destinations.get(equivalent);
+      const grade=attempt?.scores?.[index];
+      const finished=Number.isInteger(grade)||Number.isInteger(best)&&!attempt||
+        attempt?.previouslyDone?.includes(index)||index<(attempt?.number??0);
+      const checkpoint=attempt?.number===index&&attempt.questionFen===row.fen;
+      if(!target||(!finished&&!checkpoint))continue;
+      const group=sections.get(target.id)??{scores:[],done:new Set(),checkpoints:{},carried:0};
+      sections.set(target.id,group);
+      if(Number.isInteger(grade))group.scores[target.index]=Math.max(grade,group.scores[target.index]??0);
+      else if(finished)group.done.add(target.index);
+      if(checkpoint){
+        group.checkpoints[target.index]={...attempt,questionFen:equivalent.fen};
+        group.carried+=attempt.carried??0;
+        if(saved.location?.key===id)destination=target;
+      }
+    }
+    delete saved.best[id];
+    delete saved.attempts[id];
+  }
+  saved.groupArchive=archive;
+  saved.migratedComplete={};
+  for(const [id,group] of sections){
+    const rows=questions[id];
+    const pending=rows.findIndex((_,index)=>!Number.isInteger(group.scores[index])&&!group.done.has(index));
+    const preferred=destination?.id===id&&!group.checkpoints[destination.index]?.solved?destination.index:pending;
+    if(preferred<0){saved.migratedComplete[id]=true;continue;}
+    const checkpoint=group.checkpoints[preferred];
+    delete group.checkpoints[preferred];
+    saved.attempts[id]={
+      ...initialCheckpoint(rows[preferred]),...checkpoint,number:preferred,revised:true,
+      scores:group.scores,carried:group.carried,previouslyDone:[...group.done],pendingCheckpoints:group.checkpoints,
+    };
+  }
+  if(destination&&saved.attempts[destination.id])saved.location={key:destination.id,page:pageFor(destination.id),screen:'play'};
+  else if(saved.location?.screen==='rules'){
+    const old=oldQuestions[saved.location.key]?.[0];
+    const target=destinations.get(old);
+    if(target)saved.location={key:target.id,page:pageFor(target.id),screen:'rules'};
+  }
+  saved.groupingVersion=1;
+  remember();
+}
+function initialCheckpoint(question){
+  return {questionFen:question.fen,fen:question.fen,collector:question.origin,remaining:question.targets??[],
+    steps:0,assisted:false,solved:false,puzzlePath:question.line??[],puzzlePly:0};
+}
+function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
+function button(text,handler,cls='button'){const b=make('button',cls,text);b.type='button';b.onclick=handler;return b;}
+function playMoveSound(){
+  if(saved.moveSound!==true)return;
+  moveAudio.currentTime=0;
+  moveAudio.play().catch(()=>{});
+}
+function theme(){
+  const background=['light','dark',...Object.keys(pageThemes)].includes(saved.background)?saved.background:'light';
+  const dark=background==='dark'||background==='ocean'||background==='forest'||(background==='system'&&darkDeviceTheme.matches);
+  document.documentElement.dataset.pageTheme=background;
+  for(const el of [document.documentElement,document.body]){
+    el.classList.toggle('light',!dark);
+    el.classList.toggle('dark',dark);
+  }
+  $('theme').value=background;
+}
+function toolbar(){
+  document.documentElement.lang=courseLanguages[language];
+  document.title=t('title');
+  $('language').value=String(language);
+  $('settings-language-label').textContent=t('language');
+  const soundEnabled=saved.moveSound===true;
+  $('sound').textContent=t(soundEnabled?'soundOn':'soundOff');
+  $('sound').setAttribute('aria-pressed',String(soundEnabled));
+  $('settings-theme-label').textContent=t('theme');
+  for(const option of $('theme').options)option.textContent=pageThemes[option.value]?.[language]??t(option.value);
+  $('appearance').textContent=$('settings-heading').textContent=coachText('settings');
+  $('settings-close').textContent=t('close');
+  $('home').textContent=coachText('home');
+  $('analysis-board').textContent=coachText('analysisBoard');
+  $('review-library').textContent=coachText('history');
+  for(const [id,active] of [['home',mode==='menu'],['analysis-board',mode==='analysis'&&analysis?.standalone],
+    ['review-library',mode==='library'||(mode==='record'&&reviewFrom==='library')]]){
+    if(active)$(id).setAttribute('aria-current','page');
+    else $(id).removeAttribute('aria-current');
+  }
+  applyBoardArtwork(appearanceChoices(saved));
+  theme();
+}
+function appearance(){
+  const dialog=$('appearance-dialog');
+  function setting(label,values,current,changed,display=t){
+    const row=make('label','appearance-row');
+    const select=make('select');
+    for(const value of values){
+      const option=make('option','',display(value));
+      option.value=value;select.append(option);
+    }
+    select.value=values.includes(current)?current:values[0];
+    select.onchange=()=>{changed(select.value);remember();render();};
+    row.append(make('span','',coaching[label]?coachText(label):t(label)),select);
+    return row;
+  }
+  const choice=appearanceChoices(saved);
+  const flat=choice.dimension==='flat';
+  $('settings-preferences').replaceChildren(
+    setting('boardDepth',['flat','dimensional'],choice.dimension,value=>{saved.boardDepth=value;appearance();},value=>value==='flat'?'2D':'3D'),
+    setting('pieceStyle',Object.keys(choice.pieces),choice.piece,value=>{
+      if(flat)saved.pieces=value;else saved.dimensionalPieces=value;
+    },value=>choice.pieces[value]),
+    setting('boardStyle',Object.keys(choice.boards),choice.board,value=>{
+      if(flat)saved.boardStyle=value;else saved.dimensionalBoard=value;
+    },value=>choice.boards[value][0]),
+    setting('exampleSpeed',['normal','slow','fast'],saved.examplePace,value=>{saved.examplePace=value;}),
+    setting('coordinates',['show','hide'],saved.coordinates,value=>{saved.coordinates=value;}),
+    setting('autoAdvance',['hide','show'],saved.autoAdvance?'show':'hide',value=>{saved.autoAdvance=value==='show';}));
+  if(!dialog.open)dialog.showModal();
+  themePreview??=LocalChessground.Chessground($('theme-preview'),{
+    fen:new Chess().fen(),viewOnly:true,coordinates:false,drawable:{enabled:false}});
+}
+
+function fitBoard(){
+  const layout=app.querySelector('.course-grid');
+  if(!layout)return;
+  const {height,width}=layout.getBoundingClientRect();
+  const stacked=window.matchMedia('(max-width:750px)').matches;
+  const value=Math.max(0,Math.floor(stacked?Math.min(width,height*.62):Math.min(height,width*.63)))+'px';
+  if(app.style.getPropertyValue('--board-fit')!==value)app.style.setProperty('--board-fit',value);
+}
+function saveScreen(screen){
+  saved.location={page,screen,key,chapter:pageTitles[page]};
+  remember();
+}
+function saveAttempt(){
+  if(mode!=='play')return;
+  const revised=rounds(key)===questions[key];
+  saved.attempts[key]={
+    number,scores:[...scores],carried,questionFen:item.fen,fen:board.fen({forceEnpassantSquare:true}),
+    collector,remaining:[...remaining],steps,assisted,solved,puzzlePath,puzzlePly,wrongMove,revised,
+    previouslyDone:[...previouslyDone],pendingCheckpoints,takenLine,
+  };
+  if(solved&&nextUnfinished()===-1){
+    const total=totalScore();
+    if(!Number.isInteger(saved.best[key])||total>=saved.best[key]){
+      saved.best[key]=total;
+      (saved.bestMax??={})[key]=scoredMaximum();
+    }
+  }
+  saveScreen('play');
+}
+function resume(id){
+  const attempt=saved.attempts[id];
+  const question=rounds(id)?.[attempt?.number];
+  if(!question||attempt.questionFen!==question.fen||!Array.isArray(attempt.scores))return false;
+  let restored;
+  try {restored=new Chess(attempt.fen);} catch {return false;}
+  const restoredLine=Array.isArray(attempt.takenLine)?attempt.takenLine.map(restoreUci):[];
+  if(restoredLine.length&&!question.targets){
+    try{
+      const replayed=getPosition(question.fen,restoredLine);
+      if(replayed.fen()===restored.fen())restored=replayed;
+    }catch{ /* Keep the saved FEN when an older move sequence cannot be replayed. */ }
+  }
+  key=id;
+  page=pageFor(id);
+  mode='play';
+  number=attempt.number;
+  item=question;
+  board=restored;
+  scores=[...attempt.scores];
+  previouslyDone=new Set(attempt.previouslyDone??[]);
+  pendingCheckpoints=attempt.pendingCheckpoints??{};
+  carried=attempt.carried??0;
+  collector=attempt.collector;
+  remaining=new Set(Array.isArray(attempt.remaining)?attempt.remaining:question.targets??[]);
+  steps=attempt.steps;
+  assisted=attempt.assisted;
+  solved=attempt.solved;
+  puzzlePath=(Array.isArray(attempt.puzzlePath)?attempt.puzzlePath:question.line??[]).map(restoreUci);
+  puzzlePly=attempt.puzzlePly??0;
+  takenLine=restoredLine;
+  wrongMove=attempt.wrongMove?restoreUci(attempt.wrongMove):null;
+  if(attempt.wrongMove!==wrongMove&&wrongMove&&(wrongMove===puzzlePath[puzzlePly]||(!question.line&&question.moves.includes(wrongMove)))){
+    wrongMove=null;
+    assisted=false;
+  }
+  wrongPreview=false;
+  helpAvailableAt=performance.now()+2000;
+  busy=false;
+  saveScreen('play');
+  if(solved&&item.line&&!item.drill){
+    mode='solution';
+    solutionPly=attempt.scores[number]>0?puzzlePath.length:Math.min(puzzlePly+1,puzzlePath.length);
+  }
+  render();
+  return true;
+}
+function menu(next=page){
+  page=pages[next]?next:0;
+  mode='menu';
+  saveScreen('menu');
+  render();
+}
+function topic(id){
+  if(resume(id))return;
+  page=pageFor(id);
+  key=id; number=0; scores=[]; caseIndex=0; mode='rules';
+  saveScreen('rules');
+  prepare(); render();
+}
+function start(){
+  archiveAttemptScores(key);
+  delete saved.attempts[key];
+  number=0;scores=[];carried=0;previouslyDone=new Set();pendingCheckpoints={};
+  mode='play';prepare();saveAttempt();render();
+}
+function requestRestart(id){
+  const dialog=$('restart-topic');
+  const heading=make('h2','',t('restartTitle',name(id)));
+  heading.id='restart-heading';
+  const description=make('p','',t('restartDescription'));
+  description.id='restart-description';
+  const controls=make('div','course-controls');
+  const cancel=button(t('cancel'),()=>dialog.close(),'button button-empty');
+  const confirm=button(t('confirmRestart'),()=>{
+    dialog.close();
+    key=id;
+    page=pageFor(id);
+    start();
+  });
+  controls.append(cancel,confirm);
+  dialog.replaceChildren(heading,description,controls);
+  dialog.showModal();
+  cancel.focus();
+}
+function next(){
+  if(!solved)return;
+  mode='play';
+  const pending=nextUnfinished();
+  if(pending>=0){
+    number=pending;
+    const checkpoint=pendingCheckpoints[number];
+    delete pendingCheckpoints[number];
+    if(checkpoint){
+      saved.attempts[key]={...checkpoint,number,scores,carried,revised:true,
+        previouslyDone:[...previouslyDone],pendingCheckpoints};
+      if(resume(key))return;
+    }
+    prepare();saveAttempt();render();return;
+  }
+  mode='result';
+  archiveAttemptScores(key);
+  delete saved.attempts[key];
+  saveScreen('menu');
+  render();
+}
+function nextUnfinished(){
+  const rows=rounds(key);
+  const pending=(_,index)=>!previouslyDone.has(index)&&!Number.isInteger(scores[index]);
+  const later=rows.findIndex((row,index)=>index>number&&pending(row,index));
+  return later<0?rows.findIndex(pending):later;
+}
+function restoreScreen(){
+  const location=saved.location;
+  const chapter=pageTitles.indexOf(location?.chapter);
+  page=chapter>=0?chapter:studyPages.get(oldPages[location?.page]?.[0])??0;
+  if(saved.curriculumVersion!==1){
+    if(location?.page===3)page=pageFor('ladderMate');
+    saved.curriculumVersion=1;
+    remember();
+  }
+  if(location?.screen==='play'&&resume(location.key))return;
+  if(location?.screen==='rules'&&questions[location.key]){topic(location.key);return;}
+  menu(page);
+}
+function firstRole(example){return example.moves?.find(m=>m.length===5)?.[4]||'q';}
+function questionText(example){
+  if(example.setup) return t('setupSequence');
+  if (example.illegal) return caseText(example,'prompt');
+  if(example.goal==='squareLoose')return txt('goals',example.goal,t(example.focus));
+  if(example.goal==='setupMissing')return txt('goals',example.goal,t(example.role));
+  if(example.count!==undefined)return txt('goals',example.goal,example.mark);
+  if (mode==='rules'&&example.answer) return txt('caseTopics',example.goal);
+  const role=example.role??firstRole(example);
+  return txt('goals',example.goal,language===2?t(role).toLowerCase():t(role));
+}
+function examples(){
+  const data=questions[key];
+  const topic=themeFor(key);
+  if(topic==='setup')return [{fen:exerciseBank.setup[0].fen,setup:true}];
+  if(topic==='castling'){return [data.find(x=>x.goal==='castleShort')||data[0],data.find(x=>x.goal==='castleLong')||data[1],courseLocales.cases.castling];}
+  if(courseLocales.cases[topic])return [data[0],data[1],courseLocales.cases[topic]];
+  if(studyPages.has(key)){
+    const demonstrations=data.filter(question=>question.line?.length||question.answer||question.count!==undefined||question.moves.length);
+    if(!demonstrations.length&&data[0].drill&&puzzleBank[themeFor(key)])return puzzleBank[themeFor(key)].filter(question=>question.line.length).slice(0,3);
+    return (demonstrations.length?demonstrations:data).slice(0,3);
+  }
+  return [data[0],data[2],data[4]];
+}
+function prepare(){
+  playback++;
+  item=mode==='rules'?examples()[caseIndex]:rounds(key)[number];
+  board=new Chess(item.fen);
+  if(item.setup)board.clear();
+  collector=item.origin;
+  remaining=new Set(item.targets||[]);
+  steps=0;assisted=false;solved=false;
+  puzzlePath=item.line??[];puzzlePly=0;busy=false;wrongMove=null;wrongPreview=false;
+  takenLine=[];
+  helpAvailableAt=performance.now()+2000;
+}
+function reset(){
+  if(solved&&mode==='play')return;
+  prepare();
+  if(mode==='play'){assisted=true;saveAttempt();render();}
+  else {paint();status('');}
+}
+function status(text,bad=false){
+  const area=$('feedback');
+  if(area){area.textContent=text;area.classList.toggle('bad',bad);}
+}
+function renderMenu(){
+  const ids=pages[page];
+  app.className='course-menu';
+  const top=make('div','lesson-heading');
+  top.append(make('h1','',lessonTitle(page)));
+  const nav=make('nav','lesson-tabs');
+  if(page>0)nav.append(button('← '+t('previousLesson'),()=>menu(page-1),'button button-empty'));
+  const selector=make('select','lesson-select');
+  selector.setAttribute('aria-label',t('chooseLesson'));
+  pageTitles.forEach((_,index)=>{
+    const option=make('option','',lessonTitle(index));
+    option.value=String(index);
+    selector.append(option);
+  });
+  selector.value=String(page);
+  selector.onchange=()=>menu(Number(selector.value));
+  nav.append(selector);
+  if(page+1<pages.length)nav.append(button(t('nextLesson')+' →',()=>menu(page+1),'button button-empty'));
+  top.append(nav);
+  const progress=make('div','lesson-progress');
+  progress.append(make('span','',ids.filter(completed).length+' / '+ids.length+' '+t('complete')+' · '+percent(ids)+'%'));
+  const bar=make('progress');bar.max=100;bar.value=percent(ids);bar.setAttribute('aria-label',lessonTitle(page));progress.append(bar);
+  progress.append(make('span','',t('lessonCount',ids.reduce((sum,id)=>sum+questions[id].length,0))));
+  const contents=make('ol','course-contents');
+  ids.forEach((id,index)=>{
+    const row=make('li','course-row');
+    row.dataset.topic=id;
+    const label=make('div','course-row-label');
+    const section=make('span','course-number',(page+1)+'.'+(index+1));
+    const details=make('div','course-row-details');
+    const title=button(name(id),()=>topic(id),'course-topic');
+    const titleHeading=make('h2','course-topic-heading');
+    titleHeading.append(title);
+    details.append(titleHeading);
+    const attempt=saved.attempts[id];
+    const summary=[
+      attempt?t('question',attempt.number+1,questions[id].length):null,
+      Number.isInteger(saved.best[id])?t('best',saved.best[id],saved.bestMax?.[id]??maxScore(id)):saved.migratedComplete?.[id]?t('previouslyCompleted'):null,
+    ].filter(Boolean);
+    if(summary.length)details.append(make('p','course-row-progress',summary.join(' · ')));
+    label.append(section,details);
+    row.append(label);
+    if(attempt||completed(id)){
+      const actions=make('div','course-row-actions');
+      const action=button(t(attempt?'resume':'reviewTopic'),()=>topic(id),'course-link course-enter');
+      action.setAttribute('aria-label',action.textContent+' · '+name(id));
+      actions.append(action);
+      row.append(actions);
+    }
+    contents.append(row);
+  });
+  app.append(top,progress);
+  if(page===0)app.append(button(coachText('guide'),openCalculationGuide,'button button-empty course-guide-link'));
+  app.append(contents);
+  const past=(saved.groupArchive??[]).filter(entry=>pageFor(entry.topic)===page&&
+    (Number.isInteger(entry.total)||entry.attempt?.scores?.some(Number.isInteger)));
+  if(past.length){
+    const history=make('details','course-history');
+    history.append(make('summary','',t('historicalScores')));
+    const records=make('ul');
+    for(const entry of past){
+      const label=t('practiceSet',name(entry.topic),entry.part);
+      const total=Number.isInteger(entry.total)?entry.total+' / '+entry.max:'';
+      const row=make('li','',[label,total].filter(Boolean).join(' · '));
+      const grades=entry.attempt?.scores?.flatMap((score,index)=>Number.isInteger(score)?[t('historicalQuestion',index+1,score)]:[])??[];
+      if(grades.length)row.append(make('p','course-row-progress',grades.join(' · ')));
+      records.append(row);
+    }
+    history.append(records);
+    app.append(history);
+  }
+}
+function result(){
+  app.className='course-result';
+  app.append(make('h1','',t('finish')),make('h2','',name(key)));
+  const total=totalScore();
+  app.append(make('p','score-total',total+' / '+scoredMaximum()),make('p','',t('best',saved.best[key],saved.bestMax?.[key]??maxScore(key))));
+  const table=make('ol','score-breakdown');
+  scores.forEach((score,index)=>{
+    if(Number.isInteger(score)){
+      const row=make('li');
+      row.value=index+1;
+      row.append(button(score+' '+t('points')+' · '+t(score===10?'efficient':score===0?'skipped':'corrected'),()=>openRecordedQuestion(recordForScore(key,index,score),'result'),'button button-empty'));
+      row.value=index+1;
+      table.append(row);
+    }
+  });
+  if(carried)app.append(make('p','',t('carried',carried)));
+  app.append(table,button(t('back'),()=>menu(),'button button-empty'),button(t('review'),()=>requestRestart(key)));
+  if(page+1<pages.length)app.append(button(lessonTitle(page+1),()=>menu(page+1)));
+}
+function render(){
+  playback++;
+  busy=false;
+  wrongPreview=false;
+  hintVisible=false;
+  ground?.destroy();
+  ground=null;
+  if($('promotion').open)$('promotion').close();
+  toolbar();
+  if(renderedPanelKey?.startsWith('list:'))directoryScroll.set(renderedPanelKey,app.scrollTop);
+  const panelKey=mode==='menu'?'list:lesson:'+page:
+    mode==='library'?'list:history:'+reviewFilter:[mode,key,number].join(':');
+  const panelScroll=panelKey===renderedPanelKey?app.querySelector('.course-panel')?.scrollTop??0:0;
+  renderedPanelKey=panelKey;
+  app.replaceChildren();
+  app.scrollTop=0;
+  cancelAnimationFrame(renderFrame);
+  renderFrame=requestAnimationFrame(()=>{
+    fitBoard();
+    const panel=app.querySelector('.course-panel');
+    if(panel)panel.scrollTop=panelScroll;
+    else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;
+  });
+  if(mode==='menu'){renderMenu();return;}
+  if(mode==='result'){result();return;}
+  if(mode==='library'){renderReviewLibrary();return;}
+  if(mode==='record'){renderRecordedQuestion();return;}
+  if(mode==='guide'){renderCalculationGuide();return;}
+  if(mode==='analysis'){renderAnalysis();return;}
+  app.className='course-screen';
+  const heading=make('div','course-heading');
+  heading.append(make('h1','',name(key)),button(t('back'),()=>menu(),'button button-empty'));
+  const layout=make('div','course-grid');
+  const boardSide=make('section','course-board-side');
+  const holder=make('div','course-board-holder');holder.id='course-board';holder.setAttribute('aria-label',t(mode==='rules'?'demoBoard':'board'));
+  boardSide.append(holder);
+  if(mode==='solution'){
+    renderPuzzleSolution(heading,layout,boardSide,holder);
+    return;
+  }
+  const side=make('section','course-panel');
+  side.append(make('h2','',mode==='rules'?t('rules'):t('question',number+1,questions[key].length)));
+  if(mode==='rules'){
+    side.append(make('p','',law(key)));
+    appendCoaching(side);
+    const tabs=make('div','example-picker');
+    examples().forEach((_,i)=>{
+      const b=button(t('part',i+1),()=>{caseIndex=i;prepare();render();},'button button-empty');
+      b.setAttribute('aria-pressed',String(i===caseIndex));
+      tabs.append(b);
+    });
+    if(examples().length>1)side.append(tabs);
+  }
+  if(mode==='play'&&questions[key].length<=20){
+    const stepnav=make('div','question-progress');
+    questions[key].forEach((_,i)=>{
+      const state=i===number?'active':previouslyDone.has(i)||Number.isInteger(scores[i])?'past':'';
+      const record=Number.isInteger(scores[i])&&recordForScore(key,i,scores[i]);
+      const mark=record?button(String(i+1),()=>openRecordedQuestion(record,'play'),'question-review '+state):make('span',state,String(i+1));
+      if(record)mark.setAttribute('aria-label',coachText('reviewQuestion')+' · '+String(i+1));
+      stepnav.append(mark);
+    });
+    side.append(stepnav);
+  }
+  const startingColor=item.fen.split(' ')[1];
+  const promptSide=make('p','task-side '+(startingColor==='w'?'white-side':'black-side'),turnText(startingColor));
+  promptSide.id='task-side';
+  const showTurn=!styledPuzzle()&&(mode==='play'||!item.setup);
+  if(showTurn)side.append(promptSide);
+  const hasPrompt=mode==='play'||item.illegal||item.answer||item.setup||item.count!==undefined;
+  if(hasPrompt&&!styledPuzzle()){
+    const prompt=make('p','task',item.drill?t('drillGoal'):questionText(item));
+    prompt.id='task-prompt';
+    side.append(prompt);
+  }
+  holder.setAttribute('aria-describedby',[showTurn?'task-side':'',hasPrompt&&!styledPuzzle()?'task-prompt':''].filter(Boolean).join(' '));
+  if(mode==='play'&&item.goal==='state'){
+    const options=make('div','answer-options');
+    for(const state of ['draw','win','play'])options.append(button(t('state'+state[0].toUpperCase()+state.slice(1)),()=>answer(state),'button'));
+    side.append(options);
+  }
+  if(mode==='play'&&item.count!==undefined){
+    const options=make('div','answer-options');
+    for(let i=0;i<=5;i++)options.append(button(String(i),()=>answer(i),'button'));
+    side.append(options);
+  }
+  const feedback=make(styledPuzzle()?'div':'p','feedback');
+  if(mode==='rules'){
+    const line=make('div','puzzle__moves example-moves');
+    line.id='example-moves';
+    line.hidden=true;
+    side.append(line);
+  }
+  if(styledPuzzle()){
+    const line=make('div','puzzle__moves');
+    line.id='puzzle-moves';
+    side.append(line);
+  }
+  feedback.id='feedback';feedback.setAttribute('role','status');
+  side.append(feedback);
+  const controls=make('div','course-controls');
+  if(mode==='rules'){
+    controls.append(button(t('play'),replay,'button button-empty'),button(t('start'),start));
+    side.append(controls);
+  } else {
+    controls.id='practice-controls';
+    controls.append(button(t('reset'),reset,'button button-empty'));
+    const hintButton=button(t('hint'),hint,'button button-empty');
+    hintButton.id='hint';
+    hintButton.disabled=!!wrongMove;
+    if(styledPuzzle()&&!solved){
+      const help=make('div','view_solution');
+      help.id='puzzle-help';
+      const delay=helpAvailableAt-performance.now();
+      help.hidden=!wrongMove&&delay>0;
+      if(help.hidden)setTimeout(()=>{if(help.isConnected)help.hidden=false;},delay);
+      hintButton.setAttribute('aria-pressed','false');
+      const reveal=button(t('showSolution'),showPuzzleSolution,'button button-empty');
+      reveal.id='show-solution';
+      help.append(hintButton,reveal);
+      const hintNote=make('p','course-coaching');
+      hintNote.id='coaching-hint';hintNote.hidden=true;
+      side.append(help,hintNote);
+      controls.classList.add('puzzle__more');
+    }else if(!styledPuzzle())controls.append(hintButton);
+    controls.append(button(t('review'),()=>requestRestart(key),'button button-empty'));
+    const analyze=button(t('analyze'),()=>openAnalysis(),'button button-empty');
+    analyze.id='analyze';analyze.hidden=!wrongMove;
+    const retry=button(t('retryMove'),retryMove);
+    retry.id='retry-move';retry.hidden=!wrongMove;
+    controls.append(retry);
+    controls.append(analyze);
+    if(item.line&&!solved){
+      if(!styledPuzzle())controls.append(button(t('showSolution'),()=>openAnalysis(true),'button button-empty'));
+      const skip=button(t('skipQuestion'),()=>{if(!busy){finish(false,0);next();}},'button button-empty');
+      skip.id='skip-question';
+      controls.append(skip);
+    }
+    if(solved)appendCompletionControls(controls);
+    side.append(controls);
+  }
+  layout.append(boardSide,side);
+  app.append(heading,layout);
+  ground=LocalChessground.Chessground(holder,{
+    viewOnly:mode==='rules',orientation:startingColor==='b'?'black':'white',coordinates:saved.coordinates!=='hide',coordinatesOnSquares:false,animation:{enabled:true,duration:185},
+    draggable:{enabled:mode==='play',showGhost:true,autoDistance:false,distance:3},selectable:{enabled:mode==='play'},
+    premovable:{enabled:false},drawable:{enabled:false},autoCastle:false,
+    movable:{free:true,events:{after:chessgroundMove}},
+    events:{select:s=>{if(item.answer&&item.goal!=='state')answer(s);}},
+  });
+  paint();
+  if(solved)status(t('right'));
+  else if(styledPuzzle())puzzleFeedback(wrongMove?'fail':puzzlePly?'good':'play');
+  else if(mode==='play'&&wrongMove){wrongPreview=true;paintWrong();status(t('puzzleRetry'),true);}
+}
+function paint(last,wrong,extra=[],position=board){
+  const color=position.turn()==='w'?'white':'black';
+  const interactive=mode==='play'&&!solved&&!busy&&!wrongPreview&&item.count===undefined;
+  const canMove=interactive&&!item.answer;
+  ground.set({fen:position.fen(),turnColor:color,check:!item.setup&&position.isCheck()?color:false,lastMove:last?[last.slice(0,2),last.slice(2,4)]:[],
+    draggable:{enabled:canMove},movable:{free:false,color:canMove?color:undefined,dests:canMove?legalDestinations(position):new Map()}});
+  ground.selectSquare(null);
+  const shapes=[];
+  if(!solved&&item.targets)for(const [i,sq] of item.targets.entries())if(remaining.has(sq))shapes.push({orig:sq,label:{text:String(i+1),fill:'#237f9e'}});
+  if(!solved&&collector)shapes.push({orig:collector,brush:'paleGreen'});
+  for(const sq of extra)shapes.push({orig:sq,brush:'green'});
+  if(item.mark)shapes.push({orig:item.mark,brush:'blue'});
+  if(wrong)shapes.push({orig:wrong.slice(0,2),dest:wrong.slice(2,4),brush:'red'});
+  ground.setAutoShapes(shapes);
+}
+function legalDestinations(position){
+  const destinations=new Map();
+  for(const move of position.moves({verbose:true})){
+    if(!destinations.has(move.from))destinations.set(move.from,[]);
+    destinations.get(move.from).push(move.to);
+  }
+  return destinations;
+}
+function appendCompletionControls(controls){
+  const review=button(coachText('reviewQuestion'),()=>openRecordedQuestion(recordForScore(key,number,scores[number]),'play'),'button button-empty');
+  const advance=button(t(nextUnfinished()===-1?'result':'next'),next);
+  controls.append(review,advance);
+  return advance;
+}
+function finish(optimal=true,mark=optimal&&!assisted?10:6,last,feedback){
+  solved=true;
+  wrongMove=null;
+  if(mode==='play'){
+    scores[number]=mark;
+    recordQuestion(mark);
+    saveAttempt();
+    if(mark>0&&styledPuzzle()){
+      solutionPly=puzzlePath.length;
+      mode='solution';
+      render();
+      advanceAfterAnswer(1800);
+      return;
+    }
+    $('retry-move').hidden=true;
+    $('analyze').hidden=true;
+    $('skip-question')?.remove();
+    appendCompletionControls($('practice-controls')).focus({preventScroll:true});
+    if(mark>0)advanceAfterAnswer(feedback?2200:1800);
+  }
+  paint(last);
+  if(styledPuzzle())puzzleFeedback('win');
+  else status(feedback??t('right'));
+}
+function advanceAfterAnswer(delay=850){
+  if(!saved.autoAdvance)return;
+  const token=playback;
+  setTimeout(()=>{
+    if(token===playback&&saved.autoAdvance&&(mode==='play'||mode==='solution')&&solved&&!document.querySelector('dialog[open]'))next();
+  },delay);
+}
+function answer(value){
+  if(mode!=='play'||solved)return;
+  if(value===(item.count??item.answer)){finish();return;}
+  if(mode==='play'){assisted=true;recordQuestion(undefined,{fen:board.fen(),answer:value});saveAttempt();}
+  paint();status(t('incorrect'),true);
+}
+function hint(){
+  if(solved||busy||wrongPreview)return;
+  assisted=true;saveAttempt();
+  if(styledPuzzle()){
+    const target=puzzlePath[puzzlePly]?.slice(0,2);
+    if(!target)return;
+    hintVisible=!hintVisible;
+    $('hint').setAttribute('aria-pressed',String(hintVisible));
+    $('hint').classList.toggle('button-empty',!hintVisible);
+    paint(undefined,undefined,hintVisible?[target]:[]);
+    ground.selectSquare(hintVisible?target:null);
+    const hintNote=$('coaching-hint');
+    hintNote.hidden=!hintVisible;
+    hintNote.textContent=hintVisible?coachingNote(key,false)??coachText('forcing'):'';
+    return;
+  }
+  if(item.targets){status(t('routeHint'));paint(undefined,undefined,[...remaining]);}
+  else if(isDevelopment(item.goal)){
+    const {best,options}=developmentOptions(board,item.goal);
+    status(t('developmentHint'));
+    paint(undefined,undefined,[...new Set(options.filter(entry=>entry.score===best).map(entry=>entry.move.from))]);
+  }
+  else if(item.answer){status(t(item.goal==='state'?'stateHint':'squareHint'));paint(undefined,undefined,item.goal==='state'?[]:[item.answer]);}
+  else if(item.count!==undefined){status(t('countHint'));paint();}
+  else if(item.drill)showEngineHint();
+  else {status(t('moveHint'));const moves=item.line?puzzlePath.slice(puzzlePly,puzzlePly+1):item.moves;
+    paint(undefined,undefined,[...new Set(moves.map(m=>m.slice(0,2)))]);}
+}
+function promote(from,to,candidates){
+  const dialog=$('promotion');dialog.replaceChildren(make('h2','',t('promotion')));
+  const options=make('div','promotion-row');
+  candidates.forEach(choice=>{
+    const b=button('',()=>{dialog.close();move(from,to,choice.promotion);});
+    b.setAttribute('aria-label',t(choice.promotion));
+    const color=board.turn()==='w'?'white':'black';
+    const picture=make('span','piece '+roles[choice.promotion]+' '+color);
+    picture.style.backgroundImage='var(---'+color+'-'+roles[choice.promotion]+')';
+    b.append(picture,make('span','',t(choice.promotion)));options.append(b);
+  });
+  dialog.oncancel=()=>paint();
+  dialog.append(options,button(t('cancel'),()=>{dialog.close();paint();},'button button-empty'));
+  dialog.showModal();
+}
+function move(from,to,promotion){
+  if(mode!=='play'||solved||busy||wrongPreview||item.answer||item.count!==undefined)return;
+  playback++;
+  if(hintVisible){
+    hintVisible=false;
+    $('hint').setAttribute('aria-pressed','false');
+    $('hint').classList.add('button-empty');
+    $('coaching-hint').hidden=true;
+  }
+  promotion=typeof promotion==='string'&&/^[qrbn]$/.test(promotion)?promotion:undefined;
+  const uci=lichessPuzzle.uciFor({from,to,promotion});
+  if(item.illegal&&item.illegal.slice(0,4)===uci.slice(0,4)){
+    assisted=true;recordQuestion(undefined,{fen:board.fen(),uci});saveAttempt();
+    paint(undefined,item.illegal);status(caseText(item,'why'),true);return;
+  }
+  const choices=board.moves({square:from,verbose:true}).filter(m=>m.to===to);
+  if(!choices.length){assisted=true;recordQuestion(undefined,{fen:board.fen(),uci});saveAttempt();paint(undefined,uci);status(t('illegal'),true);return;}
+  if(!promotion&&choices.some(m=>m.promotion)){
+    ground.set({draggable:{enabled:false},movable:{color:undefined}});
+    promote(from,to,choices);return;
+  }
+  if(item.line){playPuzzleMove(uci);return;}
+  if(isDevelopment(item.goal)){
+    const {best,options}=developmentOptions(board,item.goal);
+    const played=options.find(entry=>entry.move.from===from&&entry.move.to===to);
+    if(!played){rejectMove(uci,t('developmentGoal'));return;}
+    if(played.capturedBy&&options.some(entry=>!entry.capturedBy)){
+      rejectMove(uci,t('developmentHanging',played.capturedBy));return;
+    }
+    playUci(board,uci);
+    takenLine.push(uci);
+    if(played.score===best)finish(true,undefined,uci);
+    else finish(false,6,uci,t('developmentPartial',options.find(entry=>entry.score===best).move.san));
+    return;
+  }
+  if(item.targets){
+    const color=board.turn();
+    const piece=board.get(from);
+    board.move({from,to,promotion});
+    const forbidden=from!==collector||choices[0].captured||board.isCheck();
+    board.undo();
+    if(forbidden){rejectMove(uci,t('blockedRoute'));return;}
+    board.remove(from);board.put(piece,to);collector=to;steps++;
+    takenLine.push(uci);
+    remaining.delete(to);
+    if(!remaining.size){finish(steps===item.min);return;}
+    saveAttempt();playMoveSound();paint(uci);status(t('routeCount',remaining.size,steps));return;
+  }
+  if(!item.moves?.includes(uci)||(item.goal==='promote'&&promotion!==firstRole(item))){
+    rejectMove(uci,t('retry'));return;
+  }
+  board.move({from,to,promotion});
+  takenLine.push(uci);
+  finish(true,undefined,uci);
+}
+const centerSquares=new Set(['d4','e4','d5','e5']);
+const squares=[...'abcdefgh'].flatMap(file=>[...'12345678'].map(rank=>file+rank));
+const isDevelopment=goal=>['developKnight','developBishop','developMixed'].includes(goal);
+
+function developmentOptions(position,goal){
+  const color=position.turn();
+  const back=color==='w'?'1':'8';
+  const pieces=goal==='developKnight'?'n':goal==='developBishop'?'b':'nb';
+  const options=[];
+  for(const move of position.moves({verbose:true})){
+    if(!pieces.includes(move.piece)||move.from[1]!==back||move.to[1]===back)continue;
+    position.move(move);
+    const capturedBy=position.moves({verbose:true}).find(reply=>reply.to===move.to&&reply.captured)?.san;
+    let score=centerSquares.has(move.to)?5:0;
+    for(const square of squares){
+      if(!position.attackers(square,color).includes(move.to))continue;
+      if(centerSquares.has(square))score+=5;
+      if(position.get(square)?.color!==color)score++;
+    }
+    position.undo();
+    options.push({move,capturedBy,score:score-(capturedBy?100:0)});
+  }
+  return {options,best:Math.max(...options.map(entry=>entry.score))};
+}
+
+function paintWrong(){
+  const preview=new Chess(board.fen());
+  try {playUci(preview,wrongMove);} catch { /* Older checkpoints can store failed attempts without a legal move. */ }
+  paint(wrongMove,wrongMove,[],preview);
+}
+
+function retryMove(){
+  if(!wrongMove)return;
+  wrongMove=null;
+  wrongPreview=false;
+  saveAttempt();
+  $('retry-move').hidden=true;
+  $('analyze').hidden=true;
+  $('hint').disabled=false;
+  paint();
+  if(styledPuzzle())puzzleFeedback(puzzlePly?'good':'play');
+  else status('');
+}
+
+function rejectMove(uci,message,penalty=true) {
+  if(penalty){assisted=true;recordQuestion(undefined,{fen:board.fen(),uci});}
+  wrongMove=uci;
+  wrongPreview=true;
+  saveAttempt();
+  paintWrong();
+  $('analyze').hidden=false;
+  $('retry-move').hidden=false;
+  $('hint').disabled=true;
+  if(styledPuzzle()){
+    puzzleFeedback('fail');
+    $('puzzle-help').hidden=false;
+    const token=playback;
+    setTimeout(()=>{
+      if(token!==playback||mode!=='play'||wrongMove!==uci)return;
+      wrongPreview=false;
+      $('hint').disabled=false;
+      $('retry-move').hidden=true;
+      paint();
+    },300);
+  }else status(message,true);
+}
+
+function restoreUci(uci){return String(uci).replace(/\[object Object\]$/,'');}
+function styledPuzzle(){return mode==='play'&&item?.line&&!item.drill;}
+function puzzleFeedback(state){
+  const feedback=$('feedback');
+  const strings={
+    play:[turnText(board.turn()),t(board.turn()==='w'?'findWhite':'findBlack')],
+    good:[t('bestMove'),t('keepGoing')],
+    fail:[t('notTheMove'),t('tryAnother')],
+    win:[t('right'),''],
+  };
+  if(feedback)lichessPuzzle.feedback(feedback,state,...strings[state],board.turn());
+  const moves=$('puzzle-moves');
+  if(!moves)return;
+  const position=new Chess(item.fen);
+  const path=puzzlePath.slice(0,puzzlePly+(solved?1:0));
+  if(state==='fail'&&wrongMove)path.push(wrongMove);
+  const labels=[];
+  for(const [index,uci] of path.entries()){
+    const label=make('span',state==='fail'&&index===path.length-1?'fail':'');
+    try{labels.push(renderNotation(label,playUci(position,uci),index));}
+    catch{break;}
+  }
+  moves.replaceChildren(...labels);
+  moves.hidden=!labels.length;
+}
+function renderNotation(element,move,index){
+  element.classList.add('chess-notation');
+  if(move.color==='w'||index===0){
+    const number=move.before.split(' ')[5];
+    element.append(make('span','move-number',number+(move.color==='w'?'.':'...')));
+  }
+  element.append(make('span','move-san',move.san));
+  return element;
+}
+
+async function showEngineHint() {
+  const token=++playback;
+  busy=true;
+  paint();
+  status(t('engineWorking'));
+  const evaluation=await engineSearch(board.fen());
+  if(token!==playback||mode!=='play')return;
+  busy=false;
+  paint(undefined,undefined,evaluation.best?[evaluation.best.moves[0].slice(0,2)]:[]);
+  status(t(evaluation.best?'moveHint':'engineUnavailable'),!evaluation.best);
+}
+
+async function playPuzzleMove(uci) {
+  const token=++playback;
+  const playedMove=playUci(board,uci);
+  const checkmate=board.isCheckmate(), draw=board.isDraw();
+  const previewFen=board.fen({forceEnpassantSquare:true});
+  board.undo();
+  const played=new Chess(previewFen);
+  const theme=themeFor(key);
+  if(checkmate){
+    playUci(board,uci);
+    takenLine.push(uci);
+    if(!item.drill)puzzlePath=puzzlePath.slice(0,puzzlePly).concat(uci);
+    finish(true,undefined,uci);
+    return;
+  }
+  if(theme==='drawTactics'&&draw){
+    playUci(board,uci);
+    takenLine.push(uci);
+    puzzlePath=puzzlePath.slice(0,puzzlePly).concat(uci);
+    finish(true,undefined,uci);
+    return;
+  }
+  let reply;
+  if(item.drill){
+    if(draw){
+      rejectMove(uci,t('drillRetry'));
+      return;
+    }
+    busy=true;
+    paint(uci,undefined,[],played);
+    status(t('engineWorking'));
+    const {best}=await engineSearch(played.fen());
+    if(token!==playback||mode!=='play')return;
+    busy=false;
+    if(!best){
+      paint();
+      status(t('engineUnavailable'),true);
+      return;
+    }
+    const stillWins=best.kind==='mate'?best.score<0:best.score<=-150;
+    if(!stillWins){
+      rejectMove(uci,t('drillLost'));
+      return;
+    }
+    reply=best.moves[0];
+  }else{
+    const onBookLine=puzzlePath.slice(0,puzzlePly).every((move,index)=>move===item.line[index]);
+    const alternate=onBookLine?offlineReplies.get(item)?.[puzzlePly]?.[uci]:undefined;
+    const result=lichessPuzzle.test(puzzlePath,puzzlePath.slice(0,puzzlePly),playedMove,alternate);
+    if((mateLimits[theme]&&draw)||result.state==='fail'){
+      rejectMove(uci,t('puzzleRetry'));
+      return;
+    }
+    if(result.solution)puzzlePath=result.solution;
+    reply=result.reply;
+  }
+  playUci(board,uci);
+  wrongMove=null;
+  wrongPreview=false;
+  $('analyze').hidden=true;
+  if(!reply){
+    takenLine.push(uci);
+    finish(true,undefined,uci);
+    return;
+  }
+  // Save the next playable position atomically before leaving any asynchronous work.
+  playUci(board,reply);
+  puzzlePly+=2;
+  if(theme==='drawTactics'&&board.isDraw()){
+    takenLine.push(uci,reply);
+    puzzlePath=puzzlePath.slice(0,puzzlePly);
+    finish(true,undefined,reply);
+    return;
+  }
+  if(board.isGameOver()){
+    board.undo();
+    board.undo();
+    puzzlePly-=2;
+    rejectMove(uci,t('drillRetry'));
+    return;
+  }
+  takenLine.push(uci,reply);
+  saveAttempt();
+  playMoveSound();
+  busy=true;
+  const replying=played.turn()==='w'?'white':'black';
+  ground.set({fen:played.fen(),turnColor:replying,lastMove:[uci.slice(0,2),uci.slice(2,4)],
+    check:played.isCheck()?replying:false,draggable:{enabled:false},movable:{color:undefined,free:false}});
+  setTimeout(()=>{
+    if(token!==playback||mode!=='play')return;
+    busy=false;
+    playMoveSound();
+    paint(reply);
+  },230);
+  if(styledPuzzle())puzzleFeedback('good');
+  else status(t('correctMove'));
+}
+
+function getPosition(fen,moves) {
+  const position=new Chess(fen);
+  for(const move of moves)playUci(position,move);
+  return position;
+}
+
+// Lichess Puzzle enters review at the next solution move, then uses its move tree for navigation.
+function showPuzzleSolution(){
+  if(!styledPuzzle()||solved||busy)return;
+  solutionPly=Math.min(puzzlePly+1,puzzlePath.length);
+  assisted=true;
+  solved=true;
+  scores[number]=0;
+  recordQuestion(0);
+  wrongMove=null;
+  saveAttempt();
+  mode='solution';
+  render();
+}
+
+function renderPuzzleSolution(heading,layout,boardSide,holder){
+  const panel=make('section','course-panel puzzle__tools');
+  panel.append(make('h2','',t('question',number+1,questions[key].length)));
+  layout.append(boardSide,panel);
+  app.append(heading,layout);
+  const record={...recordForScore(key,number,scores[number],item),solution:puzzlePath};
+  mountPuzzleReview(layout,holder,panel,record,solutionPly,next);
+  appendCoaching(panel,true);
+}
+
+function openAnalysisBoard(reset=false){
+  if(reset||!standaloneAnalysis){
+    standaloneAnalysis={standalone:true,fen:new Chess().fen(),lines:[],selected:0,ply:0,
+      orientation:standaloneAnalysis?.orientation??'w'};
+  }
+  analysis=standaloneAnalysis;
+  mode='analysis';
+  render();
+}
+
+function openAnalysis(showSolution=false) {
+  if((!wrongMove&&!showSolution)||busy)return;
+  if(showSolution&&!solved){assisted=true;saveAttempt();}
+  const authored=item.line&&!item.drill?puzzlePath.slice(puzzlePly):item.targets?[]:item.moves.slice(0,1);
+  const lines=[];
+  if(wrongMove)lines.push({label:'playedLine',moves:[wrongMove]});
+  if(authored.length)lines.push({label:'sourceLine',moves:authored});
+  const selected=showSolution&&authored.length?lines.length-1:0;
+  analysis={fen:board.fen(), wrong:wrongMove,lines,selected,ply:wrongMove&&!showSolution?1:0,loading:!!item.drill};
+  const opened=analysis;
+  mode='analysis';
+  render();
+  if(!item.drill)return;
+  engineSearch(opened.fen,opened.wrong).then(result=>{
+    if(mode!=='analysis'||analysis!==opened)return;
+    opened.loading=false;
+    opened.lines=[];
+    if(opened.wrong)opened.lines.push({label:'playedLine',...(result.played??{moves:[opened.wrong]})});
+    if(result.best){
+      opened.lines.push({label:'bestLine',...result.best});
+    }
+    if(authored.length)opened.lines.push({label:'sourceLine',moves:authored});
+    if(showSolution&&authored.length)opened.selected=opened.lines.length-1;
+    opened.error=!!result.error;
+    render();
+  });
+}
+
+function renderAnalysis() {
+  const {fen,lines,selected,loading,error,standalone}=analysis;
+  const line=lines[selected];
+  const preview=new Chess(fen);
+  const san=[];
+  const positions=[preview.fen()];
+  for(const uci of line?.moves??[]){
+    try{
+      san.push(playUci(preview,uci));
+      positions.push(preview.fen());
+    }catch{break;}
+  }
+  analysis.ply=Math.max(0,Math.min(analysis.ply,san.length));
+  let current=new Chess(positions[analysis.ply]);
+  let calculation=0;
+  app.className='course-screen';
+  const heading=make('div','course-heading');
+  heading.append(make('h1','',standalone?coachText('analysisBoard'):t('analyze')));
+  if(!standalone)heading.append(button(t('returnPuzzle'),()=>{
+      returningReviewPath=analysis.reviewPath;
+      mode=analysis.returnMode??'play';
+      render();
+    },'button button-empty'));
+  const layout=make('div','course-grid');
+  const holder=make('div','course-board-holder');
+  const panel=make('section','course-panel');
+  if(!standalone)panel.append(make('h2','',analysis.returnMode==='record'?reviewTopic(reviewEntry):name(key)));
+  if(loading)panel.append(make('p','',t('engineWorking')));
+  if(error)panel.append(make('p','',t('engineUnavailable')));
+  const options=make('div','example-picker');
+  lines.forEach((entry,index)=>{
+    const score=entry.kind==='mate'
+      ? (entry.score<0?'−':'')+t('lineMate',Math.abs(entry.score))
+      : entry.kind==='cp'?(entry.score>0?'+':'')+(entry.score/100).toFixed(2):'';
+    const select=button([t(entry.label),score].filter(Boolean).join(' · '),()=>{
+      analysis.selected=index;
+      analysis.ply=0;
+      render();
+    },'button button-empty');
+    select.setAttribute('aria-pressed',String(index===selected));
+    options.append(select);
+  });
+  if(lines.length)panel.append(options);
+  const controls=make('div','course-controls');
+  const previous=button(t('previousMove'),()=>navigate(analysis.ply-1),'button button-empty');
+  const advance=button(t('nextMove'),()=>navigate(analysis.ply+1));
+  controls.append(previous,advance);
+  if(standalone)controls.append(
+    button(coachText('flipBoard'),()=>{
+      analysis.orientation=analysis.orientation==='w'?'b':'w';
+      render();
+    },'button button-empty'),
+    button(t('reset'),()=>openAnalysisBoard(true),'button button-empty'));
+  panel.append(controls);
+  const moves=make('div','analysis-moves');
+  san.forEach((notation,index)=>{
+    const step=renderNotation(button('',()=>navigate(index+1),'button button-empty'),notation,index);
+    moves.append(step);
+  });
+  panel.append(moves);
+  if(!standalone)appendCoaching(panel,true,analysis.returnMode==='record'?reviewEntry.id:key);
+  const calculate=button(t('analyzeHere'),async()=>{
+    const request=analysis;
+    const ticket=++calculation;
+    const prefix=line?.moves.slice(0,request.ply)??[];
+    calculate.disabled=true;
+    calculate.textContent=t('engineWorking');
+    const result=await engineSearch(current.fen());
+    if(mode!=='analysis'||analysis!==request||ticket!==calculation||!calculate.isConnected)return;
+    request.error=!result.best;
+    if(result.best){
+      const variation={label:'bestLine',...result.best,moves:prefix.concat(result.best.moves)};
+      request.lines.push(variation);
+      request.selected=request.lines.length-1;
+      request.ply=prefix.length;
+    }
+    render();
+  },'button button-empty');
+  panel.append(calculate);
+  layout.append(holder,panel);
+  app.append(heading,layout);
+  function explore(from,to){
+    const available=current.moves({square:from,verbose:true}).filter(move=>move.to===to);
+    const applyMove=promotion=>{
+      if($('promotion').open)$('promotion').close();
+      const prefix=line?.moves.slice(0,analysis.ply)??[];
+      const played=from+to+(promotion??'');
+      if(line?.label==='exploreLine'&&analysis.ply===line.moves.length){
+        line.moves.push(played);
+      }else{
+        analysis.lines.push({label:'exploreLine',moves:prefix.concat(played)});
+        analysis.selected=analysis.lines.length-1;
+      }
+      analysis.ply=prefix.length+1;
+      render();
+    };
+    if(available.length>1){
+      const dialog=$('promotion');
+      dialog.replaceChildren(make('h2','',t('promotion')),
+        ...available.map(move=>button(t(move.promotion),()=>applyMove(move.promotion))),
+        button(t('cancel'),()=>render(),'button button-empty'));
+      dialog.oncancel=()=>setTimeout(()=>{if(mode==='analysis')render();},0);
+      dialog.showModal();
+    }else if(available.length)applyMove(available[0].promotion);
+  }
+  ground=LocalChessground.Chessground(holder,{
+    fen:current.fen(),coordinates:saved.coordinates!=='hide',orientation:(analysis.orientation??item.fen.split(' ')[1])==='w'?'white':'black',
+    drawable:{enabled:false},
+    premovable:{enabled:false},autoCastle:false,
+    movable:{free:false,events:{after:explore}},
+  });
+  function navigate(step){
+    calculation++;
+    analysis.ply=step;
+    current=new Chess(positions[step]);
+    const previousMove=san[step-1];
+    const color=current.turn()==='w'?'white':'black';
+    ground.set({fen:current.fen(),turnColor:color,check:current.isCheck()?color:false,
+      lastMove:previousMove?[previousMove.from,previousMove.to]:[],
+      movable:{color,dests:legalDestinations(current)}});
+    ground.selectSquare(null);
+    previous.disabled=step===0;
+    advance.disabled=step===san.length;
+    calculate.hidden=current.isGameOver();
+    calculate.disabled=false;
+    calculate.textContent=t('analyzeHere');
+    for(const [index,entry] of [...moves.children].entries())entry.setAttribute('aria-pressed',String(step===index+1));
+  }
+  navigate(analysis.ply);
+}
+function turnText(color){return t(color==='w'?'turnWhite':'turnBlack');}
+async function playSetup(){
+  const token=playback;
+  const delay=ms=>new Promise(resolve=>setTimeout(resolve,window.__offlineSmoke?25:ms));
+  const place=(piece,color,squares,message)=>{
+    for(const square of squares)board.put({type:piece,color},square);
+    paint(undefined,undefined,squares);
+    status(message);
+  };
+  paint();
+  await delay(650);
+  const side=language===2?t('white').toLowerCase():t('white').replace(/方$/,'');
+  const placements=[
+    ['r',['a1','h1'],t('setupRooks',side,'a1','h1'),1500],
+    ['n',['b1','g1'],t('setupKnights',side,'b1','g1'),1500],
+    ['b',['c1','f1'],t('setupBishops',side,'c1','f1'),1500],
+    ['q',['d1'],t('setupWhiteQueen'),2400],
+    ['k',['e1'],t('setupKing',side,'e1'),1900],
+    ['p',[...'abcdefgh'].map(file=>file+'2'),t('setupPawns',side,'2'),1550],
+  ];
+  for(const [piece,squares,message,wait] of placements){
+    if(token!==playback||mode!=='rules')return;
+    place(piece,'w',squares,message);
+    await delay(wait);
+  }
+  if(token!==playback||mode!=='rules')return;
+  paint(undefined,undefined,['d1','e1']);
+  status(t('setupComplete'));
+}
+async function replay(){
+  if(mode!=='rules')return;
+  prepare();
+  const line=$('example-moves');
+  line.replaceChildren();
+  line.hidden=true;
+  status('');
+  if(item.setup){await playSetup();return;}
+  if(item.illegal){paint(undefined,item.illegal);status(caseText(item,'why'),true);return;}
+  if(item.count!==undefined){paint();status(t('countAnswer',item.count));return;}
+  if(item.goal==='squareLoose'){paint(undefined,undefined,[item.answer]);status(t('looseAnswer',item.answer));return;}
+  if(item.goal==='setupMissing'){paint(undefined,undefined,[item.answer]);status(t('setupSquare',item.answer));return;}
+  if(item.answer){paint(undefined,undefined,item.goal==='state'?[]:[item.answer]);status(item.goal==='state'?t('state'+item.answer[0].toUpperCase()+item.answer.slice(1)):t(item.goal==='lightCorner'?'lightSquare':'setupSquare',item.answer));return;}
+  const token=playback;
+  const development=isDevelopment(item.goal)?developmentOptions(board,item.goal):null;
+  const bestMove=development?.options.find(entry=>entry.score===development.best)?.move;
+  const path=bestMove?[lichessPuzzle.uciFor(bestMove)]:item.line??(item.targets?item.moves:item.moves.slice(0,1));
+  const pace=examplePaces[saved.examplePace]??examplePaces.normal;
+  paint();
+  for(const [i,uci] of path.entries()){
+    await new Promise(resolve=>setTimeout(resolve,window.__offlineSmoke?25:i?pace:Math.min(pace,700)));
+    if(token!==playback||mode!=='rules')return;
+    const from=uci.slice(0,2),to=uci.slice(2,4);
+    const step=make('span');
+    if(item.targets){
+      const piece=board.get(from);
+      board.remove(from);board.put(piece,to);collector=to;remaining.delete(to);
+      step.className='chess-notation';
+      step.textContent=from+'–'+to;
+    }else{
+      renderNotation(step,playUci(board,uci),i);
+    }
+    line.lastElementChild?.removeAttribute('aria-current');
+    step.setAttribute('aria-current','step');
+    line.append(step);
+    line.hidden=false;
+    paint(uci);
+  }
+}
+$('language').onchange=()=>{
+  language=Number($('language').value);
+  saved.language=language;remember();render();
+  if($('appearance-dialog').open)appearance();
+};
+$('sound').onclick=()=>{saved.moveSound=saved.moveSound!==true;remember();toolbar();};
+$('theme').onchange=()=>{saved.background=$('theme').value;remember();toolbar();};
+darkDeviceTheme.addEventListener('change',theme);
+$('appearance').onclick=appearance;
+$('settings-close').onclick=()=>$('appearance-dialog').close();
+$('home').onclick=()=>menu(0);
+$('analysis-board').onclick=()=>openAnalysisBoard();
+$('review-library').onclick=()=>openReviewLibrary();
+layoutObserver=new ResizeObserver(fitBoard);
+layoutObserver.observe($('top'));
+layoutObserver.observe(app);
+window.addEventListener('resize',fitBoard);
+window.visualViewport?.addEventListener('resize',fitBoard);
+courseStorage.initialize(saved).then(()=>{
+  upgradeScores();
+  migrateGroups();
+  restoreScreen();
+  window.__courseReady=true;
+});

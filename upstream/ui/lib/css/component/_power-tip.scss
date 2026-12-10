@@ -1,0 +1,216 @@
+$tip-border: 1px solid color-mix(in oklab, var(--c-border) 65%, transparent);
+
+#powerTip,
+#miniGame,
+#miniBoard {
+  @extend %box-radius-force, %popup-shadow;
+
+  width: 21rem;
+  min-height: 3em;
+  background: $c-bg-popup;
+  visibility: hidden;
+  position: absolute;
+  z-index: $z-powertip-120;
+
+  .mini-game__player {
+    @include padding-direction(3px, 0.5em, 0.3em, 0.7em);
+
+    &:first-child {
+      @include padding-direction(0.3em, 0.5em, 3px, 0.7em);
+    }
+  }
+}
+
+#powerTip {
+  border: $tip-border;
+}
+
+.upt {
+  &__info {
+    @extend %flex-column;
+
+    body.no-rating & {
+      height: unset;
+    }
+
+    padding: 0.4em 0.5em 0.3em 0.5em;
+    border-bottom: $tip-border;
+    overflow: hidden;
+
+    &__top {
+      @extend %flex-between-nowrap, %ellipsis;
+
+      gap: 0.6ch;
+
+      .user-link {
+        flex: 0 0 auto;
+        display: block;
+        font-size: 1.1em;
+      }
+
+      &__flag {
+        @extend %flex-center;
+
+        margin-inline-start: 0.5ch;
+        gap: 0.5ch;
+        flex: 1 1 auto;
+        overflow: hidden;
+        font-size: 0.9em;
+        color: $c-font-dim;
+      }
+
+      signal {
+        flex: 0 0 auto;
+      }
+    }
+
+    &__realname {
+      background: $c-bg-zebra;
+      padding: 0.1em 0;
+      text-align: center;
+    }
+
+    &__ratings {
+      display: grid;
+      margin: 2px 0;
+      gap: 2px;
+      grid-template-columns: repeat(4, 1fr);
+
+      .text {
+        padding: 0 4px 0 2px;
+        text-align: left;
+
+        &.unknown {
+          opacity: 0.5;
+        }
+      }
+
+      body.no-rating & {
+        display: none;
+      }
+    }
+
+    &__warning {
+      @extend %flex-center;
+
+      text-align: center;
+      color: $c-bad;
+      flex: 1 1 auto;
+    }
+  }
+
+  &__score {
+    @extend %flex-between;
+
+    width: 100%;
+    line-height: 1.5rem;
+    background: $c-bg-zebra;
+    padding: 0 0.5em;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  &__actions.btn-rack {
+    width: 100%;
+    justify-content: stretch;
+    border: 0;
+    border-radius: 0;
+    border-bottom: $tip-border;
+
+    @include if-not-light {
+      border-bottom-color: color-mix(in oklab, $c-bg-box 60%, transparent);
+    }
+
+    .btn-rack__btn:first-child,
+    .btn-rack__btn:last-child {
+      border-radius: 0;
+    }
+
+    a {
+      flex: 0 0 18%;
+
+      &.relation-button {
+        flex: 1 1 auto;
+      }
+    }
+  }
+
+  &__actions--no-follow.btn-rack a {
+    flex: 1 1 0;
+  }
+
+  &__details {
+    @extend %flex-column;
+
+    white-space: nowrap;
+    padding-bottom: 1px;
+    font-size: 12px;
+
+    &__row {
+      @extend %flex-between;
+
+      width: 100%;
+
+      &:nth-child(2n) {
+        background: $c-bg-zebra;
+      }
+
+      span:first-child {
+        color: $c-font-dim;
+        opacity: 0.9;
+      }
+    }
+
+    &__marks {
+      @extend %flex-between;
+
+      width: 100%;
+      padding: 2px 4px 1px 0 !important;
+      background: $c-bg-zebra;
+
+      span:first-child {
+        color: $c-font-dim;
+        opacity: 0.9;
+      }
+
+      .user_marks {
+        @extend %flex-center-center;
+
+        gap: 4px;
+      }
+
+      icon {
+        padding: 2px 4px 0;
+        background: $c-bad;
+        border-radius: $small-box-radius-size;
+        color: #fff;
+
+        &::before {
+          vertical-align: unset;
+        }
+      }
+    }
+
+    span {
+      padding: 0.3em 0.5em;
+    }
+
+    time {
+      font-size: 100%;
+      opacity: 1;
+    }
+  }
+}
+
+#miniGame,
+#miniBoard {
+  min-height: fit-content;
+
+  .spinner {
+    margin: 82px auto 0 auto;
+  }
+
+  cg-board {
+    border-radius: 0;
+  }
+}

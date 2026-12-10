@@ -1,0 +1,338 @@
+'use strict';
+
+let libraryFrom='menu';
+let returningReviewPath;
+let historyPage=0;
+const historyPageSize=60;
+const historyPageLabels=[
+  ['上一页','上一頁','Previous page','Předchozí stránka','Edellinen sivu','Предыдущая страница','Poprzednia strona','Vorherige Seite','前のページ'],
+  ['下一页','下一頁','Next page','Další stránka','Seuraava sivu','Следующая страница','Następna strona','Nächste Seite','次のページ'],
+];
+
+function reviewKey(id,index,question){
+  return JSON.stringify([id,index,question.fen,question.goal,question.line??question.moves,question.answer??question.count]);
+}
+
+function recordForScore(id,index,score,question=rounds(id)?.[index]){
+  if(!question)return null;
+  const recordId=reviewKey(id,index,question);
+  const record=saved.reviewLog?.[recordId];
+  if(record?.question)return record;
+  return {id,index,question,score,mistakes:[],total:rounds(id)?.length};
+}
+
+function recordQuestion(score,mistake){
+  const record=recordForScore(key,number,score,item);
+  if(!Array.isArray(record.mistakes))record.mistakes=[];
+  if(mistake?.uci){
+    mistake.ply=takenLine.length;
+    mistake.prefix=[...takenLine];
+  }
+  if(mistake&&!record.mistakes.some(previous=>previous?.fen===mistake.fen&&previous.uci===mistake.uci&&previous.answer===mistake.answer
+    &&String(previous.prefix??'')===String(mistake.prefix??''))){
+    record.mistakes=record.mistakes.slice(-5).concat(mistake);
+  }
+  if(Number.isInteger(score)){
+    record.score=score;
+    record.played=[...takenLine];
+    record.finalFen=board.fen();
+    if(item.line&&!item.drill)record.solution=[...puzzlePath];
+  }
+  record.updated=Date.now();
+  const recordId=reviewKey(key,number,item);
+  (saved.reviewLog??={})[recordId]=record;
+  queueReviewSave(recordId,record);
+}
+
+function openReviewLibrary(){
+  reviewFilter='all';
+  historyPage=0;
+  if(mode!=='library'&&(mode!=='record'||reviewFrom!=='library'))libraryFrom=mode==='record'?reviewFrom:mode;
+  mode='library';
+  render();
+}
+
+function openRecordedQuestion(record,from){
+  if(!record)return;
+  try {new Chess(record.question.fen);} catch {return;}
+  reviewEntry={...record,
+    played:Array.isArray(record.played)?record.played:[],
+    solution:Array.isArray(record.solution)?record.solution:undefined,
+    mistakes:Array.isArray(record.mistakes)?record.mistakes.filter(mistake=>typeof mistake?.fen==='string'):[],
+  };
+  reviewFrom=from;
+  mode='record';
+  render();
+}
+
+function reviewEntries(){
+  for(const id of Object.keys(saved.attempts))archiveAttemptScores(id);
+  return Object.values(saved.reviewLog??{}).filter(record=>typeof record?.id==='string'&&
+    Number.isInteger(record.index)&&record.index>=0&&typeof record.question?.fen==='string')
+    .sort((a,b)=>(b.updated??0)-(a.updated??0));
+}
+
+function archiveAttemptScores(id){
+  const grades=saved.attempts[id]?.scores;
+  const rows=rounds(id);
+  if(!Array.isArray(rows)||!Array.isArray(grades))return;
+  grades.forEach((score,index)=>{
+    const question=rows[index];
+    if(!Number.isInteger(score)||!question)return;
+    const recordId=reviewKey(id,index,question);
+    const records=saved.reviewLog??={};
+    if(!records[recordId]?.question){
+      records[recordId]=recordForScore(id,index,score,question);
+      queueReviewSave(recordId,records[recordId]);
+    }
+  });
+}
+
+function reviewTopic(record){
+  if(courseLocales.themes[themeFor(record.id)])return name(record.id);
+  const topic=record.id.split('~')[0];
+  return courseLocales.themes[topic]?name(topic):coachText('history');
+}
+
+function reviewQuestionLabel(record){
+  const total=Number.isInteger(record.total)?record.total:questions[record.id]?.length??0;
+  return t('question',record.index+1,Math.max(record.index+1,total));
+}
+
+function needsReview(record){
+  return !!record.mistakes?.length||record.score===0;
+}
+
+function renderReviewLibrary(){
+  app.className='course-menu';
+  const heading=make('div','lesson-heading');
+  heading.append(make('h1','',coachText('history')),button(coachText('returnReview'),()=>{
+    mode=libraryFrom;
+    render();
+  },'button button-empty'));
+  const filters=make('div','example-picker');
+  for(const [value,label] of [['all','allQuestions'],['solved','solvedQuestions'],['wrong','wrongQuestions']]){
+    const filter=button(coachText(label),()=>{reviewFilter=value;historyPage=0;render();},'button button-empty');
+    filter.setAttribute('aria-pressed',String(reviewFilter===value));
+    filters.append(filter);
+  }
+  const list=make('ul','course-contents review-entries');
+  const entries=reviewEntries().filter(record=>
+    reviewFilter==='all'||(reviewFilter==='wrong'?needsReview(record):record.score>0));
+  const pageCount=Math.max(1,Math.ceil(entries.length/historyPageSize));
+  historyPage=Math.min(historyPage,pageCount-1);
+  for(const record of entries.slice(historyPage*historyPageSize,(historyPage+1)*historyPageSize)){
+    const row=make('li','course-row');
+    const grade=Number.isInteger(record.score)?record.score+' '+t('points'):coachText('notFinished');
+    const label=reviewTopic(record)+' · '+reviewQuestionLabel(record);
+    row.append(button(label,()=>openRecordedQuestion(record,'library'),'course-topic'),
+      make('span','course-row-progress',(needsReview(record)?coachText('needsReview')+' · ':'')+grade));
+    list.append(row);
+  }
+  const emptyLabel={all:'emptyHistory',solved:'emptySolved',wrong:'emptyWrong'};
+  app.append(heading,filters,list.childElementCount?list:make('p','',coachText(emptyLabel[reviewFilter])));
+  if(pageCount>1){
+    const navigation=make('div','course-controls');
+    const previous=button(historyPageLabels[0][language],()=>{historyPage--;render();},'button button-empty');
+    const next=button(historyPageLabels[1][language],()=>{historyPage++;render();},'button button-empty');
+    previous.disabled=historyPage===0;
+    next.disabled=historyPage===pageCount-1;
+    navigation.append(previous,make('span','course-row-progress',(historyPage+1)+' / '+pageCount),next);
+    app.append(navigation);
+  }
+}
+
+function renderRecordedQuestion(){
+  const {id,question,played,finalFen,mistakes}=reviewEntry;
+  const heading=make('div','course-heading');
+  heading.append(make('h1','',reviewTopic(reviewEntry)),button(coachText('returnReview'),()=>{mode=reviewFrom;render();},'button button-empty'));
+  const layout=make('div','course-grid');
+  const holder=make('div','course-board-holder');
+  const panel=make('section','course-panel');
+  panel.append(make('h2','',reviewQuestionLabel(reviewEntry)));
+  if(Array.isArray(question.line)&&!question.drill){
+    app.className='course-screen';
+    layout.append(holder,panel);
+    app.append(heading,layout);
+    mountPuzzleReview(layout,holder,panel,reviewEntry,recordedReviewPly(reviewEntry));
+    appendCoaching(panel,true,id);
+    return;
+  }
+  const boardOrientation=question.fen.split(' ')[1]==='w'?'white':'black';
+  app.className='course-screen';
+  layout.append(holder,panel);
+  app.append(heading,layout);
+  ground=LocalChessground.Chessground(holder,{fen:question.fen,orientation:boardOrientation,viewOnly:true,
+    coordinates:saved.coordinates!=='hide',animation:{enabled:true,duration:185},drawable:{enabled:false}});
+  const showPosition=(position,uci,marks=[])=>{
+    const color=position.turn()==='w'?'white':'black';
+    ground.set({fen:position.fen(),turnColor:color,check:position.isCheck()?color:false,
+      lastMove:uci?[uci.slice(0,2),uci.slice(2,4)]:[]});
+    ground.setAutoShapes(marks);
+  };
+  const options=make('div','example-picker');
+  const moves=make('div','puzzle__moves solution-moves');
+  const feedback=make('p');
+  const showLine=(path,atEnd=false)=>{
+    feedback.textContent='';
+    moves.replaceChildren();
+    const position=new Chess(question.fen);
+    const steps=[];
+    function select(ply){
+      for(const [i,step] of moves.children.entries())step.setAttribute('aria-pressed',String(i===ply));
+      const state=steps[ply];
+      showPosition(new Chess(state.fen),state.uci,state.marks);
+    }
+    // Include a way back to the original board even for questions without a move sequence.
+    steps.push({fen:position.fen(),marks:question.mark?[{orig:question.mark,brush:'blue'}]:[]});
+    moves.append(button(t('startPosition'),()=>select(0),'button button-empty'));
+    for(const [i,raw] of path.entries()){
+      const uci=restoreUci(raw);
+      const control=button('',()=>select(i+1),'button button-empty');
+      try{
+        if(question.targets){
+          const piece=position.remove(uci.slice(0,2));
+          if(!piece)break;
+          position.put(piece,uci.slice(2,4));
+          control.textContent=uci.slice(0,2)+'–'+uci.slice(2,4);
+          control.classList.add('chess-notation');
+        }else renderNotation(control,playUci(position,uci),i);
+      }catch{break;}
+      steps.push({fen:position.fen(),uci});
+      moves.append(control);
+    }
+    select(atEnd?steps.length-1:0);
+  };
+  const bestDevelopment=isDevelopment(question.goal)?developmentOptions(new Chess(question.fen),question.goal):null;
+  const bestMove=bestDevelopment?.options.find(entry=>entry.score===bestDevelopment.best)?.move;
+  const solution=bestMove?[lichessPuzzle.uciFor(bestMove)]:Array.isArray(question.line)?question.line
+    :Array.isArray(question.moves)?(question.targets?question.moves:question.moves.slice(0,1)):[];
+  function showSolution(){
+    showLine(solution);
+    if(question.count!==undefined)feedback.textContent=t('countAnswer',question.count);
+    if(question.answer){
+      if(question.goal==='state')feedback.textContent=t('state'+question.answer[0].toUpperCase()+question.answer.slice(1));
+      else if(question.goal==='squareLoose')feedback.textContent=t('looseAnswer',question.answer);
+      else feedback.textContent=t(question.goal==='lightCorner'?'lightSquare':'setupSquare',question.answer);
+      if(/^[a-h][1-8]$/.test(question.answer))showPosition(new Chess(question.fen),null,[{orig:question.answer,brush:'green'}]);
+    }
+  }
+  options.append(button(t('showSolution'),showSolution,'button button-empty'));
+  if(played?.length||finalFen)options.append(button(t('playedLine'),()=>{
+    showLine(played??[],true);
+    if(!played?.length){
+      try {showPosition(new Chess(finalFen));} catch {showSolution();}
+    }
+  },'button button-empty'));
+  mistakes.forEach((mistake,i)=>options.append(button(coachText('mistake')+' '+(i+1),()=>{
+    moves.replaceChildren();
+    let position;
+    try {position=new Chess(mistake.fen);} catch {showSolution();return;}
+    let notation='';
+    if(typeof mistake.uci==='string'){
+      try{notation=playUci(position,mistake.uci).san;}
+      catch{notation=mistake.uci.slice(0,2)+'–'+mistake.uci.slice(2,4);}
+      showPosition(position,mistake.uci,[{orig:mistake.uci.slice(0,2),dest:mistake.uci.slice(2,4),brush:'red'}]);
+    }else{
+      notation=['draw','win','play'].includes(mistake.answer)?t('state'+mistake.answer[0].toUpperCase()+mistake.answer.slice(1)):String(mistake.answer);
+      showPosition(position,null,/^[a-h][1-8]$/.test(notation)?[{orig:notation,brush:'red'}]:[]);
+    }
+    feedback.textContent=notation;
+  },'button button-empty')));
+  panel.append(options,moves,feedback);
+  appendCoaching(panel,true,id);
+  showSolution();
+}
+
+function recordedReviewPly(record){
+  if(record.score>0)return (record.solution??record.question.line).length;
+  const ply=record.mistakes.at(-1)?.ply;
+  return Number.isInteger(ply)?ply+1:1;
+}
+
+function mountPuzzleReview(layout,holder,panel,record,initialPly,onContinue){
+  const {root,main}=lichessPuzzle.reviewTree(record.question.fen,record.solution??record.question.line,
+    record.played,record.mistakes);
+  const tree=make('div','puzzle__moves solution-moves puzzle-review-tree');
+  const buttons=new Map();
+  function renderBranch(start,container){
+    for(let node=start;node;node=node.children[0]){
+      const current=node;
+      const step=renderNotation(button('',()=>inspect(current),'button button-empty '+(node.kind==='fail'?'fail':'')),node.move,
+        node.parent===root||node.parent.children[0]!==node?0:1);
+      if(node.kind==='fail'){
+        step.title=coachText('mistake');
+        step.append(make('span','review-mistake','✗'));
+      }
+      buttons.set(node,step);
+      container.append(step);
+      if(node.parent.children[0]===node){
+        for(const variation of node.parent.children.slice(1)){
+          const branch=make('div','puzzle-review-variation');
+          renderBranch(variation,branch);
+          container.append(branch);
+        }
+      }
+    }
+  }
+  if(root.children.length)renderBranch(root.children[0],tree);
+  const navigation=make('div','puzzle__solution-nav');
+  let active=root;
+  const first=button('⏮',()=>inspect(root),'button button-empty');
+  const back=button('‹',()=>inspect(active.parent??root),'button button-empty');
+  const forward=button('›',()=>inspect(active.children[0]??active),'button button-empty');
+  const end=button('⏭',()=>inspect(main.at(-1)),'button button-empty');
+  for(const [control,label] of [[first,'startPosition'],[back,'previousMove'],[forward,'nextMove'],[end,'finalPosition']]){
+    control.title=t(label);
+    control.setAttribute('aria-label',control.title);
+    navigation.append(control);
+  }
+  panel.append(tree,navigation);
+  panel.append(button(t('analyze'),()=>{
+    const color=root.fen.split(' ')[1];
+    const reviewPath=[];
+    for(let node=active;node.parent;node=node.parent)reviewPath.unshift(node.uci);
+    analysis={fen:active.fen,lines:[],selected:0,ply:0,orientation:color,returnMode:mode,reviewPath};
+    mode='analysis';
+    render();
+  },'button button-empty'));
+  if(onContinue){
+    const after=make('div','puzzle__feedback after');
+    after.append(make('strong','complete',t(record.score>0?'right':'solutionComplete')),
+      button(t(nextUnfinished()===-1?'result':'continueTraining'),onContinue,'button continue'));
+    panel.append(after);
+  }
+  ground=LocalChessground.Chessground(holder,{fen:root.fen,viewOnly:true,
+    coordinates:saved.coordinates!=='hide',orientation:root.fen.split(' ')[1]==='w'?'white':'black',
+    animation:{enabled:true,duration:185},drawable:{enabled:false}});
+  function jump(node){
+    active=node;
+    const position=new Chess(node.fen);
+    const color=position.turn()==='w'?'white':'black';
+    ground.set({fen:node.fen,turnColor:color,check:position.isCheck()?color:false,
+      lastMove:node.uci?[node.move.from,node.move.to]:[]});
+    for(const [entry,step] of buttons)step.setAttribute('aria-pressed',String(entry===node));
+    first.disabled=back.disabled=!node.parent;
+    forward.disabled=!node.children.length;
+    end.disabled=node===main.at(-1);
+    if(onContinue){
+      let anchor=node;
+      while(!main.includes(anchor))anchor=anchor.parent;
+      solutionPly=main.indexOf(anchor);
+    }
+  }
+  function inspect(node){
+    if(onContinue)playback++;
+    jump(node);
+  }
+  const returning=returningReviewPath?.reduce((node,uci)=>node?.children.find(child=>child.uci===uci),root);
+  returningReviewPath=undefined;
+  jump(returning??main[Math.max(0,Math.min(initialPly,main.length-1))]);
+  layout.tabIndex=0;
+  layout.onkeydown=event=>{
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();
+    inspect(event.key==='ArrowLeft'?active.parent??active:active.children[0]??active);
+  };
+  layout.focus({preventScroll:true});
+}

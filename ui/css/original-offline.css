@@ -1,0 +1,63 @@
+/* Integration styles for the original Learn view and added rule cards. */
+@font-face{font-family:lichess;src:url('../font/lichess.woff2') format('woff2');font-display:block}
+#learn-app{grid-area:main;min-width:0}
+#learn-app .main-board{position:relative;min-width:0}
+#learn-app .main-board>.cg-wrap{width:100%;height:auto;aspect-ratio:1}
+.offline-intro{cursor:default}
+.offline-intro .learn__screen{width:min(650px,95vw);padding:16px;max-height:92vh}
+.offline-intro .learn__screen>p{margin:.5em 0}
+.offline-intro .learn__screen>.no-square,.offline-intro .learn__screen>.round-svg{margin:8px auto;width:64px;height:64px}
+.offline-rule{text-align:start;border-top:1px solid var(--c-border);padding:.75em 0}
+.offline-rule h3{margin:0;color:var(--c-font)}
+.offline-rule-body{display:grid;grid-template-columns:1fr minmax(160px,.58fr);gap:14px}
+.offline-rule ul{margin:.65em 0;padding-left:1.55em;line-height:1.55}
+.offline-rule li+li{margin-top:.4em}
+.offline-example-board{position:relative;width:min(100%,170px);height:auto;aspect-ratio:1;margin:auto}
+.offline-example p{margin:.35em 0;font-size:.88em}
+.offline-example-answer:not(:empty){color:var(--c-good)}
+@media(max-width:550px){.offline-rule-body{grid-template-columns:1fr}.offline-intro .learn__screen>.no-square,.offline-intro .learn__screen>.round-svg{display:none}}
+.offline-intro .learn__screen {box-sizing:border-box;overflow-x:hidden;}
+.offline-intro .learn__screen > .offline-rule-set {animation:none;min-width:0;}
+.offline-intro .offline-rule-body {grid-template-columns:minmax(0,1fr) minmax(0,.63fr);}
+.offline-example-board {margin-inline:auto;}
+.offline-review {margin-top:.55rem;}
+#original-rule-review {width:min(640px,95vw);max-height:90vh;overflow:auto;box-sizing:border-box;}
+#original-rule-review form {text-align:end;}
+@media(max-width:550px){.offline-intro .offline-rule-body{grid-template-columns:minmax(0,1fr)}}
+.main-board .offline-example-board.cg-wrap {
+  position:relative;
+  width:min(100%,170px);
+  height:auto;
+  aspect-ratio:1;
+  overflow:hidden;
+}
+/* Full-screen rule stage and two-page curriculum. */
+.lesson-heading{display:flex;justify-content:space-between;align-items:center;gap:1em}
+.lesson-heading h1{font-size:clamp(1.7em,4vw,2.6em)}
+.lesson-progress{display:flex;gap:.8em;align-items:center;margin-top:1em;color:var(--c-font-dim)}
+.lesson-progress progress{width:min(360px,46vw);accent-color:var(--c-primary)}
+.learn.lesson-map{display:block}
+#learn-app .learn.learn--run{grid-template-areas:'main table';grid-template-columns:minmax(0,min(70vw, calc(100dvh - 92px))) minmax(230px,1fr);grid-template-rows:auto;gap:1.55em}
+#learn-app .learn--run .learn__metadata{display:contents}
+#learn-app .learn--run .main-board{height:auto;aspect-ratio:1;padding-bottom:0}
+#learn-app .main-board>.cg-wrap{position:absolute;inset:0;height:100%}
+.lesson-home{margin-bottom:.65em}
+.offline-intro .learn__screen {width:100%;height:100%;max-height:none;margin:0;padding:16px 24px;border-radius:0;text-align:start;display:flex;flex-direction:column;overflow:auto}
+.offline-intro .learn__screen>h1{font-size:clamp(1.45em,3.8vw,2.2em);margin:0 0 .35em}
+.offline-intro .learn__screen>.no-square,.offline-intro .learn__screen>.round-svg,.offline-intro .learn__screen>p{display:none}
+.offline-intro .learn__screen>.buttons{margin:.5em 0 0 auto;animation:none;width:auto}
+.offline-intro .learn__screen>.buttons .button{width:auto;margin:0;font-size:1.2em;padding:.65em 1.4em}
+.offline-rule-set{display:grid;grid-template-columns:minmax(0,min(69vw,calc(100dvh - 145px))) minmax(230px,1fr);align-items:start;gap:clamp(14px,3vw,37px)}
+.offline-intro .main-board .offline-example-board.cg-wrap,.main-board .offline-intro .offline-example-board.cg-wrap,.offline-rule-set .offline-example-board.cg-wrap{position:relative;width:100%;height:auto;aspect-ratio:1;overflow:hidden;touch-action:none}
+.example-text{min-width:0;text-align:left;line-height:1.55}
+.example-text h3{font-size:1.55em}
+.example-text ul{padding-left:1.3em;margin:.55em 0 1em}
+.example-text li+li{margin-top:.45em}
+.example-picker{display:flex;flex-wrap:wrap;gap:.2em;border-block:1px solid var(--c-border);padding:.5em 0}
+.example-picker button[aria-pressed=true]{background:var(--c-primary-dim);color:var(--c-over)}
+.example-prompt{margin:.65em 0}
+#original-rule-review{width:98vw;height:95dvh;max-height:95dvh;margin:auto}
+@media(max-width:780px){
+  #learn-app .learn.learn--run,.offline-rule-set{grid-template-areas:'main' 'table';grid-template-columns:1fr}
+  .offline-rule-set .offline-example-board.cg-wrap{width:min(100%,55dvh);margin:auto}
+}

@@ -1,0 +1,9 @@
+/releases/
+/engine/
+**/__pycache__/
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.log
+*.pgn

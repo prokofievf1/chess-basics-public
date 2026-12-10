@@ -1,0 +1,60 @@
+/* Local lesson and desktop navigation additions to upstream Lichess Learn. */
+[hidden]{display:none!important}
+#top .site-title{display:flex;align-items:center;font-size:30px;font-weight:300;padding-inline:1rem}
+#top .site-title a{color:var(--c-font)}
+#top .site-title a span{color:var(--c-font-dimmer)}
+.offline-nav{display:flex;align-items:center;gap:1.3rem;text-transform:uppercase}
+.offline-nav a{color:var(--c-font)}
+.offline-nav span{color:var(--c-font-dim)}
+#top .site-buttons{display:flex;align-items:center;gap:1rem;padding-inline:.6rem;margin-inline-start:auto}
+#star-total,.challenge-score{color:var(--c-brag)}
+.learn--map,.learn--run{padding-top:.4rem}
+.learn__side-home .text{z-index:1}
+.learn__table .title .text{padding:10px 8px 10px 0}
+.learn__table .title h2{white-space:normal}
+.learn__table .goal{align-items:stretch;text-align:left;flex-direction:column;justify-content:flex-start;display:flex}
+.learn__table footer,.board-actions{display:flex;align-items:center;justify-content:space-between;margin-top:.65rem;gap:.45rem;flex-wrap:wrap}
+.learn__table .progress a:focus-visible,.stage:focus-visible{outline:2px solid var(--c-primary)}
+.learn__table .progress a{justify-content:center;align-items:center}
+.sizing{position:relative;aspect-ratio:1;width:100%}
+#ground{width:100%;height:100%;position:absolute;inset:0}
+#targets{position:absolute;inset:0;pointer-events:none;z-index:4}
+.target{position:absolute;left:calc(var(--f) * 12.5%);top:calc(var(--r) * 12.5%);width:12.5%;height:12.5%;background:url('../images/learn/star.png') center / 61% auto no-repeat;pointer-events:none}
+.pane-eyebrow{font-size:.9em;color:var(--c-font-dim);margin-bottom:4px}
+.learn__table h2{font-size:1.5em}
+.learn__table ol{padding-inline-start:1.6em;margin:.55em 0;line-height:1.55}
+.learn__table li+li{margin-top:.45em}
+.activity{padding:.75em;margin-top:.7em;background:var(--c-bg-high);border:1px solid var(--c-border)}
+.activity p{margin:.4em 0 0}
+.activity strong{color:var(--c-font-dim)}
+.next-row{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.7em}
+.option{text-align:start;margin-top:.5em}
+.feedback{margin:.6em 0 0;color:var(--c-good);line-height:1.45}
+.feedback.bad{color:var(--c-bad)}
+.challenge-score{font-size:1.8em;letter-spacing:.13em}
+.learn__table .goal.completed{background:var(--c-good);color:var(--c-over)}
+.goal.completed .challenge-score,.goal.completed .pane-eyebrow{color:inherit}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;margin-top:8px}
+.square{position:relative;display:grid;place-items:center;background:#f0d9b5;color:#443221;border:0}
+.square.dark{background:#b58863}
+.square.selected{outline:3px solid #77983f;outline-offset:-3px}
+.square .piece{width:76%;height:76%}
+.square .coord{position:absolute;top:2%;left:3%;font-size:10px}
+.square .coord.file{top:auto;left:auto;bottom:2%;right:3%}
+.piece{background-size:contain;background-repeat:no-repeat;background-position:center}
+dialog{background:var(--c-bg-box);color:var(--c-font);border:1px solid var(--c-border);padding:1.2em;margin:auto}
+dialog::backdrop{background:#0008}
+#promotion-choices{display:flex;gap:.5em;margin:.8em 0}
+#promotion-choices button{display:grid;place-items:center;padding:.3em;background:var(--c-bg-high);color:var(--c-font)}
+#promotion-choices .piece{width:44px;height:44px}
+@media (max-width:799px){.learn__side{min-width:0}.learn__main{min-width:0}#top .site-title{font-size:24px}.offline-nav span{display:none}}
+body.cburnett {
+  ---white-pawn:url('../piece/cburnett/wP.svg'); ---black-pawn:url('../piece/cburnett/bP.svg');
+  ---white-rook:url('../piece/cburnett/wR.svg'); ---black-rook:url('../piece/cburnett/bR.svg');
+  ---white-knight:url('../piece/cburnett/wN.svg'); ---black-knight:url('../piece/cburnett/bN.svg');
+  ---white-bishop:url('../piece/cburnett/wB.svg'); ---black-bishop:url('../piece/cburnett/bB.svg');
+  ---white-queen:url('../piece/cburnett/wQ.svg'); ---black-queen:url('../piece/cburnett/bQ.svg');
+  ---white-king:url('../piece/cburnett/wK.svg'); ---black-king:url('../piece/cburnett/bK.svg');
+}
+body.brown cg-board {background-image:url('../images/board/brown.png');background-size:100% 100%}
+.board-actions{margin-top:22px}

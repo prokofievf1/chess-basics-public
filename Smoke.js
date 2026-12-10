@@ -1,0 +1,45 @@
+(() => {
+    try {
+        const assert = (condition,message) => {if (!condition) throw new Error(message);};
+        const tap = square => document.querySelector('[data-square="'+square+'"]').click();
+        const select = stage => document.querySelector('[data-tab="'+stage+'"]').click();
+        const go = index => document.querySelectorAll('#topics .stage')[index].click();
+        assert(document.querySelectorAll('.square').length === 64,'board grid');
+        assert(document.querySelectorAll('#map-topics .stage').length === 15,'curriculum');
+        assert(!map.hidden && run.hidden,'map first');
+        go(8);
+        assert(document.querySelector('#ground cg-board'),'Chessground mounted');
+        select(1);
+        tap('e8');tap('g8');
+        assert(board.get('g8').type==='k' && board.get('f8').type==='r','short castle board');
+        go(9);
+        select(1);
+        tap('e8');tap('c8');
+        assert(board.get('c8').type==='k' && board.get('d8').type==='r','long castle board');
+        go(10);select(1);tap('e4');tap('d3');
+        assert(board.get('d3').color==='b' && !board.get('d4'),'en passant board');
+        go(7);select(1);tap('e7');tap('e8');
+        assert(document.querySelector('dialog').open,'promotion opens');
+        document.querySelector('[aria-label="升变成马"]').click();
+        assert(board.get('e8').type==='n','promotion piece');
+        go(12);select(1);tap('e1');tap('e8');
+        assert(board.isCheckmate(),'back rank mate');
+        go(13);select(1);
+        assert(board.isStalemate(),'stalemate position');
+        document.querySelectorAll('.option')[3].click();
+        assert(solved,'state answer');
+        go(0);select(2);
+        document.querySelectorAll('.option')[1].click();advance();
+        document.querySelectorAll('.option')[1].click();advance();
+        tap('e7');tap('e5');advance();
+        assert(saved.stars.setup===3,'three stars');
+        assert(JSON.parse(localStorage.getItem(storageKey)).stars.setup===3,'progress persistence');
+        delete saved.stars.setup;
+        go(3); select(2); tap('d4'); tap('b3'); advance();
+        tap('d4'); tap('e6'); advance();
+        tap('d4'); tap('b3'); tap('b3'); tap('d2'); tap('d2'); tap('f3');
+        assert(solved && collectedTargets.size===0 && usedMoves===3,'star collection route');
+        go(0); showMenu();
+        return 'PASS: grid, 15 topics, both castling sides, en passant, promotion, mate, stalemate, three stars and persistence';
+    } catch (e) {return 'ERROR: '+e.stack;}
+})();

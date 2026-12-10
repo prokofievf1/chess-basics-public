@@ -1,0 +1,29 @@
+# Chess Basics
+
+Chess Basics is an offline chess course for beginners and returning players. Its **28 lessons and 5,512 exercises** take you from setting up the board to calculating tactics and playing elementary endgames. Each topic pairs a worked example with positions you can solve on the board.
+
+[Download Chess Basics for Windows, Android, or Linux](https://github.com/prokofievf1/chess-basics-public/releases/latest)
+
+## What you’ll train
+
+- **Rules and moves.** Set up the board, learn how each piece moves, and practice castling, en passant, promotion, check, and stalemate.
+- **Board vision and tactics.** Find undefended pieces, count attackers and defenders, and work out whether an exchange wins material. Then practice patterns such as forks, pins, skewers, discovered attacks, and removing the defender.
+- **Checkmate.** Start by spotting mate in one. In longer puzzles, learn to account for king escapes, captures, blocks, and the opponent’s strongest defense.
+- **Endgames.** Practice checkmating with two rooks, a queen, a rook, or two bishops. Learn how king activity, opposition, and timing affect basic king-and-pawn endings.
+
+## How you’ll learn
+
+Start by observing the position before moving a piece. Ask what the opponent is threatening, which pieces are undefended, and which checks, captures, or direct threats deserve a closer look. Compare promising moves and calculate the opponent’s strongest reply. Once you reach the end of a line, check what actually changed on the board.
+
+After a puzzle, step through the solution and compare it with the move you tried. **Solve history** lets you revisit both solved and missed puzzles. In **Analysis board**, explore your own variations or ask the bundled Stockfish engine to evaluate a position. The aim is to recognize an idea in a new position and explain why it works against a real defense.
+
+You can work at your own pace with optional hints and automatic advance. Lessons, progress, and engine analysis are available offline. Settings include a choice of 2D and 3D boards and pieces, a live preview, and nine interface and lesson languages.
+
+## Install
+
+| Platform | Download from Releases |
+|---|---|
+| Windows 10 or 11, x64 | Choose the lightweight installer for a system with WebView2, or the full installer for offline setup. |
+| Android | Download the APK and open it on your device to install. |
+| Debian 12+ or Ubuntu 24.04+ | Download the DEB and install it with your package manager. |
+

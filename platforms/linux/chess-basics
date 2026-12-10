@@ -1,0 +1,119 @@
+#!/usr/bin/python3
+import functools
+import http.server
+import pathlib
+import threading
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("WebKit2", "4.1")
+from gi.repository import Gdk, GLib, Gtk, WebKit2
+
+PORT = 39734
+ASSETS = pathlib.Path(__file__).resolve().parent / "ui"
+DATA = pathlib.Path.home() / ".local/share/chess-basics"
+
+
+class Assets(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm"}
+
+    def list_directory(self, path):
+        self.send_error(404)
+
+    def end_headers(self):
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                         "img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; "
+                         "object-src 'none'; frame-src 'none'; base-uri 'none'")
+        super().end_headers()
+
+    def log_message(self, *_):
+        pass
+
+
+def main():
+    smoke="--smoke" in sys.argv
+    result=[1 if smoke else 0]
+    window = Gtk.Window(title="Chess Basics")
+    window.set_default_size(1200, 850)
+    window.connect("destroy", Gtk.main_quit)
+    fullscreen = not smoke
+    if fullscreen:
+        window.fullscreen()
+
+    def fullscreen_keys(_, event):
+        nonlocal fullscreen
+        if event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
+            return False
+        if event.keyval == Gdk.KEY_F11:
+            fullscreen = not fullscreen
+        elif event.keyval == Gdk.KEY_Escape and fullscreen:
+            fullscreen = False
+        else:
+            return False
+        if fullscreen:
+            window.fullscreen()
+        else:
+            window.unfullscreen()
+        return True
+
+    window.connect("key-press-event", fullscreen_keys)
+    window.set_icon_from_file(str(ASSETS / "images/chess-basics.png"))
+    try:
+        server = http.server.ThreadingHTTPServer(
+            ("127.0.0.1", 0 if smoke else PORT), functools.partial(Assets, directory=ASSETS))
+    except OSError:
+        if smoke:
+            print("Chess Basics could not start the smoke test server.", file=sys.stderr)
+            return 1
+        dialog = Gtk.MessageDialog(transient_for=window, buttons=Gtk.ButtonsType.CLOSE,
+                                   text="Chess Basics is already running, or its local port is in use.")
+        dialog.run()
+        return
+    base = f"http://127.0.0.1:{server.server_port}/"
+    with server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        if smoke:
+            context = WebKit2.WebContext.new_ephemeral()
+        else:
+            DATA.mkdir(parents=True, exist_ok=True)
+            manager = WebKit2.WebsiteDataManager(base_data_directory=str(DATA),
+                                                 base_cache_directory=str(DATA / "cache"))
+            context = WebKit2.WebContext.new_with_website_data_manager(manager)
+        web = WebKit2.WebView.new_with_context(context)
+        def restrict(_, decision, kind):
+            if kind in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION, WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+                if not decision.get_navigation_action().get_request().get_uri().startswith(base):
+                    decision.ignore()
+                    return True
+            return False
+        web.connect("decide-policy", restrict)
+        if smoke:
+            def loaded(view, event):
+                if event == WebKit2.LoadEvent.FINISHED:
+                    check="""(async()=>{
+                      for (let i=0; i<100 && !window.__courseReady; i++)
+                        await new Promise(resolve=>setTimeout(resolve,50));
+                      if (!window.__courseReady) throw new Error('Course initialization timed out');
+                      const result=await engineSearch('8/8/8/8/4k3/8/8/R3K2R w KQ - 0 1');
+                      document.title=result.best && pages.length===28 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
+                    })().catch(()=>{document.title='ChessBasics FAIL';});"""
+                    view.evaluate_javascript(check,-1,None,None,None,None,None)
+            def title(view, _):
+                if view.get_title() in ("ChessBasics PASS","ChessBasics FAIL"):
+                    result[0]=0 if view.get_title().endswith("PASS") else 1
+                    print(view.get_title(),flush=True)
+                    Gtk.main_quit()
+            web.connect("load-changed",loaded)
+            web.connect("notify::title",title)
+            GLib.timeout_add_seconds(40,lambda:(Gtk.main_quit(),False)[1])
+        window.add(web)
+        web.load_uri(base + "index.html")
+        window.show_all()
+        Gtk.main()
+        server.shutdown()
+    return result[0]
+
+
+if __name__ == "__main__":
+    sys.exit(main())
