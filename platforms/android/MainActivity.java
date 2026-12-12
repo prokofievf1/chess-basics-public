@@ -1,6 +1,10 @@
 package org.chessbasics.offline;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
@@ -23,6 +27,15 @@ public final class MainActivity extends Activity {
     private WebView web;
     private boolean fullscreen = true;
     private boolean handlingBack;
+    private ValueCallback<Uri[]> fileResult;
+
+    @Override protected void onActivityResult(int code, int result, Intent intent) {
+        super.onActivityResult(code, result, intent);
+        if (code != 71 || fileResult == null) return;
+        Uri uri = result == RESULT_OK && intent != null ? intent.getData() : null;
+        fileResult.onReceiveValue(uri != null && "content".equals(uri.getScheme()) ? new Uri[]{uri} : null);
+        fileResult = null;
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -45,6 +58,17 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setSupportMultipleWindows(false);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result, FileChooserParams params) {
+                if (view.getUrl() == null || !view.getUrl().startsWith(BASE)) return false;
+                if (fileResult != null) fileResult.onReceiveValue(null);
+                fileResult = result;
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(pick, 71); }
+                catch (android.content.ActivityNotFoundException e) { fileResult = null; result.onReceiveValue(null); }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !request.getUrl().toString().startsWith(BASE);

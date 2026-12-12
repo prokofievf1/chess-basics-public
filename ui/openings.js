@@ -1,0 +1,355 @@
+'use strict';
+const Openings=(()=>{
+ const C=OpeningCore(Chess),root=C.pos(new Chess());
+ const tr=(cn,tw,en)=>[cn,tw,en][language]||en;
+ const title=()=>['开局','開局','Openings','Zahájení','Avaukset','Дебюты','Debiuty','Eröffnungen','定跡'][language];
+ const labels=()=>[tr('棋谱','棋譜','Book'),tr('探索','探索','Explore'),tr('补缺','補缺','Gaps'),tr('训练','訓練','Train'),tr('实战','實戰','Games'),'PGN'];
+ const white=()=>tr('白棋','白棋','White'),black=()=>tr('黑棋','黑棋','Black');
+ const fresh=(name,side,lines=[])=>({name,side,tree:C.graph(lines),notes:{},stats:{},games:[],hidden:{}});
+ let data,db,book,path=[],tab=0,session,flipped=false,query='',error='',loading,searchResult,batch=null,draft='',pending=false;
+ const key='opening-books-v1';
+ function load(){
+   if(loading)return loading;
+   return loading=new Promise(resolve=>{
+     function init(value){
+       data=value||{active:0,books:[
+         fresh('1. e4','w',[['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4'],['e4','c5','Nf3','d6','d4','cxd4','Nxd4'],['e4','e6','d4','d5','Nc3'],['e4','c6','d4','d5','Nc3']]),
+         fresh('1… e5 / d5','b',[['e4','e5','Nf3','Nc6','Bc4','Bc5'],['e4','e5','Nf3','Nc6','Bb5','a6'],['d4','d5','c4','e6','Nc3','Nf6'],['Nf3','d5'],['c4','e5']])]};
+       book=data.books[data.active];resolve();
+     }
+     function fallback(){let v;try{v=JSON.parse(localStorage.getItem(key))}catch{}init(v)}
+     try{
+       const r=indexedDB.open(key,1);
+       r.onupgradeneeded=()=>r.result.createObjectStore('books');
+       r.onerror=fallback;
+       r.onsuccess=()=>{db=r.result;const q=db.transaction('books').objectStore('books').get(1);
+         q.onsuccess=()=>init(q.result);q.onerror=()=>{db=null;fallback()}};
+     }catch{fallback()}
+   });
+ }
+ function save(){
+   function failed(){$('save-warning').hidden=false;$('save-warning').textContent=coachText('saveWarning')}
+   try{if(db){const tx=db.transaction('books','readwrite');tx.onabort=failed;tx.objectStore('books').put(data,1)}
+     else localStorage.setItem(key,JSON.stringify(data))}catch{failed()}
+ }
+ function show(){error='';mode='opening';render()}
+ function go(p=[],i=0){path=p;tab=i;session=null;pending=false;searchResult=null;batch=null;show()}
+ function switchBook(i){book=data.books[i];data.active=i;flipped=false;draft='';save();go()}
+ function add(lines,notes={}){
+   const graph=C.graph(lines);
+   for(const [id,moves] of Object.entries(graph)){
+     book.tree[id]=Object.assign(book.tree[id]||{},moves);
+
+   }
+   for(const [id,n] of Object.entries(notes))if(n&&!book.notes[id])book.notes[id]=n;
+   save();
+ }
+ function summary(){
+   const nodes=C.walk(book.tree),cards=[],gaps=[];
+   let covered=0,total=0;
+   for(const node of nodes){
+     const {id,path:p}=node,opts=book.tree[id]||{};
+     if(id.split(' ')[1]===book.side){
+       if(Object.keys(opts).length)cards.push(node);
+       else if(!p.length)gaps.push({...node,count:openingLines.length});
+     }else{
+       const counts={...openingIndex[id]?.moves};
+       for(const m of Object.keys(opts))if(!counts[m])counts[m]=1;
+       for(const [m,count] of Object.entries(counts)){
+         total+=count;
+         if(Object.keys(book.tree[opts[m]]||{}).length)covered+=count;
+         else if(!book.hidden[id+' '+m])gaps.push({path:p.concat(m),count,key:id+' '+m});
+       }
+     }
+   }
+   return {cards,gaps:gaps.sort((a,b)=>b.count-a.count),coverage:total?Math.round(100*covered/total):0};
+ }
+ const san=p=>p.map((m,i)=>(i%2?'':(1+i/2)+'. ')+m).join(' ');
+ const entries=id=>Object.entries(book.tree[id]||{});
+ const due=c=>(book.stats[c.id]?.due||0)<=Date.now();
+ function start(cards,type){
+   if(!cards.length)return;
+   session={type,cards,left:cards.slice(),hits:0,miss:0};next()
+ }
+ function next(){
+   const s=session;
+   s.card=s.left.shift();s.answer=null;s.bad='';s.hint=false;s.done=!s.card;
+   if(s.card)path=s.card.path;
+   show()
+ }
+ function attempt(m){
+   const s=session,id=C.pos(C.board(path)),ok=!!book.tree[id]?.[m];
+   if(!ok){
+     if(!s.bad&&!s.hint){book.stats[id]=C.grade(book.stats[id],false);s.miss++;save()}
+     s.bad=m;show();return;
+   }
+   if(!s.bad&&!s.hint){book.stats[id]=C.grade(book.stats[id],true);s.hits++;save()}
+   else if(s.type==='cards')s.left.push(s.card);
+   s.answer=m;path=path.concat(m);
+   if(s.type==='line'){
+     const replies=entries(C.pos(C.board(path))).filter(([,to])=>entries(to).length);
+     if(!replies.length||path.length>=80)s.done=true;
+     else{path=path.concat(replies[Math.floor(Math.random()*replies.length)][0]);s.answer=null;s.bad='';s.hint=false}
+   }
+   show()
+ }
+ async function calculate(b,play=false){
+   const guard=session,p=path;pending=true;show();
+   let best;
+   try{best=(await engineSearch(b.fen())).best}catch{}
+   if(mode!=='opening'||p!==path||guard!==session)return;
+   pending=false;
+   if(!best?.moves?.length){error=t('engineUnavailable');render();return}
+   const seq=[];
+   for(const u of best.moves.slice(0,10)){try{seq.push(playUci(b,u).san)}catch{break}}
+   if(play){path=path.concat(seq[0]);session.done=C.board(path).isGameOver()}
+   else searchResult={seq,value:best.kind==='mate'?'#'+best.score:(best.score/100).toFixed(2)};
+   show()
+ }
+ function gameReply(){
+   const b=C.board(path);
+   if(b.isGameOver()){session.done=true;show();return}
+   const options=entries(C.pos(b));
+   if(options.length){path=path.concat(options[Math.floor(Math.random()*options.length)][0]);session.done=C.board(path).isGameOver();show()}
+   else calculate(b,true)
+ }
+ function choose(m){
+   playMoveSound();
+   if(session?.type==='game'){path=path.concat(m);gameReply()}
+   else if(session)attempt(m);
+   else go(path.concat(m),tab===1?1:0)
+ }
+ async function fill(gaps){
+   const task=batch={lines:[],total:Math.min(gaps.length,5),running:true};
+   show();
+   for(const g of gaps.slice(0,5)){
+     const b=C.board(g.path);
+     const best=(await engineSearch(b.fen())).best;
+     if(mode!=='opening'||batch!==task)return;
+     if(best?.moves?.length)task.lines.push(g.path.concat(playUci(b,best.moves[0]).san));
+     show()
+   }
+   task.running=false;show()
+ }
+ function guides(){
+   return [
+     [tr('意大利开局','義大利開局','Italian Game'),'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4', {
+       3:tr('出马进攻 e5，同时腾出王翼易位的位置。','出馬進攻 e5，同時騰出王翼易位的位置。','Develop with tempo against e5 and clear the way to castle.'),
+       5:tr('象沿斜线瞄准 f7，这个兵目前只有王保护。','象沿斜線瞄準 f7，這個兵目前只有王保護。','The bishop targets f7, a pawn defended only by the king.'),
+       7:tr('c3 准备支援 d4。先想想黑马能攻哪一个兵。','c3 準備支援 d4。先想想黑馬能攻哪一個兵。','Prepare d4. Which pawn can the black knight attack now?'),
+       9:tr('进攻黑象和 e5 兵，争夺中心。','進攻黑象和 e5 兵，爭奪中心。','Challenge the bishop and the e5 pawn together.')}],
+     [tr('后翼弃兵','后翼棄兵',"Queen’s Gambit"),'d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O',{
+       3:tr('用侧兵攻击中心兵。若黑方吃兵，白方可用 e4 占中心。','用側兵攻擊中心兵。若黑方吃兵，白方可用 e4 佔中心。','Trade a wing pawn for a central pawn. After ...dxc4, White can build a center with e4.'),
+       7:tr('象牵制 f6 的马，先出象再走 e3。','象牽制 f6 的馬，先出象再走 e3。','Pin the f6 knight to the queen before e3 closes the diagonal.')}],
+     [tr('西西里防御','西西里防禦','Sicilian Defense'),'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',{
+       2:tr('黑方用 c 兵控制 d4，保留两个中心兵。','黑方用 c 兵控制 d4，保留兩個中心兵。','Black contests d4 with the c-pawn and keeps both central pawns.'),
+       8:tr('出马攻击 e4，迫使白方考虑防守。','出馬攻擊 e4，迫使白方考慮防守。','Develop the knight with an attack on e4.'),
+       10:tr('控制 b5，准备在后翼推进。','控制 b5，準備在后翼推進。','Control b5 and prepare queenside expansion.')}],
+     [tr('卡罗康防御','卡羅康防禦','Caro-Kann Defense'),'e4 c6 d4 d5 e5 Bf5 Nf3 e6',{
+       4:tr('c6 支援 d5，黑方直接挑战白方中心。','c6 支援 d5，黑方直接挑戰白方中心。','The c6 pawn supports the challenge to White’s center.'),
+       6:tr('趁兵链尚未封闭，把浅格象放到兵链外。','趁兵鏈尚未封閉，把淺格象放到兵鏈外。','Bring the light-squared bishop outside the pawn chain before ...e6.')}],
+     [tr('歌剧院对局 · 1858','歌劇院對局 · 1858','Opera Game · 1858'),'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#',{
+       13:tr('后同时攻击 b7 和 f7。','后同時攻擊 b7 和 f7。','The queen attacks both b7 and f7.'),
+       23:tr('长易位一步完成护王和出车，车直指 d7。','長易位一步完成護王和出車，車直指 d7。','Castling connects the rook to the attack on d7.'),
+       31:tr('弃后引开 d7 的马。谁能控制 d8？','棄后引開 d7 的馬。誰能控制 d8？','The queen draws the knight away from d7. Who controls d8 now?'),
+       33:tr('象保护 d8，车完成将杀。','象保護 d8，車完成將殺。','The bishop guards d8, letting the rook deliver mate.')}]
+   ]
+ }
+ function view(){
+   app.className='course-screen opening';
+   if(!data){load().then(()=>{if(mode==='opening')render()});return}
+   const b=C.board(path),id=C.pos(b),mine=b.turn()===book.side,opts=entries(id),ref=openingIndex[id],s=session;
+   const h=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel ob'),nav=make('div','obnav'),body=make('div','obbody');
+   const btn=(text,fn,primary=false)=>button(text,fn,primary?'button':'obbtn');
+   const row=(...kids)=>{const r=make('div','obrow');r.append(...kids);body.append(r);return r};
+   const hint=msg=>body.append(make('p','obsub',msg));
+   const heading=msg=>body.append(make('h3','',msg));
+   const select=make('select');
+   data.books.forEach((v,i)=>select.add(new Option((v.side==='w'?'○ ':'● ')+v.name,i)));
+   select.value=data.active;select.onchange=()=>switchBook(+select.value);
+   h.append(select,btn('⇅',()=>{flipped=!flipped;show()}),btn('＋',()=>go([],5)));
+   grid.append(holder,panel);app.append(h,grid);panel.append(nav,body);
+   labels().forEach((label,i)=>{const el=btn(label,()=>go(path,i));el.setAttribute('aria-pressed',String(i===tab));nav.append(el)});
+   if(error)body.append(make('p','oberr',error));
+   const color=b.turn()==='w'?'white':'black',last=b.history({verbose:true}).pop();
+   const active=!pending&&(!s||(s.type!=='watch'&&!s.answer&&!s.done&&mine));
+   ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:(book.side==='w')!==flipped?'white':'black',turnColor:color,
+     coordinates:saved.coordinates!=='hide',check:b.isCheck()?color:false,lastMove:last?[last.from,last.to]:[],
+     premovable:{enabled:false},autoCastle:false,movable:{free:false,color:active?color:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
+       if(!active||!holder.isConnected)return;
+       const moves=b.moves({verbose:true,square:from}).filter(m=>m.to===to);
+       if(moves.length===1)return choose(moves[0].san);
+       const dlg=$('promotion');dlg.replaceChildren(...moves.map(m=>btn(m.san,()=>{dlg.close();choose(m.san)})));dlg.oncancel=()=>setTimeout(()=>{if(mode==='opening')render()},0);dlg.showModal()
+     }}}});
+   const line=(p,action)=>btn(san(p)||turnText(book.side),action);
+   if(!s||s.done||s.answer){
+     if(path.length){
+       const strip=row(btn('⏮',()=>go([])),btn('‹',()=>go(path.slice(0,-1))));
+       strip.classList.add('obstrip');
+       path.forEach((m,i)=>strip.append(btn((i%2?'':(1+i/2)+'. ')+m,()=>go(path.slice(0,i+1)))));
+       strip.scrollLeft=strip.scrollWidth;
+     }
+     if(ref?.name!=null)heading(openingLines[ref.name].slice(0,2).join(' · '));
+     if(book.notes[id])hint(book.notes[id]);
+   }
+   if(s){
+     if(s.type==='watch'){
+       const seek=i=>{s.i=i;path=s.line.slice(0,i);show()};
+       heading(s.i+' / '+s.line.length+'   '+(last?.san||''));
+       row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.i-1))),btn('›',()=>seek(Math.min(s.line.length,s.i+1)),true),btn('⏭',()=>seek(s.line.length)));
+       if(s.guide!=null){
+         const [name,,notes]=guides()[s.guide];heading(name);
+         if(notes[s.i])hint(notes[s.i]);
+         if(path.length)row(btn(tr('保存到这一步','儲存到這一步','Save through this move'),()=>{add([path]);go(path)}))
+       }
+       hint(san(path));if(book.notes[id])hint(book.notes[id]);
+       if(ref?.name!=null)hint(openingLines[ref.name][1]);
+       return
+     }
+     if(s.type==='game'){
+       heading(b.isCheckmate()?tr('将杀','將殺','Checkmate'):b.isDraw()?tr('和棋','和棋','Draw'):pending?t('engineWorking'):turnText(b.turn()));
+       hint(san(path));
+       if(!pending&&!mine&&!s.done)row(btn(t('tryAnother'),gameReply));
+       row(btn(labels()[4],()=>{book.games.unshift({main:path,tags:{Result:b.isCheckmate()?(b.turn()==='w'?'0-1':'1-0'):b.isDraw()?'1/2-1/2':'*'}});save();go([],4)}));
+     }else{
+       heading('✓ '+s.hits+'   ·   × '+s.miss+(s.type==='cards'?'   ·   '+tr('剩余 ','剩餘 ','Left ')+(s.left.length+Number(!s.done&&!s.answer)):''));
+       if(s.done)row(btn(labels()[3],()=>go([],3),true));
+       else if(s.answer)row(btn('✓ '+s.answer+'   →',next,true));
+       else{
+         hint(turnText(b.turn())+' · '+san(path));
+         if(s.bad)body.append(make('p','oberr',s.bad+' · '+tr('不在你的棋谱里，请重试','不在你的棋譜裡，請重試','Outside your repertoire. Try again.')));
+         if(s.hint){
+           const m=b.move(opts[0][0]);ground.setShapes([{orig:m.from,dest:m.to,brush:'green'}]);hint(opts.map(o=>o[0]).join(' / '));
+         }
+         row(btn(tr('提示','提示','Hint'),()=>{if(!s.bad&&!s.hint){book.stats[id]=C.grade(book.stats[id],false);s.miss++;save()}s.hint=true;show()}),btn(labels()[0],()=>go(path)));
+       }
+     }
+     return
+   }
+   if(tab<2){
+     const personal={};
+     for(const g of book.games){
+       if(!path.every((m,i)=>g.main[i]===m))continue;
+       const next=g.main[path.length];if(!next)continue;
+       const v=personal[next]||(personal[next]=[0,0,0]);
+       if(g.tags.Result==='1/2-1/2')v[1]++;else if(['1-0','0-1'].includes(g.tags.Result))v[Number((g.tags.Result==='1-0')!==(book.side==='w'))*2]++;
+     }
+     if(Object.keys(personal).length){
+       hint(tr('我的实战 · 胜 / 和 / 负','我的實戰 · 勝 / 和 / 負','My games · W / D / L'));
+       row(...Object.entries(personal).map(([m,v])=>btn(m+'  '+v.join('/'),()=>choose(m))))
+     }
+     const known=Object.entries(ref?.moves||{}).sort((a,b)=>b[1]-a[1]);
+     const saveLine=()=>{add([path]);go(path)};
+     const play=()=>{session={type:'game'};tab=3;if(!mine)gameReply();else show()};
+     if(tab===0){
+       if(!path.length)row(btn(tr('开局导学','開局導學','Guided openings'),()=>go([],1),true),btn(tr('今日复习','今日複習','Daily review'),()=>go([],3)));
+       if(path.length)row(btn(tr('逐步回看','逐步回看','Replay'),()=>{session={type:'watch',line:path,i:0};path=[];show()}));
+       const savedLine=path.length&&book.tree[C.pos(C.board(path.slice(0,-1)))]?.[last.san];
+       row(...(path.length&&!savedLine?[btn(tr('保存路线','儲存路線','Save line'),saveLine,true)]:[]),btn(tr('从这里对练','從這裡對練','Play from here'),play),btn(t('analyzeHere'),()=>calculate(b),false));
+       if(pending)hint(t('engineWorking'));
+       if(searchResult)row(btn(searchResult.value+'  '+searchResult.seq.join(' '),()=>choose(searchResult.seq[0])));
+       heading(turnText(b.turn())+' · '+tr('已保存','已儲存','Saved'));
+       if(!opts.length)hint(tr('在棋盘上试走，保存整条路线，或从探索中选择开局。','在棋盤上試走，儲存整條路線，或從探索中選擇開局。','Play moves and save a line, or choose an opening in Explore.'));
+       for(const [m,to] of opts)row(btn(m,()=>choose(m)),make('span','obsub',book.notes[to]||openingLines[openingIndex[to]?.name]?.[1]),btn('×',()=>{
+         if(confirm(tr('删除这个分支？','刪除這個分支？','Remove branch?')+' '+m)){
+           delete book.tree[id][m];const live=new Set(C.walk(book.tree).map(n=>n.id));
+           for(const k of Object.keys(book.tree))if(!live.has(k)){delete book.tree[k];delete book.stats[k];delete book.notes[k]}
+           save();show()
+         }
+       }));
+       const note=make('input');note.placeholder=tr('局面笔记','局面筆記','Position notes');note.value=book.notes[id]||'';
+       note.oninput=()=>{book.notes[id]=note.value;save()};row(note);
+     }else{
+       const search=make('input');search.placeholder='ECO · Sicilian · 1. e4 c5';search.value=query;
+       const results=make('div');
+       const find=()=>{query=search.value;results.replaceChildren();let count=0;
+         for(const [code,name,moves] of openingLines){
+           if(!query.trim()||!(code+' '+name+' '+san(moves)+' '+moves.join(' ')).toLowerCase().includes(query.trim().toLowerCase()))continue;
+           results.append(btn(code+' · '+name+'   '+san(moves),()=>{query='';go(moves)}));if(++count===50)break
+         }
+       };
+       search.oninput=find;row(search);body.append(results);find();
+       for(const [i,[name,moves]] of guides().entries())row(btn('▶  '+name,()=>{session={type:'watch',line:moves.split(' '),i:0,guide:i};path=[];show()}));
+     }
+     if(known.length){
+       hint(tr('开局目录 · 变化数','開局目錄 · 變化數','Opening index · variations'));
+       const list=row();
+       for(const [m,n] of known)list.append(btn((book.tree[id]?.[m]?'✓ ':'')+m+'  ·  '+n,()=>choose(m)));
+     }
+     if(tab===1){
+       const rest=b.moves().filter(m=>!ref?.moves[m]);if(rest.length)row(...rest.map(m=>btn(m,()=>choose(m))));
+     }
+   }else if(tab===2||tab===3){
+     const {cards,gaps,coverage}=summary(),ready=cards.filter(due),weak=cards.filter(c=>book.stats[c.id]?.miss);
+     if(tab===2){
+       heading(tr('应手覆盖率','應手覆蓋率','Reply coverage')+'  '+coverage+'%');
+       hint(tr('按已到达局面的目录变化数加权。选择路线补上自己的应手。','按已到達局面的目錄變化數加權。選擇路線補上自己的應手。','Weighted by indexed variations at reached positions. Select a line and add your reply.'));
+       if(gaps.length&&!batch)row(btn(tr('引擎补缺 · 预览前 5 项','引擎補缺 · 預覽前 5 項','Preview engine replies · Top 5'),()=>fill(gaps),true));
+       if(batch){
+         if(batch.running)hint(t('engineWorking')+' '+batch.lines.length+' / '+batch.total);
+         else if(!batch.lines.length)hint(t('engineUnavailable'));
+         for(const p of batch.lines)hint(san(p));
+         if(!batch.running&&batch.lines.length)row(btn(tr('保存建议','儲存建議','Save suggestions'),()=>{add(batch.lines);go([],2)},true));
+         row(btn('×',()=>{batch=null;show()}))
+       }
+       row(btn(tr('恢复忽略项','恢復忽略項','Restore ignored'),()=>{book.hidden={};save();show()}));
+       for(const g of gaps.slice(0,100))row(line(g.path,()=>go(g.path)),make('small','',String(g.count)),...(g.key?[btn('×',()=>{book.hidden[g.key]=true;save();show()})]:[]));
+     }else{
+       const mastered=cards.filter(c=>book.stats[c.id]?.n>=3);
+       heading(tr('已掌握','已掌握','Mastered')+'  '+mastered.length+' / '+cards.length);
+       const drill=(label,set)=>{const a=btn(label+'  '+set.length,()=>start(set,'cards'),!!set.length);a.disabled=!set.length;return a};
+       row(drill(tr('今日复习','今日複習','Due today'),ready),drill(tr('错题','錯題','Mistakes'),weak),drill(tr('全部','全部','All'),cards));
+       if(cards.length)row(btn(tr('从头演练','從頭演練','Drill a line'),()=>{
+         const first=book.side==='w'?cards[0]:cards.filter(c=>c.path.length===1).sort(()=>Math.random()-.5)[0];
+         start([first],'line')
+       }));
+       else hint(tr('先保存一条路线','先儲存一條路線','Save a line first'));
+       for(const c of cards.slice(0,120)){const v=book.stats[c.id];row(line(c.path,()=>start([c],'cards')),make('small','obsub',v?(v.tries-v.miss)+'/'+v.tries+' · '+new Date(v.due).toLocaleDateString():''))}
+     }
+   }else{
+     if(tab===5){
+       const name=make('input');name.value=book.name;
+       const side=make('select');side.add(new Option(white(),'w'));side.add(new Option(black(),'b'));side.value=book.side;
+       row(name,side);
+       row(btn(tr('新建','新增','New book'),()=>{if(name.value.trim()){data.books.push(fresh(name.value.trim(),side.value));switchBook(data.books.length-1)}}),
+         btn(tr('改名','改名','Rename'),()=>{if(name.value.trim()){book.name=name.value.trim();save();show()}}),
+         btn(tr('删除','刪除','Delete'),()=>{if(data.books.length>1&&confirm(tr('删除棋谱及训练记录？','刪除棋譜及訓練記錄？','Delete repertoire and progress?')+' '+book.name)){data.books.splice(data.active,1);switchBook(0)}}));
+     }else heading(tr('导入同一执棋方的实战','匯入同一執棋方的實戰','Import games playing the same side')+' · '+(book.side==='w'?white():black()));
+     const area=make('textarea');area.placeholder='1. e4 e5 (1... c5) 2. Nf3';area.value=draft;area.oninput=()=>draft=area.value;
+     const file=make('input');file.type='file';file.accept='.pgn,.txt';file.onchange=async()=>{if(file.files.length)draft=area.value=await file.files[0].text()};
+     body.append(file,area);
+     row(btn(tr('导入','匯入','Import'),()=>{
+       try{const games=C.parse(area.value);
+         if(tab===5)add(games.flatMap(g=>g.lines),Object.assign({},...games.map(g=>g.notes)));
+         else{book.games=games.map(g=>({main:g.main,tags:g.tags})).concat(book.games);save()}
+         draft='';go([],tab===5?0:4)
+       }catch(e){error='PGN · '+e.message;render()}
+     },true),...(tab===5?[btn(tr('导出','匯出','Export'),()=>{draft=area.value=C.pgn(book);area.select()}),btn('↓ PGN',()=>{
+       const a=make('a');a.download=book.name+'.pgn';a.href=URL.createObjectURL(new Blob([C.pgn(book)],{type:'application/x-chess-pgn'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+     })]:[]));
+     if(tab===4){
+       const stats={},list=make('div');
+       for(const {main,tags} of book.games){
+         const g=new Chess();let name='—',issue;
+         for(const [i,m] of main.entries()){
+           const k=C.pos(g),answers=book.tree[k]||{};
+           if(!issue&&!answers[m])issue={i,m,own:g.turn()===book.side,expected:Object.keys(answers)};
+           g.move(m);const entry=openingLines[openingIndex[C.pos(g)]?.name];if(entry)name=entry[1]
+         }
+         const v=stats[name]||(stats[name]=[0,0,0]);
+         if(tags.Result==='1/2-1/2')v[1]++;else if(['1-0','0-1'].includes(tags.Result))v[Number((tags.Result==='1-0')!==(book.side==='w'))*2]++;
+         const box=make('div','obgame');box.append(btn('▶ '+name+' · '+(tags.Result||'*'),()=>{session={type:'watch',line:main,i:0};path=[];show()}),line(main,()=>go(main)));
+         if(issue){
+           const {i,m,own,expected}=issue;
+           box.append(btn((own?tr('偏离','偏離','Deviation'):tr('新应手','新應手','New reply'))+' · '+m+' → '+expected.join(' / '),()=>go(main.slice(0,i+Number(!own)))));
+         }
+         list.append(box)
+       }
+       if(book.games.length)heading(tr('胜 / 和 / 负','勝 / 和 / 負','Wins / Draws / Losses'));
+       for(const [name,v] of Object.entries(stats))hint(name+'   '+v.join(' / '));
+       body.append(list)
+     }
+   }
+ }
+ return {title,view,open(){go()}};
+})();

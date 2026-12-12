@@ -203,10 +203,11 @@ function toolbar(){
   for(const option of $('theme').options)option.textContent=pageThemes[option.value]?.[language]??t(option.value);
   $('appearance').textContent=$('settings-heading').textContent=coachText('settings');
   $('settings-close').textContent=t('close');
+  $('opening').textContent=Openings.title();
   $('home').textContent=coachText('home');
   $('analysis-board').textContent=coachText('analysisBoard');
   $('review-library').textContent=coachText('history');
-  for(const [id,active] of [['home',mode==='menu'],['analysis-board',mode==='analysis'&&analysis?.standalone],
+  for(const [id,active] of [['opening',mode==='opening'],['home',mode==='menu'],['analysis-board',mode==='analysis'&&analysis?.standalone],
     ['review-library',mode==='library'||(mode==='record'&&reviewFrom==='library')]]){
     if(active)$(id).setAttribute('aria-current','page');
     else $(id).removeAttribute('aria-current');
@@ -584,6 +585,7 @@ function render(){
     if(panel)panel.scrollTop=panelScroll;
     else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;
   });
+  if(mode==='opening'){Openings.view();return;}
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}
   if(mode==='library'){renderReviewLibrary();return;}
@@ -1377,6 +1379,7 @@ $('theme').onchange=()=>{saved.background=$('theme').value;remember();toolbar();
 darkDeviceTheme.addEventListener('change',theme);
 $('appearance').onclick=appearance;
 $('settings-close').onclick=()=>$('appearance-dialog').close();
+$('opening').onclick=Openings.open;
 $('home').onclick=()=>menu(0);
 $('analysis-board').onclick=()=>openAnalysisBoard();
 $('review-library').onclick=()=>openReviewLibrary();

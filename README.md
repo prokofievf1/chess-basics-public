@@ -6,6 +6,8 @@ Chess Basics is an offline chess course for beginners and returning players. Its
 
 ## What you’ll train
 
+- **Opening preparation.** Choose a line from 3,865 named openings, try alternatives on the board, and save a repertoire for either color. Study your own annotated PGNs, review due positions, and play from any branch against the engine. Import games to see where you left your preparation and which opponent replies need an answer.
+
 - **Rules and moves.** Set up the board, learn how each piece moves, and practice castling, en passant, promotion, check, and stalemate.
 - **Board vision and tactics.** Find undefended pieces, count attackers and defenders, and work out whether an exchange wins material. Then practice patterns such as forks, pins, skewers, discovered attacks, and removing the defender.
 - **Checkmate.** Start by spotting mate in one. In longer puzzles, learn to account for king escapes, captures, blocks, and the opponent’s strongest defense.
