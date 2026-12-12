@@ -251,9 +251,16 @@ function fitBoard(){
   if(!layout)return;
   const {height,width}=layout.getBoundingClientRect();
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
-  const reserve=Math.min(260,Math.max(Math.min(224,height*.49),height*.35));
+  const reserve=Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
   const size=stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
-  const value=Math.max(0,Math.floor(size/8)*8)+'px';
+  const boardSize=Math.max(0,Math.floor(size/8)*8);
+  const value=boardSize+'px';
+  // Use spare space on the side opposite the instructions. Measure the
+  // border box so that adding padding cannot change the next measurement.
+  const gap=parseFloat(getComputedStyle(layout).gap)||0;
+  const spare=stacked ? height-boardSize-gap-260 : width-boardSize-gap-Math.min(340,width*.35);
+  const inset=Math.floor(Math.max(0,Math.min(spare,stacked?height*.035:width*.065)))+'px';
+  if(app.style.getPropertyValue('--board-inset')!==inset)app.style.setProperty('--board-inset',inset);
   if(app.style.getPropertyValue('--board-fit')!==value)app.style.setProperty('--board-fit',value);
 }
 function saveScreen(screen){

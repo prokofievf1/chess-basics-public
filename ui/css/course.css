@@ -457,3 +457,18 @@ html.dark .course-app {--accent:#71d7bd}
     .course-screen .course-grid {grid-template-columns:minmax(0,1fr);grid-template-rows:var(--board-fit,44vh) minmax(0,1fr)}
   }
 }
+
+/* Move the board toward the middle without moving the panel's far edge. */
+.course-screen .course-grid {box-sizing:border-box;min-width:0}
+@media(min-width:541px) and (orientation:landscape), (min-width:1025px) {
+  .course-screen .course-grid,.course-screen .course-heading {padding-left:var(--board-inset,0px)}
+}
+@media(max-width:1024px) and (orientation:portrait), (max-width:540px) {
+  .course-screen .course-grid {
+    --stacked:1;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:var(--board-fit,44vh) minmax(0,1fr);
+    padding-top:var(--board-inset,0px);
+  }
+  .course-screen .course-board-holder {display:block;margin-inline:auto}
+}
