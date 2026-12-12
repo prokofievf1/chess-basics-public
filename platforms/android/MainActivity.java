@@ -32,9 +32,21 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int code, int result, Intent intent) {
         super.onActivityResult(code, result, intent);
         if (code != 71 || fileResult == null) return;
-        Uri uri = result == RESULT_OK && intent != null ? intent.getData() : null;
-        fileResult.onReceiveValue(uri != null && "content".equals(uri.getScheme()) ? new Uri[]{uri} : null);
+        java.util.LinkedHashSet<Uri> files = new java.util.LinkedHashSet<>();
+        if (result == RESULT_OK && intent != null) {
+            android.content.ClipData clip = intent.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    Uri uri = clip.getItemAt(i).getUri();
+                    if (uri != null && "content".equals(uri.getScheme())) files.add(uri);
+                }
+            }
+            Uri uri = intent.getData();
+            if (uri != null && "content".equals(uri.getScheme())) files.add(uri);
+        }
+        ValueCallback<Uri[]> callback = fileResult;
         fileResult = null;
+        callback.onReceiveValue(files.isEmpty() ? null : files.toArray(new Uri[0]));
     }
 
     @Override public void onCreate(Bundle state) {
@@ -64,6 +76,7 @@ public final class MainActivity extends Activity {
                 if (fileResult != null) fileResult.onReceiveValue(null);
                 fileResult = result;
                 Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try { startActivityForResult(pick, 71); }
                 catch (android.content.ActivityNotFoundException e) { fileResult = null; result.onReceiveValue(null); }
                 return true;

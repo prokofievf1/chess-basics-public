@@ -1,4 +1,4 @@
-param([string]$Version='1.16.0')
+param([string]$Version='1.17.0')
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $cache=Join-Path $env:LOCALAPPDATA 'ChessBasics/BuildTools'
