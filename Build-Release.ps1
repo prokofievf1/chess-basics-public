@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.4.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.6.0',
     [string]$OutputDirectory,
     [string]$Compiler,
     [string]$RuntimeInstaller,
@@ -49,7 +49,7 @@ try {
     }
 
     foreach ($path in @('ChessBasics.cs','LocalEngine.cs','ChessBasics.manifest','Knight.ico','Install.ps1',
-            'Build-Release.ps1','Smoke.js','Build-Original.ps1','upstream-revision.txt','verify-bank.cjs',
+            'Build-Release.ps1','Smoke.js','Build-Original.ps1','upstream-revision.txt','verify-bank.cjs','verify-rules.cjs',
             'README.md','packaging','platforms','branding','ui','upstream')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $path) -Destination $source -Recurse
     }
