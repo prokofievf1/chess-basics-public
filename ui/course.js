@@ -80,6 +80,7 @@ const promotionGoal = [
 const law = id => {
   if(themeFor(id)==='kingPawn')return promotionGoal[language];
   const topic=themeFor(id);
+  if(ruleLessons[topic]?.[language])return ruleLessons[topic][language];
   return localized('themes.'+topic+'.1',courseLocales.themes[topic][1]);
 };
 const caseText = (example, field) => localized('cases.'+themeFor(key)+'.'+field,example[field]);
@@ -281,7 +282,7 @@ function resume(id){
   const question=rounds(id)?.[attempt?.number];
   if(!question||attempt.questionFen!==question.fen||!Array.isArray(attempt.scores))return false;
   let restored;
-  try {restored=new Chess(attempt.fen);} catch {return false;}
+  try {restored=lessonPosition(question,attempt.fen);} catch {return false;}
   const restoredLine=Array.isArray(attempt.takenLine)?attempt.takenLine.map(restoreUci):[];
   if(restoredLine.length&&!question.targets){
     try{
@@ -308,6 +309,7 @@ function resume(id){
   puzzlePly=attempt.puzzlePly??0;
   takenLine=restoredLine;
   wrongMove=attempt.wrongMove?restoreUci(attempt.wrongMove):null;
+  if(question.targets&&wrongMove){wrongMove=null;assisted=false;saveAttempt();}
   if(attempt.wrongMove!==wrongMove&&wrongMove&&(wrongMove===puzzlePath[puzzlePly]||(!question.line&&question.moves.includes(wrongMove)))){
     wrongMove=null;
     assisted=false;
@@ -403,6 +405,8 @@ function restoreScreen(){
 }
 function firstRole(example){return example.moves?.find(m=>m.length===5)?.[4]||'q';}
 function questionText(example){
+  if(example.targets)return routeInstruction[language]+' '+example.targets.join(' · ');
+  if(example.goal==='blackPawn'&&language<3)return ['找出黑方王翼象前面的兵的起始格。','找出黑方王翼象前面的兵的起始格。','Find the starting square of the pawn in front of Black’s kingside bishop.'][language];
   if(example.setup) return t('setupSequence');
   if (example.illegal) return caseText(example,'prompt');
   if(example.goal==='squareLoose')return txt('goals',example.goal,t(example.focus));
@@ -417,6 +421,8 @@ function examples(){
   const topic=themeFor(key);
   if(topic==='setup')return [{fen:exerciseBank.setup[0].fen,setup:true}];
   if(topic==='castling'){return [data.find(x=>x.goal==='castleShort')||data[0],data.find(x=>x.goal==='castleLong')||data[1],courseLocales.cases.castling];}
+  if(topic==='pawn')return [data.find(x=>x.goal==='pawnAdvance')||exerciseBank.pawn.find(x=>x.goal==='pawnAdvance'),data.find(x=>x.goal==='promote')||exerciseBank.pawn[0],courseLocales.cases.pawn];
+  if(data[0].targets)return [data[0],exerciseBank[topic].find(x=>x.goal==='roleCapture')||data[1],courseLocales.cases[topic]];
   if(courseLocales.cases[topic])return [data[0],data[1],courseLocales.cases[topic]];
   if(studyPages.has(key)){
     const demonstrations=data.filter(question=>question.line?.length||question.answer||question.count!==undefined||question.moves.length);
@@ -428,7 +434,7 @@ function examples(){
 function prepare(){
   playback++;
   item=mode==='rules'?examples()[caseIndex]:rounds(key)[number];
-  board=new Chess(item.fen);
+  board=lessonPosition(item);
   if(item.setup)board.clear();
   collector=item.origin;
   remaining=new Set(item.targets||[]);
@@ -619,9 +625,9 @@ function render(){
   const startingColor=item.fen.split(' ')[1];
   const promptSide=make('p','task-side '+(startingColor==='w'?'white-side':'black-side'),turnText(startingColor));
   promptSide.id='task-side';
-  const showTurn=!styledPuzzle()&&(mode==='play'||!item.setup);
+  const showTurn=themeFor(key)!=='setup'&&!styledPuzzle()&&(mode==='play'||!item.setup);
   if(showTurn)side.append(promptSide);
-  const hasPrompt=mode==='play'||item.illegal||item.answer||item.setup||item.count!==undefined;
+  const hasPrompt=mode==='play'||item.targets||item.illegal||item.answer||item.setup||item.count!==undefined;
   if(hasPrompt&&!styledPuzzle()){
     const prompt=make('p','task',item.drill ? (themeFor(key)==='kingPawn' ? promotionGoal[language] : t('drillGoal')) : questionText(item));
     prompt.id='task-prompt';
@@ -713,7 +719,7 @@ function paint(last,wrong,extra=[],position=board){
   const interactive=mode==='play'&&!solved&&!busy&&!wrongPreview&&item.count===undefined;
   const canMove=interactive&&!item.answer;
   ground.set({fen:position.fen(),turnColor:color,check:!item.setup&&position.isCheck()?color:false,lastMove:last?[last.slice(0,2),last.slice(2,4)]:[],
-    draggable:{enabled:canMove},movable:{free:false,color:canMove?color:undefined,dests:canMove?legalDestinations(position):new Map()}});
+    draggable:{enabled:canMove},movable:{free:false,color:canMove?color:undefined,dests:canMove?legalDestinations(position,item.targets?collector:null):new Map()}});
   ground.selectSquare(null);
   const shapes=[];
   if(!solved&&item.targets)for(const [i,sq] of item.targets.entries())if(remaining.has(sq))shapes.push({orig:sq,label:{text:String(i+1),fill:'#237f9e'}});
@@ -723,9 +729,10 @@ function paint(last,wrong,extra=[],position=board){
   if(wrong)shapes.push({orig:wrong.slice(0,2),dest:wrong.slice(2,4),brush:'red'});
   ground.setAutoShapes(shapes);
 }
-function legalDestinations(position){
+function legalDestinations(position,only){
   const destinations=new Map();
   for(const move of position.moves({verbose:true})){
+    if(only&&(move.from!==only||move.captured))continue;
     if(!destinations.has(move.from))destinations.set(move.from,[]);
     destinations.get(move.from).push(move.to);
   }
@@ -791,7 +798,11 @@ function hint(){
     hintNote.textContent=hintVisible?coachingNote(key,false)??coachText('forcing'):'';
     return;
   }
-  if(item.targets){status(t('routeHint'));paint(undefined,undefined,[...remaining]);}
+  if(item.targets){
+    const step=shortestRoute(item,collector,[...remaining])[0];
+    status(step?step.slice(0,2)+' → '+step.slice(2):t('routeHint'));
+    paint(undefined,undefined,step?[step.slice(2)]:[]);
+  }
   else if(isDevelopment(item.goal)){
     const {best,options}=developmentOptions(board,item.goal);
     status(t('developmentHint'));
@@ -800,7 +811,7 @@ function hint(){
   else if(item.answer){status(t(item.goal==='state'?'stateHint':'squareHint'));paint(undefined,undefined,item.goal==='state'?[]:[item.answer]);}
   else if(item.count!==undefined){status(t('countHint'));paint();}
   else if(item.drill)showEngineHint();
-  else {status(t('moveHint'));const moves=item.line?puzzlePath.slice(puzzlePly,puzzlePly+1):item.moves;
+  else {status(t('moveHint'));const moves=item.line?puzzlePath.slice(puzzlePly,puzzlePly+1):first.includes(themeFor(key))?lessonMoves(item,board):item.moves;
     paint(undefined,undefined,[...new Set(moves.map(m=>m.slice(0,2)))]);}
 }
 function promote(from,to,candidates){
@@ -854,19 +865,15 @@ function move(from,to,promotion){
     return;
   }
   if(item.targets){
-    const color=board.turn();
-    const piece=board.get(from);
-    board.move({from,to,promotion});
-    const forbidden=from!==collector||choices[0].captured||board.isCheck();
-    board.undo();
-    if(forbidden){rejectMove(uci,t('blockedRoute'));return;}
-    board.remove(from);board.put(piece,to);collector=to;steps++;
+    if(from!==collector||choices[0].captured){paint();status(t('routeHint'));return;}
+    const piece=board.remove(from);board.put(piece,to);collector=to;steps++;
     takenLine.push(uci);
     remaining.delete(to);
-    if(!remaining.size){finish(steps===item.min);return;}
+    if(!remaining.size){finish(steps===shortestRoute(item).length,undefined,uci);return;}
     saveAttempt();playMoveSound();paint(uci);status(t('routeCount',remaining.size,steps));return;
   }
-  if(!item.moves?.includes(uci)||(item.goal==='promote'&&promotion!==firstRole(item))){
+  const chosen=choices.find(m=>m.promotion===promotion);
+  if(!chosen||!meetsLessonGoal(item,board,chosen)){
     rejectMove(uci,t('retry'));return;
   }
   board.move({from,to,promotion});
@@ -1329,7 +1336,7 @@ async function replay(){
   const token=playback;
   const development=isDevelopment(item.goal)?developmentOptions(board,item.goal):null;
   const bestMove=development?.options.find(entry=>entry.score===development.best)?.move;
-  const path=bestMove?[lichessPuzzle.uciFor(bestMove)]:item.line??(item.targets?item.moves:item.moves.slice(0,1));
+  const path=bestMove?[lichessPuzzle.uciFor(bestMove)]:item.line??(item.targets?shortestRoute(item):item.moves.slice(0,1));
   const pace=examplePaces[saved.examplePace]??examplePaces.normal;
   paint();
   for(const [i,uci] of path.entries()){

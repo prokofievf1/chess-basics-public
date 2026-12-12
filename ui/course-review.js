@@ -176,15 +176,15 @@ function renderRecordedQuestion(){
   const showLine=(path,atEnd=false)=>{
     feedback.textContent='';
     moves.replaceChildren();
-    const position=new Chess(question.fen);
+    const position=lessonPosition(question);
     const steps=[];
     function select(ply){
-      for(const [i,step] of moves.children.entries())step.setAttribute('aria-pressed',String(i===ply));
+      for(const [i,step] of Array.from(moves.children).entries())step.setAttribute('aria-pressed',String(i===ply));
       const state=steps[ply];
-      showPosition(new Chess(state.fen),state.uci,state.marks);
+      showPosition(lessonPosition(question,state.fen),state.uci,state.marks);
     }
     // Include a way back to the original board even for questions without a move sequence.
-    steps.push({fen:position.fen(),marks:question.mark?[{orig:question.mark,brush:'blue'}]:[]});
+    steps.push({fen:position.fen(),marks:question.targets?question.targets.map(orig=>({orig,brush:'green'})):question.mark?[{orig:question.mark,brush:'blue'}]:[]});
     moves.append(button(t('startPosition'),()=>select(0),'button button-empty'));
     for(const [i,raw] of path.entries()){
       const uci=restoreUci(raw);
@@ -206,7 +206,7 @@ function renderRecordedQuestion(){
   const bestDevelopment=isDevelopment(question.goal)?developmentOptions(new Chess(question.fen),question.goal):null;
   const bestMove=bestDevelopment?.options.find(entry=>entry.score===bestDevelopment.best)?.move;
   const solution=bestMove?[lichessPuzzle.uciFor(bestMove)]:Array.isArray(question.line)?question.line
-    :Array.isArray(question.moves)?(question.targets?question.moves:question.moves.slice(0,1)):[];
+    :Array.isArray(question.moves)?(question.targets?shortestRoute(question):question.moves.slice(0,1)):[];
   function showSolution(){
     showLine(solution);
     if(question.count!==undefined)feedback.textContent=t('countAnswer',question.count);
@@ -221,7 +221,7 @@ function renderRecordedQuestion(){
   if(played?.length||finalFen)options.append(button(t('playedLine'),()=>{
     showLine(played??[],true);
     if(!played?.length){
-      try {showPosition(new Chess(finalFen));} catch {showSolution();}
+      try {showPosition(lessonPosition(question,finalFen));} catch {showSolution();}
     }
   },'button button-empty'));
   mistakes.forEach((mistake,i)=>options.append(button(coachText('mistake')+' '+(i+1),()=>{

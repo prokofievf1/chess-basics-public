@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node verify-bank.cjs
+      - run: node verify-rules.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ui
