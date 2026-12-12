@@ -309,14 +309,20 @@ const Openings=(()=>{
    const T=tr,lib=T('我的课程','我的課程','My courses'),learn=T('学习新路线','學習新路線','Learn new lines'),daily=T('今日复习','今日複習','Daily review'),again=T('提前复习','提前複習','Practice again'),read=T('读谱','讀譜','Read'),back=T('返回','返回','Back'),nextText=T('下一步','下一步','Next'),finish=T('完成','完成','Done');
    const btn=(s,f,on=false)=>button(s,f,on?'button':'obbtn'),div=(c,...kids)=>{const a=make('div',c);a.append(...kids);return a};
    const row=(...kids)=>div('obrow',...kids),label=x=>make('span','',x),title=x=>make('h3','',x);
+   app.classList.add('academy');
+   const chapterText=T('章节','章節','Chapters'),lineText=T('路线','路線','Lines');
+   const meter=(n,total)=>{const a=make('progress','ac-meter');a.max=total||1;a.value=n;a.setAttribute('aria-label',n+' / '+total);return a};
+   const cover=side=>{const el=div('ac-cover'),piece=make('img');piece.alt='';piece.src='images/staunton/piece/Basic/'+(side==='b'?'Black':'White')+'-Knight.webp';el.append(piece);return el};
    const exit=()=>{lesson=null;adding=false;show()},home=()=>{shelfGroup=term='';exit()};
    const header=div('course-heading',title(lesson?.item.title||shelfGroup||lib),btn(lesson||shelfGroup||adding?'‹ '+back:T('高级工具','進階工具','Advanced tools'),()=>lesson?exit():shelfGroup||adding?home():go()));
+   header.classList.add('ac-header');
    app.append(header);
    const wrap=div('obbody study-library');app.append(wrap);
    if(adding){
+     wrap.classList.add('ac-import');
      const file=make('input');file.type='file';file.multiple=true;file.accept='.pgn,.txt';
      const side=make('select'),group=make('select'),area=make('textarea'),branches=make('input'),status=make('p');
-     branches.type='checkbox';area.placeholder='PGN';
+     branches.type='checkbox';area.placeholder=T('或在这里粘贴 PGN 棋谱','或在這裡貼上 PGN 棋譜','Or paste PGN here');
      for(const [k,v] of [['w',white()],['b',black()]])side.add(new Option(v,k));
      for(const k of ['Auto','White','Black','Event','Site'])group.add(new Option(k,k));
      const submit=btn(T('导入课程','匯入課程','Import course'),async()=>{
@@ -366,7 +372,39 @@ const Openings=(()=>{
    if(lesson){
      const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.p)),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
-     panel.append(body);wrap.replaceWith(div('course-grid',holder,panel));
+     const group=cat.groups.get(x.name)||[],finished=group.filter(y=>state(y).due).length;
+     const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+group.length)),meter(finished,group.length),menu);
+     const grid=div('course-grid',holder,panel),layout=div('ac-layout',rail,grid);
+     wrap.replaceWith(layout);
+     const toggleMenu=btn('☰  '+lineText,()=>layout.classList.toggle('ac-open'));
+     toggleMenu.classList.add('ac-toggle');header.prepend(toggleMenu);
+     const pos=group.findIndex(y=>y.key===x.key);
+     const jump=y=>{if(y===x){layout.classList.remove('ac-open');return}
+       const kind=reading||!steps(y).length||state(y).paused?'read':due(y)?'review':state(y).due?'extra':'learn';
+       begin(y,kind)
+     };
+     let activeLink;
+     function listRoutes(start){
+       menu.replaceChildren();
+       if(start>0)menu.append(btn('↑ '+T('上一页','上一頁','Previous'),()=>listRoutes(Math.max(0,start-60))));
+       group.slice(start,start+60).forEach((y,j)=>{
+         const link=btn('',()=>jump(y)),r=state(y);
+         link.className='ac-link';link.title=y.title;
+         link.append(make('small','',String(start+j+1).padStart(2,'0')),label(y.title),label(r.paused?'Ⅱ':due(y)?'↻':r.due?'✓':'○'));
+         if(x.key===y.key){activeLink=link;link.setAttribute('aria-current','step')}
+         menu.append(link)
+       });
+       if(start+60<group.length)menu.append(btn('↓ '+nextText,()=>listRoutes(start+60)));
+       requestAnimationFrame(()=>{if(activeLink?.isConnected)menu.scrollTop=activeLink.offsetTop-menu.clientHeight*.38})
+     }
+     listRoutes(Math.floor(Math.max(0,pos)/60)*60);
+     const toolbar=div('ac-foot'),top=div('ac-context',label(x.name),make('strong','',pos>=0?(pos+1)+' / '+group.length:''));
+     panel.classList.add('ac-panel');panel.append(top,body,toolbar);
+     if(!reading)top.after(meter(s.idx+(s.correct?1:0),s.q.length));
+     if(s.kind==='read'){
+       const prev=btn('‹ '+T('上一条','上一條','Previous line'),()=>jump(group[pos-1])),nxt=btn(T('下一条','下一條','Next line')+' ›',()=>jump(group[pos+1]));
+       prev.disabled=pos<=0;nxt.disabled=pos<0||pos+1>=group.length;toolbar.append(prev,nxt)
+     }
      function advance(){
        s.tip=0;s.feedback='';s.idx++;
        if(s.idx>=s.q.length){
@@ -415,7 +453,7 @@ const Openings=(()=>{
        if(shapes.length)ground.setAutoShapes(shapes);
        if(text)body.append(make('p','study-note',text))
      };
-     body.append(make('small','',x.name));
+
      if(reading){
        const seek=p=>{s.p=p;show()},next=s.remaining[0];
        if(s.done){
@@ -423,7 +461,7 @@ const Openings=(()=>{
          if(state(x).due)body.append(make('p','obsub',daily+' · '+new Date(state(x).due).toLocaleString()));
        }
        const controls=row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.p-1))),label(s.p+' / '+x.line.length),btn('›',()=>seek(Math.min(x.line.length,s.p+1))),btn('⏭',()=>seek(x.line.length)));
-       body.append(controls);
+       controls.classList.add('ac-seek');body.append(controls);
        const actions=row();
        if(next)actions.append(btn(T('下一条','下一條','Next line'),()=>begin(next,s.kind,s.remaining.slice(1)),true));
        if(steps(x).length)actions.append(btn(s.done?again:due(x)?daily:state(x).due?again:learn,()=>begin(x,s.done?'extra':due(x)?'review':state(x).due?'extra':'learn'),!next));
@@ -432,7 +470,7 @@ const Openings=(()=>{
          select.add(new Option(T('旁线','旁線','Variations'),''));vs.forEach((v,i)=>select.add(new Option((i+1)+'. '+v.line.slice(v.start,v.start+5).join(' '),i)));
          select.onchange=()=>{if(select.value==='')return;const v=vs[+select.value];begin({...x,line:v.line,notes:v.notes,v:-1,moves:[],all:[]},'read');lesson.p=v.start;show()};actions.append(select)
        }
-       body.append(actions);
+       if(s.done)toolbar.append(actions);else body.append(actions);
        const moves=div('study-moves');body.append(moves);
        x.line.forEach((m,p)=>{const a=btn((p%2?'':(p/2+1)+'. ')+m,()=>seek(p+1),s.p===p+1);moves.append(a);if(s.p===p+1)requestAnimationFrame(()=>{moves.scrollTop=a.offsetTop-moves.clientHeight/2})});
        note(s.p);
@@ -458,17 +496,18 @@ const Openings=(()=>{
        }
        return
      }
-     body.append(title((s.retry?T('错招重练','錯招重練','Retry'):s.kind==='learn'?learn+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+(s.idx+1)+'/'+s.q.length));
+     body.append(title((s.retry?T('错招重练','錯招重練','Retry'):s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
      body.append(make('p','obsub',san(x.line.slice(0,s.p))));
      if(s.guide){
+       body.append(make('strong','ac-san',(1+(s.p>>1))+(s.p%2?'... ':'. ')+expected));
        if(!s.idx&&s.p)note(0);
-       note(s.p);body.append(title((1+(s.p>>1))+(s.p%2?'... ':'. ')+expected));note(s.p+1);
-       body.prepend(row(btn(nextText,()=>{s.guide=false;show()},true)))
+       note(s.p);note(s.p+1);
+       toolbar.append(btn(T('轮到你走','輪到你走','Your turn')+' →',()=>{s.guide=false;show()},true))
      }else if(s.correct)body.append(title('✓ '+x.line[s.p-1]));
      else{
-       body.append(title(book.side==='w'?white():black()));
+       body.prepend(div('ac-turn '+colour,make('i'),label(book.side==='w'?T('白方走','白方走','White to move'):T('黑方走','黑方走','Black to move'))));
        if(s.feedback)body.append(make('p','oberr',s.feedback));
-       body.append(btn(s.tip?T('显示走法','顯示走法','Show move'):T('提示','提示','Hint'),()=>{s.errors.add(s.p);s.tip=2===s.tip?2:s.tip+1;show()}));
+       toolbar.append(btn(s.tip?T('显示走法','顯示走法','Show move'):T('提示','提示','Hint'),()=>{s.errors.add(s.p);s.tip=2===s.tip?2:s.tip+1;show()}));
        if(s.tip===2){body.append(title(expected));note(s.p+1)}
      }
      return
@@ -476,8 +515,17 @@ const Openings=(()=>{
    const select=make('select');
    books.forEach((b,i)=>select.add(new Option((b.side==='w'?'○ ':'● ')+b.name,i)));
    select.value=books.indexOf(book);select.onchange=()=>{book=books[+select.value];data.active=data.books.indexOf(book);save();home()};
-   if(!shelfGroup)wrap.append(row(...(cat?[select]:[]),btn('＋ '+T('导入课程','匯入課程','Import course'),()=>{adding=true;show()},!cat)));
-   if(!cat)return;
+   const upload=btn('＋ '+T('导入课程','匯入課程','Import course'),()=>{adding=true;show()},!cat);
+   if(!cat){
+     wrap.classList.add('ac-empty');
+     const example=btn(T('试学一条路线','試學一條路線','Try a sample line'),()=>{
+       const name=T('意大利开局','義大利開局','Italian Game'),c=fresh(name,'w'),moves=['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4'];
+       c.tree=C.graph([moves]);c.chapters=[{title:name+' · '+T('争夺中心','爭奪中心','Playing for the center'),line:moves,notes:{1:T('占住中心，为王翼象打开斜线。','占住中心，為王翼象打開斜線。','Take the center and open the diagonal for the bishop on f1.'),3:T('出马，同时攻击 e5 兵。','出馬，同時攻擊 e5 兵。','Develop the knight and attack e5.'),5:T('象瞄准 f7，准备短易位。','象瞄準 f7，準備短易位。','Aim at f7 and prepare to castle.'),7:T('用 c3 兵支持下一步 d4。','用 c3 兵支持下一步 d4。','Support the d4 advance with the c3 pawn.'),9:T('冲击 e5 兵，同时攻击 c5 象。','衝擊 e5 兵，同時攻擊 c5 象。','Challenge e5 and attack the bishop on c5.')}}];
+       book=c;data.active=data.books.push(c)-1;save();begin(catalog(c).lines[0],'learn')
+     });
+     wrap.append(div('ac-welcome',div('ac-copy',make('small','ac-tag','PGN'),title(T('学习你的开局','學習你的開局','Study your openings')),make('p','',T('导入棋谱，按章节学习新路线，到期后回来复习。','匯入棋譜，按章節學習新路線，到期後回來複習。','Import a PGN, learn each chapter and revisit lines when they’re due.')),row(upload,example)),cover('w')));return
+   }
+   if(!shelfGroup)header.insertBefore(upload,header.lastChild);
    const list=cat.groups.get(shelfGroup)||cat.lines;
    const controls=row();
    const hard=list.filter(x=>state(x).errors?.length&&!state(x).paused&&steps(x).length);
@@ -496,9 +544,11 @@ const Openings=(()=>{
        save();show()
      }))
    }
-   wrap.append(controls,settings);
+   const eligible=list.filter(y=>steps(y).length),studied=eligible.filter(y=>state(y).due).length;
+   controls.classList.add('ac-actions');
+   wrap.append(div('ac-summary',div('ac-brand',cover(book.side),div('ac-course',shelfGroup?title(book.name):select,label(lineText+'   '+studied+' / '+eligible.length),meter(studied,eligible.length))),controls));
    const search=make('input');search.placeholder=T('查找章节或走法','尋找章節或走法','Find chapter or moves');search.value=term;
-   const rows=div('study-rows');wrap.append(search,rows);
+   const rows=div('study-rows');wrap.append(div('ac-bar',title(shelfGroup?lineText:chapterText),search,settings),rows);
    function draw(){
      rows.replaceChildren();let count=0,max=80;
      function page(){
@@ -510,7 +560,7 @@ const Openings=(()=>{
          if(count>=max){const more=btn('…',()=>{max+=80;page()});more.classList.add('more');rows.append(more);break}
          count++;
          const x=items[0],r=state(x),a=btn(name,()=>{if(shelfGroup)begin(x,'read');else{shelfGroup=name;term='';show()}});a.classList.add('study-name');
-         const line=row(a);
+         const line=row(make('small','ac-index',String(count).padStart(2,'0')),a);line.classList.add('ac-entry');
          if(!shelfGroup){const n=queue(items,true).length,trainable=items.filter(y=>steps(y).length);line.append(label(trainable.length?trainable.filter(y=>state(y).due).length+' / '+trainable.length:read));if(n)line.append(btn(daily+' '+n,()=>train(items,true)))}
          else{
            a.append(make('small','',san(x.line.slice(0,20))+(x.line.length>20?' …':'')));

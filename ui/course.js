@@ -581,9 +581,9 @@ function result(){
   if(page+1<pages.length)app.append(button(lessonTitle(page+1),()=>menu(page+1)));
 }
 const hubLabels=[
- ['新手入门','开局训练','残局训练','战术训练','复习错误','从棋子走法到战术与残局','建立开局库，按计划复习','练习基本杀法和残局技巧','识别战术，计算关键走法','集中重练出错的局面','进入课程','开始训练','即将开放'],
- ['新手入門','開局訓練','殘局訓練','戰術訓練','複習錯誤','從棋子走法到戰術與殘局','建立開局庫，按計畫複習','練習基本殺法和殘局技巧','辨識戰術，計算關鍵走法','集中重練出錯的局面','進入課程','開始訓練','即將開放'],
- ['Beginner course','Opening training','Endgame training','Tactics training','Review mistakes','Learn the rules, tactics and endgames','Build a repertoire and review your lines','Practice mates and endgame technique','Spot patterns and calculate moves','Retry positions you missed','Open course','Train','Coming soon'],
+ ['新手入门','开局训练','残局训练','战术训练','复习错误','从棋子走法到战术与残局','导入棋谱，分章学习与复习','练习基本杀法和残局技巧','识别战术，计算关键走法','集中重练出错的局面','进入课程','开始训练','即将开放'],
+ ['新手入門','開局訓練','殘局訓練','戰術訓練','複習錯誤','從棋子走法到戰術與殘局','匯入棋譜，分章學習與複習','練習基本殺法和殘局技巧','辨識戰術，計算關鍵走法','集中重練出錯的局面','進入課程','開始訓練','即將開放'],
+ ['Beginner course','Opening training','Endgame training','Tactics training','Review mistakes','Learn the rules, tactics and endgames','Import PGN courses and practice by chapter','Practice mates and endgame technique','Spot patterns and calculate moves','Retry positions you missed','Open course','Train','Coming soon'],
  ['Pro začátečníky','Zahájení','Koncovky','Taktika','Oprava chyb','Pravidla, taktika a koncovky','Sestavte repertoár a opakujte varianty','Procvičte maty a koncovky','Poznávejte taktické motivy','Zopakujte si chybné pozice','Otevřít kurz','Trénovat','Připravujeme'],
  ['Alkeiskurssi','Avaukset','Loppupelit','Taktiikka','Virheiden kertaus','Säännöt, taktiikka ja loppupelit','Rakenna avausvalikoima ja kertaa muunnelmia','Harjoittele matteja ja loppupelejä','Tunnista taktiset kuviot','Yritä vaikeita asemia uudelleen','Avaa kurssi','Harjoittele','Tulossa'],
  ['Для новичков','Дебюты','Эндшпили','Тактика','Работа над ошибками','Правила, тактика и эндшпили','Создайте репертуар и повторяйте варианты','Тренируйте маты и окончания','Находите тактические идеи','Повторяйте сложные позиции','Открыть курс','Тренироваться','Скоро'],
