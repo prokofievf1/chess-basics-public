@@ -439,3 +439,4 @@ html.dark .course-app {--accent:#71d7bd}
 }
 #course .cg-wrap coords.ranks {top:0;height:100%}
 #course .cg-wrap coords.ranks coord {height:12.5%;box-sizing:border-box;line-height:1.2}
+#course .cg-wrap coords.ranks coord {transform:none;padding-top:2px;display:block}
