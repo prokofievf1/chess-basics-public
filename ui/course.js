@@ -207,7 +207,11 @@ function toolbar(){
   $('home').textContent=coachText('home');
   $('analysis-board').textContent=coachText('analysisBoard');
   $('review-library').textContent=coachText('history');
-  for(const [id,active] of [['opening',mode==='opening'],['home',mode==='menu'],['analysis-board',mode==='analysis'&&analysis?.standalone],
+  if(language===2&&window.innerWidth<=750){
+    $('analysis-board').textContent='Analysis';
+    $('review-library').textContent='History';
+  }
+  for(const [id,active] of [['opening',mode==='opening'],['home',!['opening','library'].includes(mode)&&!(mode==='analysis'&&analysis?.standalone)&&!(mode==='record'&&reviewFrom==='library')],['analysis-board',mode==='analysis'&&analysis?.standalone],
     ['review-library',mode==='library'||(mode==='record'&&reviewFrom==='library')]]){
     if(active)$(id).setAttribute('aria-current','page');
     else $(id).removeAttribute('aria-current');
@@ -241,7 +245,7 @@ function appearance(){
     },value=>choice.boards[value][0]),
     setting('exampleSpeed',['normal','slow','fast'],saved.examplePace,value=>{saved.examplePace=value;}),
     setting('coordinates',['show','hide'],saved.coordinates,value=>{saved.coordinates=value;}),
-    setting('autoAdvance',['hide','show'],saved.autoAdvance?'show':'hide',value=>{saved.autoAdvance=value==='show';}));
+    setting('autoAdvance',['hide','show'],saved.autoAdvance?'show':'hide',value=>{saved.autoAdvance=value==='show';},value=>value==='show'?['开启','開啟','On','Zapnuto','Päällä','Вкл.','Wł.','An','オン'][language]:['关闭','關閉','Off','Vypnuto','Pois','Выкл.','Wył.','Aus','オフ'][language]));
   if(!dialog.open)dialog.showModal();
   if(!themePreview)themePreview=LocalChessground.Chessground($('theme-preview'),{
     fen:new Chess().fen(),viewOnly:true,coordinates:false,drawable:{enabled:false}});
@@ -466,7 +470,8 @@ function renderMenu(){
   app.className='course-menu';
   const top=make('div','lesson-heading');
   const heading=make('h1','lesson-title',lessonTitle(page));
-  top.append(heading);
+  const chooser=make("div","lesson-chooser");
+  chooser.append(heading);
   const nav=make('nav','lesson-tabs');
   if(page>0)nav.append(button('← '+t('previousLesson'),()=>menu(page-1),'button button-empty'));
   const selector=make('select','lesson-select');
@@ -478,12 +483,14 @@ function renderMenu(){
   });
   selector.value=String(page);
   selector.onchange=()=>menu(Number(selector.value));
-  nav.append(selector);
+  chooser.append(selector);
+  nav.append(chooser);
   if(page+1<pages.length)nav.append(button(t('nextLesson')+' →',()=>menu(page+1),'button button-empty'));
   for(const control of nav.querySelectorAll('button')){
     const label=control.textContent;
     control.setAttribute('aria-label',label);
     control.title=label;
+    control.dataset.caption=label.replace(/[←→]/g,'').trim();
     control.textContent=label.startsWith('←')?'←':'→';
   }
   top.append(nav);
@@ -495,6 +502,8 @@ function renderMenu(){
   ids.forEach((id,index)=>{
     const row=make('li','course-row');
     row.dataset.topic=id;
+    row.classList.toggle('is-done',completed(id));
+    row.classList.toggle('is-started',!!saved.attempts[id]);
     const label=make('div','course-row-label');
     const section=make('span','course-number',(page+1)+'.'+(index+1));
     const details=make('div','course-row-details');
@@ -520,9 +529,19 @@ function renderMenu(){
       actions.append(action);
       row.append(actions);
     }
+    if(!row.querySelector('.course-row-actions')){
+      const count=make('span','topic-count',questions[id].length+([' 题',' 題',' exercises',' úloh',' tehtävää',' упр.',' ćw.',' Aufgaben',' 問'][language]));
+      count.title=count.textContent;
+      row.append(count);
+    }
     contents.append(row);
   });
-  app.append(top,progress);
+  const hero=make('section','lesson-hero');
+  const art=make('div','lesson-art');
+  art.setAttribute('aria-hidden','true');
+  art.append(make('i','orbit'),make('i','silhouette'));
+  hero.append(art,top,progress);
+  app.append(hero);
   if(page===0)app.append(button(coachText('guide'),openCalculationGuide,'button button-empty course-guide-link'));
   app.append(contents);
   const past=(saved.groupArchive??[]).filter(entry=>pageFor(entry.topic)===page&&
@@ -1215,6 +1234,9 @@ function renderAnalysis() {
   });
   if(lines.length)panel.append(options);
   const controls=make('div','course-controls');
+  const sideLabel=make('p','task-side');
+  panel.append(sideLabel);
+  controls.classList.add('analysis-controls');
   const previous=button(t('previousMove'),()=>navigate(analysis.ply-1),'button button-empty');
   const advance=button(t('nextMove'),()=>navigate(analysis.ply+1));
   controls.append(previous,advance);
@@ -1249,6 +1271,7 @@ function renderAnalysis() {
     }
     render();
   },'button button-empty');
+  calculate.className='button analyze-current';
   panel.append(calculate);
   layout.append(holder,panel);
   app.append(heading,layout);
@@ -1292,6 +1315,9 @@ function renderAnalysis() {
       lastMove:previousMove?[previousMove.from,previousMove.to]:[],
       movable:{color,dests:legalDestinations(current)}});
     ground.selectSquare(null);
+    sideLabel.className='task-side '+color+'-side';
+    sideLabel.textContent=turnText(current.turn());
+    sideLabel.hidden=current.isGameOver();
     previous.disabled=step===0;
     advance.disabled=step===san.length;
     calculate.hidden=current.isGameOver();
@@ -1387,6 +1413,7 @@ layoutObserver=new ResizeObserver(fitBoard);
 layoutObserver.observe($('top'));
 layoutObserver.observe(app);
 window.addEventListener('resize',fitBoard);
+matchMedia('(max-width:750px)').addEventListener('change',toolbar);
 window.visualViewport?.addEventListener('resize',fitBoard);
 courseStorage.initialize(saved).then(()=>{
   upgradeScores();

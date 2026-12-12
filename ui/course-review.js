@@ -104,20 +104,22 @@ function needsReview(record){
 }
 
 function renderReviewLibrary(){
-  app.className='course-menu';
+  app.className='course-menu history-page';
   const heading=make('div','lesson-heading');
   heading.append(make('h1','',coachText('history')),button(coachText('returnReview'),()=>{
     mode=libraryFrom;
     render();
   },'button button-empty'));
+  const records=reviewEntries();
   const filters=make('div','example-picker');
   for(const [value,label] of [['all','allQuestions'],['solved','solvedQuestions'],['wrong','wrongQuestions']]){
-    const filter=button(coachText(label),()=>{reviewFilter=value;historyPage=0;render();},'button button-empty');
+    const count=value==='all'?records.length:records.filter(r=>value==='wrong'?needsReview(r):r.score>0).length;
+    const filter=button(coachText(label)+'  '+count,()=>{reviewFilter=value;historyPage=0;render();},'button button-empty');
     filter.setAttribute('aria-pressed',String(reviewFilter===value));
     filters.append(filter);
   }
   const list=make('ul','course-contents review-entries');
-  const entries=reviewEntries().filter(record=>
+  const entries=records.filter(record=>
     reviewFilter==='all'||(reviewFilter==='wrong'?needsReview(record):record.score>0));
   const pageCount=Math.max(1,Math.ceil(entries.length/historyPageSize));
   historyPage=Math.min(historyPage,pageCount-1);
@@ -130,7 +132,7 @@ function renderReviewLibrary(){
     list.append(row);
   }
   const emptyLabel={all:'emptyHistory',solved:'emptySolved',wrong:'emptyWrong'};
-  app.append(heading,filters,list.childElementCount?list:make('p','',coachText(emptyLabel[reviewFilter])));
+  app.append(heading,filters,list.childElementCount?list:make('p','history-empty',coachText(emptyLabel[reviewFilter])));
   if(pageCount>1){
     const navigation=make('div','course-controls');
     const previous=button(historyPageLabels[0][language],()=>{historyPage--;render();},'button button-empty');
