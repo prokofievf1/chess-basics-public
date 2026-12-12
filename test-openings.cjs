@@ -133,3 +133,21 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  assert(!R.shouldPause('never','PGN',true,true));
  console.log('Full lines, shared prefix, branch boundaries, mastery and pause modes OK');
 }
+{
+ const src=require('node:fs').readFileSync(__dirname+'/ui/openings.js','utf8');
+ const catalog=require('node:vm').runInNewContext(src.slice(src.indexOf(' const catalogCache'),src.indexOf(' let shelfGroup'))+'\ncatalog');
+ const a={title:'A · First',line:['d4','Nf6','c4','e6'],notes:{1:'Intro'},variations:[{line:['d4','d5','c4'],notes:{2:'Queen'},start:1}]};
+ const b={title:'B · Second',line:['d4','d5','c4','c6','Nf3'],notes:{}};
+ const course={chapters:[a,b],side:'w'};
+ const list=()=>Array.from(catalog(course).lines,l=>l.moves.join(','));
+ assert.deepEqual(list(),['0,2','2,4']);
+ course.includeBranches=true;
+ assert.deepEqual(list(),['0,2','','2,4']);
+ assert.equal(catalog(course).lines[1].notes[1],'Intro');
+ assert.equal(catalog(course).groups.size,2);
+ course.side='b';
+ assert.deepEqual(list(),['1,3','','1,3']);
+ course.chapters.push({...b},{...b,title:'B · Third',line:['d4','d5','c4','c6','Nf3','Nf6']});
+ assert.deepEqual(list(),['1,3','','1,3','5']);
+ console.log('Course chapters, both colors, duplicate lines, shared prefixes and optional branches OK');
+}

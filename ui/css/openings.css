@@ -30,3 +30,20 @@
 .obbar i:nth-child(2){background:#aab8c9}
 .obbar i:last-child{background:#26354b;color:white}
 .obgood{color:var(--accent)}
+.opening .study-library{width:min(100%,960px);margin-inline:auto;padding:12px 10px 40px}
+.study-library select,.study-library input:not([type=checkbox]),.study-library textarea,.opening .obbody select{font:inherit;max-width:100%;min-width:0;padding:10px;border:1px solid #8797a960;color:inherit;background:transparent;border-radius:8px}
+.study-library select option{background:Canvas;color:CanvasText}
+.study-library input:not([type=checkbox]),.study-library textarea{width:100%;box-sizing:border-box;margin-bottom:12px}
+.study-library textarea{height:20vh}
+.study-library details{margin:14px 0}
+.study-library summary{cursor:pointer;margin-bottom:12px}
+.study-rows .obrow{padding:10px 0;margin:0;border-bottom:1px solid #8797a945}
+.study-rows .study-name{flex:1 1 54%;text-align:left;color:inherit;font-weight:650;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+.study-name small{display:block;opacity:.78;font-size:.88em;font-weight:400}
+.study-rows span{flex:none;font-variant-numeric:tabular-nums}
+.study-moves{position:relative;max-height:22dvh;overflow:auto;background:#8797a912;border-radius:10px;margin:12px 0}
+.study-moves button{font:600 16px/1.5 system-ui!important;text-transform:none!important;padding:6px 9px!important}
+.study-note{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.opening .course-heading h3{margin:0 auto 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.study-library .button,.study-library .obbtn{text-transform:none}
+@media(max-width:600px){.study-rows .study-name{flex-basis:100%}.study-library .obrow button{font-size:14px;padding:8px}.study-library .obrow{justify-content:space-between}}
