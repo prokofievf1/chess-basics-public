@@ -312,3 +312,130 @@ html[data-page-theme]:is([data-page-theme="paper"],[data-page-theme="ocean"],[da
   .course-menu .course-row {padding:12px 6px}
   .course-menu .course-row-actions:empty {display:none}
 }
+
+/* Responsive classroom */
+.course-app {
+  --accent:#126d62;
+  --surface:var(--c-bg-box);
+  --wash:color-mix(in srgb,var(--accent) 7%,var(--surface));
+  --directory-link:var(--accent);
+  font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif;
+  background:color-mix(in srgb,var(--surface) 94%,#729a98);
+  color:var(--directory-text);
+}
+html.dark .course-app {--accent:#71d7bd}
+.course-app #top {
+  width:100%;box-sizing:border-box;align-items:center;
+  padding:6px max(16px,calc((100vw - 1360px)/2));
+  background:var(--surface);border-bottom:1px solid var(--directory-line);
+}
+.course-app .course-nav-button {font-size:15px;color:var(--directory-muted);padding:10px 15px}
+.course-app .course-nav-button:is(:hover,[aria-current=page]) {background:var(--wash);color:var(--accent)}
+.course-app .button.button-empty {color:var(--accent);text-shadow:none}
+.course-app .button:not(.button-empty):not([aria-pressed=false]) {
+  background:#126d62;color:white;text-shadow:none;
+}
+.course-app .button:not(:disabled):hover {filter:brightness(.94)}
+.course-app :is(button,select):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.course-app #course.course-menu {max-width:880px;margin-block:clamp(12px,3vh,32px) 12px;scrollbar-width:thin}
+.course-menu .lesson-heading {align-items:center;gap:8px}
+.course-menu .lesson-title {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.course-menu .lesson-tabs {width:100%;flex-wrap:nowrap;align-items:center;gap:8px}
+.course-menu .lesson-select {
+  flex:1;min-width:0;font:inherit;font-weight:700;font-size:clamp(18px,2.4vw,27px);
+  padding:8px 0;color:var(--directory-text);background:transparent;border:0;cursor:pointer;
+}
+.course-menu .lesson-heading .lesson-tabs .button {
+  background:var(--surface);color:var(--accent);border:1px solid var(--directory-line);
+  width:44px;height:44px;flex:none;padding:0;font-size:21px;order:1;
+}
+.course-app .course-menu .lesson-progress {
+  display:grid;grid-template-columns:1fr auto;margin:8px 0 16px;
+  padding:0;background:transparent;gap:10px;font-size:14px;
+}
+.course-menu .lesson-progress progress {grid-row:2;grid-column:1/-1;width:100%;height:7px;accent-color:var(--accent)}
+.course-app .course-contents {border:1px solid var(--directory-line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.course-app .course-contents .course-row {flex-direction:row;align-items:center;min-height:56px;padding:12px 18px;gap:12px}
+.course-contents .course-row:last-child {border-bottom:0}
+.course-contents .course-row-label {grid-template-columns:5ch minmax(0,1fr);column-gap:8px;flex:1}
+.course-contents .course-row-actions {margin:0;max-width:42%;justify-content:flex-end}
+.course-contents .course-row-actions:empty {display:block}
+.course-contents .course-row-actions:empty::after {content:'›';font-size:21px;color:var(--directory-muted)}
+.course-contents .course-topic-heading {font-size:16px}
+.course-contents .course-number {font-size:13px;font-weight:500}
+.course-app .course-guide-link {margin:0 0 12px;padding:10px 14px;background:var(--wash);border:1px solid var(--directory-line)}
+.course-app #course.course-screen {margin-block:8px 14px}
+.course-screen .course-heading {align-items:center;margin-bottom:8px}
+.course-screen .course-grid {gap:clamp(12px,2vw,28px)}
+.course-screen .course-board-side {min-width:0;min-height:0}
+.course-screen .course-panel {scrollbar-width:thin;scrollbar-gutter:auto}
+.course-screen .question-progress {display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:5px;padding:2px 0 5px}
+.course-screen .question-progress > * {flex:none;min-width:34px;min-height:36px;border-radius:8px}
+.course-screen .question-progress .active {background:#126d62;color:white;border-color:#126d62}
+.course-app .course-panel .task-side {margin-top:10px}
+.course-app .course-panel .task {line-height:1.55;font-size:16px}
+.course-app .puzzle__feedback,.course-app .course-coaching {background:var(--wash);border-radius:10px}
+.course-app .course-coaching {border-inline-start-color:var(--accent)}
+.course-app .puzzle__solution-nav button {min-height:44px}
+.course-app .answer-options {flex-direction:row;gap:6px}
+.course-app .answer-options button {flex:1;min-width:42px}
+.course-app #appearance-dialog {border:1px solid var(--directory-line);border-radius:18px;padding:20px;box-shadow:0 16px 70px #0003}
+.course-app #appearance-dialog::backdrop {background:#10232070}
+.course-app .appearance-row select {min-height:42px;border-radius:8px}
+.course-app #settings-close {width:100%;min-height:44px}
+@media(max-width:750px) and (orientation:portrait), (max-width:540px) {
+  .course-screen .course-grid {--stacked:1;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--board-fit,44dvh) minmax(0,1fr);gap:10px}
+  .course-app #course.course-screen {width:100%;margin:0 auto;padding:0 8px 6px;box-sizing:border-box}
+  .course-app .course-heading {padding-inline:6px;margin:0;min-height:44px;gap:6px}
+  .course-app .course-heading .button {padding:8px 4px;min-height:44px;flex-shrink:0;font-size:14px}
+  .course-app .course-heading h1 {font-size:18px}
+  .course-screen .course-panel {padding:14px;border-radius:14px;scroll-padding-bottom:66px}
+  .course-screen .course-panel h2 {margin-bottom:6px;font-size:17px}
+  .course-app .course-panel .button {min-height:42px;padding:8px 10px;font-size:14px}
+  .course-screen .question-progress > * {min-width:30px;font-size:13px}
+  .course-screen .example-actions,.course-screen .completed-actions {
+    position:sticky;bottom:-14px;background:var(--surface);border-top:1px solid var(--directory-line);
+    padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:2;
+  }
+  .course-screen .example-actions > button {flex:1}
+  .course-screen .completed-actions {position:static}
+  .course-screen .completed-actions > button:nth-last-child(-n+2) {flex:1}
+}
+@media(max-width:750px) and (orientation:landscape) and (min-width:541px) {
+  .course-screen .course-grid {grid-template-columns:var(--board-fit,46vw) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+}
+@media(max-width:750px) {
+  .course-app #top {padding:3px 6px;min-height:48px;gap:2px}
+  .course-app .course-main-nav {flex:1;display:grid;grid-template-columns:auto 1fr 1fr;gap:2px}
+  .course-app #top .course-nav-button {font-size:clamp(12px,3.55vw,15px);padding:5px 6px;min-height:42px;text-align:center;overflow-wrap:anywhere}
+  .course-app #top #appearance {max-width:24%}
+  .course-app #course.course-menu {width:calc(100% - 24px);margin-top:12px}
+  .course-app .course-menu .lesson-progress {font-size:13px}
+  .course-app .course-contents .course-row {padding:10px 14px;gap:5px}
+  .course-menu .lesson-tabs {gap:5px}
+  .course-menu .lesson-select {font-size:17px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .course-app #top {min-height:40px;padding-block:0}
+  .course-app #course.course-screen {margin:0 auto 6px;width:calc(100% - 20px)}
+  .course-app .course-heading {margin:0}
+  .course-app .course-heading h1 {font-size:17px}
+  .course-app .course-heading .button {padding:6px;min-height:36px}
+  .course-app .course-panel {padding:12px}
+}
+
+#course .cg-wrap coords.files {left:0;bottom:0;height:auto;text-align:right}
+#course .cg-wrap coords.files coord {width:12.5%;box-sizing:border-box;padding-right:3px;line-height:1.2}
+.course-app #course.course-menu {padding-inline-end:7px;box-sizing:border-box}
+.course-screen .question-progress {scrollbar-width:none}
+.course-screen .question-progress::-webkit-scrollbar {display:none}
+@media(max-height:650px) and (orientation:portrait) {
+  .course-screen .course-panel {padding:8px 10px}
+  .course-screen .course-panel h2 {font-size:15px;margin:0 0 3px}
+  .course-screen .question-progress {margin:0 0 4px}
+  .course-app .course-panel .task-side,.course-app .course-panel .task {margin:3px 0;font-size:14px;line-height:1.4}
+  .course-screen .course-controls {margin-top:4px;gap:4px}
+  .course-screen .example-actions {bottom:-8px}
+}
+#course .cg-wrap coords.ranks {top:0;height:100%}
+#course .cg-wrap coords.ranks coord {height:12.5%;box-sizing:border-box;line-height:1.2}

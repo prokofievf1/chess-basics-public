@@ -249,8 +249,10 @@ function fitBoard(){
   const layout=app.querySelector('.course-grid');
   if(!layout)return;
   const {height,width}=layout.getBoundingClientRect();
-  const stacked=window.matchMedia('(max-width:750px)').matches;
-  const value=Math.max(0,Math.floor(stacked?Math.min(width,height*.62):Math.min(height,width*.63)))+'px';
+  const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
+  const reserve=Math.min(260,Math.max(Math.min(224,height*.49),height*.35));
+  const size=stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
+  const value=Math.max(0,Math.floor(size/8)*8)+'px';
   if(app.style.getPropertyValue('--board-fit')!==value)app.style.setProperty('--board-fit',value);
 }
 function saveScreen(screen){
@@ -449,7 +451,8 @@ function renderMenu(){
   const ids=pages[page];
   app.className='course-menu';
   const top=make('div','lesson-heading');
-  top.append(make('h1','',lessonTitle(page)));
+  const heading=make('h1','lesson-title',lessonTitle(page));
+  top.append(heading);
   const nav=make('nav','lesson-tabs');
   if(page>0)nav.append(button('← '+t('previousLesson'),()=>menu(page-1),'button button-empty'));
   const selector=make('select','lesson-select');
@@ -463,6 +466,12 @@ function renderMenu(){
   selector.onchange=()=>menu(Number(selector.value));
   nav.append(selector);
   if(page+1<pages.length)nav.append(button(t('nextLesson')+' →',()=>menu(page+1),'button button-empty'));
+  for(const control of nav.querySelectorAll('button')){
+    const label=control.textContent;
+    control.setAttribute('aria-label',label);
+    control.title=label;
+    control.textContent=label.startsWith('←')?'←':'→';
+  }
   top.append(nav);
   const progress=make('div','lesson-progress');
   progress.append(make('span','',ids.filter(completed).length+' / '+ids.length+' '+t('complete')+' · '+percent(ids)+'%'));
@@ -602,6 +611,10 @@ function render(){
       stepnav.append(mark);
     });
     side.append(stepnav);
+    requestAnimationFrame(()=>{
+      const current=stepnav.querySelector('.active');
+      if(current && stepnav.isConnected)stepnav.scrollLeft=current.offsetLeft-stepnav.offsetLeft-(stepnav.clientWidth-current.offsetWidth)/2;
+    });
   }
   const startingColor=item.fen.split(' ')[1];
   const promptSide=make('p','task-side '+(startingColor==='w'?'white-side':'black-side'),turnText(startingColor));
@@ -641,6 +654,7 @@ function render(){
   side.append(feedback);
   const controls=make('div','course-controls');
   if(mode==='rules'){
+    controls.classList.add('example-actions');
     controls.append(button(t('play'),replay,'button button-empty'),button(t('start'),start));
     side.append(controls);
   } else {
@@ -720,6 +734,7 @@ function legalDestinations(position){
 function appendCompletionControls(controls){
   const review=button(coachText('reviewQuestion'),()=>openRecordedQuestion(recordForScore(key,number,scores[number]),'play'),'button button-empty');
   const advance=button(t(nextUnfinished()===-1?'result':'next'),next);
+  controls.classList.add('completed-actions');
   controls.append(review,advance);
   return advance;
 }
