@@ -275,3 +275,16 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .academy .ac-entry{gap:4px;padding:6px 0}
 .academy .ac-entry .study-name{font-size:14px}
 }
+.academy .ac-import.study-library{max-width:660px;padding:clamp(16px,3vw,34px);align-self:start;max-height:100%;box-sizing:border-box}
+.academy .ac-import .ac-file{padding:22px;border:1px dashed var(--blue);background:var(--tint);cursor:pointer}
+.ac-file::file-selector-button{border:0;background:var(--surface);color:var(--blue);border-radius:8px;padding:10px 16px;margin-right:12px;cursor:pointer}
+.academy .ac-import textarea{height:clamp(80px,15vh,170px);font:14px/1.5 Consolas,monospace}
+.academy .ac-import>button{width:100%}
+.academy .ac-summary{gap:16px}
+.academy .ac-actions{margin:0;gap:8px}
+.academy .ac-actions button:not(:disabled){border:1px solid var(--directory-line);border-radius:10px;font-weight:650}
+.academy .ac-schedule{font-size:14px;line-height:1.55;margin:10px 4px;color:var(--directory-muted)}
+.academy .ac-san{display:inline-block;background:var(--tint);padding:4px 14px;border-radius:8px;margin:0 0 8px}
+.academy .ac-panel .ac-turn{color:var(--blue)}
+.academy .ac-panel .study-note{line-height:1.7;margin-top:8px}
+@media(max-width:650px){.academy .ac-actions{width:100%}.academy .ac-actions button{flex:1 1 40%;min-height:44px}.academy .ac-summary{padding:12px}}
