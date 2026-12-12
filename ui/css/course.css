@@ -472,3 +472,8 @@ html.dark .course-app {--accent:#71d7bd}
   }
   .course-screen .course-board-holder {display:block;margin-inline:auto}
 }
+.course-app .lesson-replay{grid-template-columns:1fr 1fr minmax(6em,2fr) 1fr 1fr;align-items:center}
+.course-app .lesson-replay[hidden]{display:none}
+.course-app .lesson-replay button:nth-child(3){font-size:1em;font-weight:650}
+.course-app .lesson-replay~.solution-moves .button[aria-pressed=true],
+.course-app .lesson-options .button[aria-pressed=true]{background:#126d62;color:white}

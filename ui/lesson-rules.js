@@ -102,13 +102,16 @@ const ruleLessons={
     'Check means the king is attacked. Can the defender move the king to safety, capture the checking piece or block the attack? If none of these replies is legal, it is checkmate. The game ends immediately.']
 };
 const routeInstruction=[
-  '只移动圈出的棋子，逐一停在所有编号格上，顺序不限。经过不算到达。试试最短路线。',
-  '只移動圈出的棋子，逐一停在所有編號格上，順序不限。經過不算到達。試試最短路線。',
-  'Move only the circled piece. Land on every numbered square in any order. Passing over a square does not count. Try the shortest route.',
-  'Pohybujte jen označenou figurou. V libovolném pořadí postupně zastavte na všech očíslovaných polích. Najděte nejkratší cestu.',
-  'Siirrä vain ympyröityä nappulaa. Pysähdy jokaisessa numeroidussa ruudussa missä tahansa järjestyksessä. Etsi lyhin reitti.',
-  'Ходите только отмеченной фигурой. Остановитесь на каждом пронумерованном поле в любом порядке. Найдите кратчайший путь.',
-  'Ruszaj tylko zaznaczoną figurą. Zatrzymaj się na każdym ponumerowanym polu w dowolnej kolejności. Znajdź najkrótszą trasę.',
-  'Ziehe nur die markierte Figur. Lande in beliebiger Reihenfolge auf jedem nummerierten Feld. Finde den kürzesten Weg.',
-  '丸で囲まれた駒だけを動かし、番号の付いたすべてのマスに止まりましょう。順番は自由です。最短経路を探しましょう。'
+  '只移动蓝圈里的棋子。让它在每个绿圈里停一次，顺序不限。路过不算，停到后绿圈会消失。',
+  '只移動藍圈裡的棋子。讓它在每個綠圈裡停一次，順序不限。路過不算，停到後綠圈會消失。',
+  'Move only the piece in the blue ring. Land on each green ring in any order to clear it. Passing over it does not count.',
+  'Pohybujte jen figurou v modrém kruhu. V libovolném pořadí postupně zastavte na všech zeleně označených polích. Najděte nejkratší cestu.',
+  'Siirrä vain sinisellä ympyröityä nappulaa. Pysähdy jokaisessa vihreällä merkityssä ruudussa missä tahansa järjestyksessä. Etsi lyhin reitti.',
+  'Ходите только фигурой в синем круге. Остановитесь на каждом отмеченном зелёным поле в любом порядке. Найдите кратчайший путь.',
+  'Ruszaj tylko figurą w niebieskim kółku. Zatrzymaj się na każdym oznaczonym na zielono polu w dowolnej kolejności. Znajdź najkrótszą trasę.',
+  'Ziehe nur die Figur im blauen Kreis. Lande in beliebiger Reihenfolge auf jedem grün markierten Feld. Finde den kürzesten Weg.',
+  '青い丸の駒だけを動かし、緑の丸が付いたすべてのマスに止まりましょう。順番は自由です。最短経路を探しましょう。'
 ];
+function routeMarks(square,targets){
+  return [{orig:square,brush:'blue'},...Array.from(targets,orig=>({orig,brush:'green'}))];
+}

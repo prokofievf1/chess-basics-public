@@ -170,21 +170,47 @@ function renderRecordedQuestion(){
       lastMove:uci?[uci.slice(0,2),uci.slice(2,4)]:[]});
     ground.setAutoShapes(marks);
   };
-  const options=make('div','example-picker');
+  const options=make('div','example-picker lesson-options');
   const moves=make('div','puzzle__moves solution-moves');
   const feedback=make('p');
-  const showLine=(path,atEnd=false)=>{
+  const nav=make('div','puzzle__solution-nav lesson-replay');
+  const controls=make('div','course-controls');
+  const playLabel=['播放','播放','Play','Přehrát','Toista','Играть','Odtwórz','Abspielen','再生'][language];
+  const pauseLabel=['暂停','暫停','Pause','Pozastavit','Keskeytä','Пауза','Pauza','Pause','一時停止'][language];
+  let timer;
+  const stop=()=>{clearTimeout(timer);timer=null};
+  const markOption=which=>Array.from(options.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===which)));
+  const showLine=(path,personal=false)=>{
+    stop();markOption(personal?1:0);nav.replaceChildren();
     feedback.textContent='';
     moves.replaceChildren();
     const position=lessonPosition(question);
     const steps=[];
-    function select(ply){
+    let current=0;
+    const unvisited=new Set(question.targets||[]);
+    const first=button('⏮',()=>select(0),'button button-empty');
+    const prev=button('‹',()=>select(current-1),'button button-empty');
+    const toggle=button(playLabel,()=>{if(timer)select(current);else select(current===steps.length-1?0:current,true)},'button button-empty');
+    const forward=button('›',()=>select(current+1),'button button-empty');
+    const end=button('⏭',()=>select(steps.length-1),'button button-empty');
+    for(const [el,label] of [[first,'startPosition'],[prev,'previousMove'],[forward,'nextMove'],[end,'finalPosition']])el.setAttribute('aria-label',t(label));
+    nav.append(first,prev,toggle,forward,end);
+    function select(ply,auto=false){
+      stop();
+      if(!holder.isConnected||mode!=='record')return;
+      current=ply=Math.max(0,Math.min(ply,steps.length-1));
+      first.disabled=prev.disabled=!ply;
+      end.disabled=forward.disabled=ply===steps.length-1;
+      const running=auto&&!end.disabled;
+      toggle.textContent=running?pauseLabel:playLabel;
+      if(running)timer=setTimeout(()=>select(ply+1,true),ply?(examplePaces[saved.examplePace]??examplePaces.normal):700);
       for(const [i,step] of Array.from(moves.children).entries())step.setAttribute('aria-pressed',String(i===ply));
       const state=steps[ply];
       showPosition(lessonPosition(question,state.fen),state.uci,state.marks);
+      if(question.targets)feedback.textContent=t('routeCount',state.left,ply);
     }
     // Include a way back to the original board even for questions without a move sequence.
-    steps.push({fen:position.fen(),marks:question.targets?question.targets.map(orig=>({orig,brush:'green'})):question.mark?[{orig:question.mark,brush:'blue'}]:[]});
+    steps.push({fen:position.fen(),left:unvisited.size,marks:question.targets?routeMarks(question.origin,unvisited):question.mark?[{orig:question.mark,brush:'blue'}]:[]});
     moves.append(button(t('startPosition'),()=>select(0),'button button-empty'));
     for(const [i,raw] of path.entries()){
       const uci=restoreUci(raw);
@@ -198,10 +224,12 @@ function renderRecordedQuestion(){
           control.classList.add('chess-notation');
         }else renderNotation(control,playUci(position,uci),i);
       }catch{break;}
-      steps.push({fen:position.fen(),uci});
+      unvisited.delete(uci.slice(2,4));
+      steps.push({fen:position.fen(),uci,left:unvisited.size,marks:question.targets?routeMarks(uci.slice(2,4),unvisited):[]});
       moves.append(control);
     }
-    select(atEnd?steps.length-1:0);
+    nav.hidden=steps.length<2;
+    select(0,steps.length>1);
   };
   const bestDevelopment=isDevelopment(question.goal)?developmentOptions(new Chess(question.fen),question.goal):null;
   const bestMove=bestDevelopment?.options.find(entry=>entry.score===bestDevelopment.best)?.move;
@@ -225,6 +253,8 @@ function renderRecordedQuestion(){
     }
   },'button button-empty'));
   mistakes.forEach((mistake,i)=>options.append(button(coachText('mistake')+' '+(i+1),()=>{
+    stop();nav.hidden=true;
+    markOption(options.children.length-mistakes.length+i);
     moves.replaceChildren();
     let position;
     try {position=new Chess(mistake.fen);} catch {showSolution();return;}
@@ -239,7 +269,12 @@ function renderRecordedQuestion(){
     }
     feedback.textContent=notation;
   },'button button-empty')));
-  panel.append(options,moves,feedback);
+  if(reviewFrom==='play'){
+    const resume=solved?button(t(nextUnfinished()===-1?'result':'next'),next):button(coachText('returnReview'),()=>{mode='play';render()});
+    controls.append(resume);
+  }else controls.append(button(coachText('returnReview'),()=>{mode=reviewFrom;render()}));
+  panel.append(options,nav,feedback,controls,moves);
+  if(question.targets)panel.append(make('p','task',questionText(question)));
   appendCoaching(panel,true,id);
   showSolution();
 }

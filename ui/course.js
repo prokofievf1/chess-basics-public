@@ -731,8 +731,8 @@ function paint(last,wrong,extra=[],position=board){
     draggable:{enabled:canMove},movable:{free:false,color:canMove?color:undefined,dests:canMove?legalDestinations(position,item.targets?collector:null):new Map()}});
   ground.selectSquare(null);
   const shapes=[];
-  if(!solved&&item.targets)for(const [i,sq] of item.targets.entries())if(remaining.has(sq))shapes.push({orig:sq,label:{text:String(i+1),fill:'#237f9e'}});
-  if(!solved&&collector)shapes.push({orig:collector,brush:'paleGreen'});
+  if(!solved&&item.targets)shapes.push(...routeMarks(collector,remaining));
+  else if(!solved&&collector)shapes.push({orig:collector,brush:'paleGreen'});
   for(const sq of extra)shapes.push({orig:sq,brush:'green'});
   if(item.mark)shapes.push({orig:item.mark,brush:'blue'});
   if(wrong)shapes.push({orig:wrong.slice(0,2),dest:wrong.slice(2,4),brush:'red'});
