@@ -402,7 +402,7 @@ function nextUnfinished(){
   const later=rows.findIndex((row,index)=>index>number&&pending(row,index));
   return later<0?rows.findIndex(pending):later;
 }
-function restoreScreen(){
+function restoreLanding(){
   const location=saved.location;
   const chapter=pageTitles.indexOf(location?.chapter);
   page=chapter>=0?chapter:studyPages.get(oldPages[location?.page]?.[0])??0;
@@ -411,9 +411,7 @@ function restoreScreen(){
     saved.curriculumVersion=1;
     remember();
   }
-  if(location?.screen==='play'&&resume(location.key))return;
-  if(location?.screen==='rules'&&questions[location.key]){topic(location.key);return;}
-  menu(page);
+  showHub();
 }
 function firstRole(example){return example.moves?.find(m=>m.length===5)?.[4]||'q';}
 function questionText(example){
@@ -581,6 +579,48 @@ function result(){
   app.append(table,button(t('back'),()=>menu(),'button button-empty'),button(t('review'),()=>requestRestart(key)));
   if(page+1<pages.length)app.append(button(lessonTitle(page+1),()=>menu(page+1)));
 }
+const hubLabels=[
+ ['新手入门','开局训练','残局训练','战术训练','复习错误','从棋子走法到战术与残局','建立开局库，按计划复习','练习基本杀法和残局技巧','识别战术，计算关键走法','集中重练出错的局面','进入课程','开始训练','即将开放'],
+ ['新手入門','開局訓練','殘局訓練','戰術訓練','複習錯誤','從棋子走法到戰術與殘局','建立開局庫，按計畫複習','練習基本殺法和殘局技巧','辨識戰術，計算關鍵走法','集中重練出錯的局面','進入課程','開始訓練','即將開放'],
+ ['Beginner course','Opening training','Endgame training','Tactics training','Review mistakes','Learn the rules, tactics and endgames','Build a repertoire and review your lines','Practice mates and endgame technique','Spot patterns and calculate moves','Retry positions you missed','Open course','Train','Coming soon'],
+ ['Pro začátečníky','Zahájení','Koncovky','Taktika','Oprava chyb','Pravidla, taktika a koncovky','Sestavte repertoár a opakujte varianty','Procvičte maty a koncovky','Poznávejte taktické motivy','Zopakujte si chybné pozice','Otevřít kurz','Trénovat','Připravujeme'],
+ ['Alkeiskurssi','Avaukset','Loppupelit','Taktiikka','Virheiden kertaus','Säännöt, taktiikka ja loppupelit','Rakenna avausvalikoima ja kertaa muunnelmia','Harjoittele matteja ja loppupelejä','Tunnista taktiset kuviot','Yritä vaikeita asemia uudelleen','Avaa kurssi','Harjoittele','Tulossa'],
+ ['Для новичков','Дебюты','Эндшпили','Тактика','Работа над ошибками','Правила, тактика и эндшпили','Создайте репертуар и повторяйте варианты','Тренируйте маты и окончания','Находите тактические идеи','Повторяйте сложные позиции','Открыть курс','Тренироваться','Скоро'],
+ ['Dla początkujących','Debiuty','Końcówki','Taktyka','Powtórka błędów','Zasady, taktyka i końcówki','Zbuduj repertuar i powtarzaj warianty','Ćwicz matowanie i końcówki','Rozpoznawaj motywy taktyczne','Powtórz trudne pozycje','Otwórz kurs','Trenuj','Wkrótce'],
+ ['Einsteigerkurs','Eröffnungen','Endspiele','Taktik','Fehler wiederholen','Regeln, Taktik und Endspiele','Repertoire aufbauen und Varianten üben','Mattsetzen und Endspiele üben','Taktische Muster erkennen','Fehler gezielt aufarbeiten','Kurs öffnen','Trainieren','Demnächst'],
+ ['初心者コース','オープニング練習','終盤練習','戦術練習','ミスの復習','基本ルールから戦術と終盤まで','レパートリーを作り、手順を復習','詰みと終盤の技術を練習','戦術を見つけ、手を読む','間違えた局面に再挑戦','コースを開く','練習する','準備中']
+];
+const hubPaths=[
+ 'M25 25a10 10 0 1 1 14 0M21 26h22M26 27l-4 17h20l-4-17M22 44l-7 6v5h34v-5l-7-6',
+ 'M32 17Q21 9 7 13v37q13-4 25 4 12-8 25-4V13Q43 9 32 17v37M15 24l9 2m-9 8 9 2m16-10 9-2m-9 12 9-2',
+ 'M32 6v13m-6-7h12M32 28C20 11 1 23 23 43h18C63 23 44 11 32 28v15M23 43l-5 8v4h28v-4l-5-8',
+ 'M52 32a21 21 0 1 1-20-20M43 32a11 11 0 1 1-11-11m0 11L48 16m-5 5 1-9 9-7v7h7l-7 8Z',
+ 'M10 26a23 23 0 1 1 4 22M10 12v15h15M25 26l14 14m0-14L25 40'
+];
+function showHub(){
+  mode='hub';
+  render();
+}
+function renderHub(){
+  app.className='training-hub';
+  const labels=hubLabels[language]||hubLabels[2];
+  const grid=make('div','hub-grid');
+  const actions=[()=>menu(page),Openings.open];
+  hubPaths.forEach((d,i)=>{
+    const card=button('',actions[i]||null,'hub-card');
+    card.disabled=!actions[i];
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+    const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
+    card.append(svg,make('strong','',labels[i]),make('span','hub-summary',labels[5+i]),make('span','hub-action',labels[10+Math.min(i,2)]));
+    grid.append(card);
+  });
+  app.append(grid);
+  const last=saved.location;
+  if(last?.screen==='play'&&saved.attempts[last.key]&&questions[last.key]){
+    app.append(button(t('resume')+' · '+name(last.key)+' →',()=>topic(last.key),'hub-resume'));
+  }
+}
 function render(){
   playback++;
   busy=false;
@@ -604,6 +644,7 @@ function render(){
     if(panel)panel.scrollTop=panelScroll;
     else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;
   });
+  if(mode==='hub'){renderHub();return;}
   if(mode==='opening'){Openings.view();return;}
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}
@@ -1406,7 +1447,7 @@ darkDeviceTheme.addEventListener('change',theme);
 $('appearance').onclick=appearance;
 $('settings-close').onclick=()=>$('appearance-dialog').close();
 $('opening').onclick=Openings.open;
-$('home').onclick=()=>menu(0);
+$('home').onclick=showHub;
 $('analysis-board').onclick=()=>openAnalysisBoard();
 $('review-library').onclick=()=>openReviewLibrary();
 layoutObserver=new ResizeObserver(fitBoard);
@@ -1418,7 +1459,7 @@ window.visualViewport?.addEventListener('resize',fitBoard);
 courseStorage.initialize(saved).then(()=>{
   upgradeScores();
   migrateGroups();
-  restoreScreen();
+  restoreLanding();
   window.__courseReady=true;
   Openings.restoreAuth();
 });
