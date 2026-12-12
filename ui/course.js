@@ -30,7 +30,7 @@ const pageFor = id => studyPages.get(id)??(second.includes(id)?1:0);
 const themeFor = id => studyGroups[id]?.topic??id;
 const roles = {p:'pawn',r:'rook',b:'bishop',n:'knight',q:'queen',k:'king'};
 const storage = 'chess-basics.course-180.v1';
-const courseStorage=createCourseStorage(storage,failed=>{
+const courseStorage=window.ChessCloud?.active?ChessCloud.storage:createCourseStorage(storage,failed=>{
   $('save-warning').hidden=!failed;
   $('save-warning').textContent=failed?coachText('saveWarning'):'';
 });
@@ -192,6 +192,7 @@ function theme(){
   $('theme').value=background;
 }
 function toolbar(){
+  if(window.ChessCloud){$('cloud-open').textContent=ChessCloud.label();$('cloud-open').onclick=ChessCloud.panel;}
   document.documentElement.lang=courseLanguages[language];
   document.title=t('title');
   $('language').value=String(language);
@@ -1457,6 +1458,7 @@ window.addEventListener('resize',fitBoard);
 matchMedia('(max-width:750px)').addEventListener('change',toolbar);
 window.visualViewport?.addEventListener('resize',fitBoard);
 courseStorage.initialize(saved).then(()=>{
+  if(courseLanguages[saved.language])language=saved.language;
   upgradeScores();
   migrateGroups();
   restoreLanding();

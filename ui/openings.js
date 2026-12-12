@@ -43,8 +43,10 @@ const Openings=(()=>{
        data=value||{active:0,books:[
          fresh('1. e4','w',[['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4'],['e4','c5','Nf3','d6','d4','cxd4','Nxd4'],['e4','e6','d4','d5','Nc3'],['e4','c6','d4','d5','Nc3']]),
          fresh('1… e5 / d5','b',[['e4','e5','Nf3','Nc6','Bc4','Bc5'],['e4','e5','Nf3','Nc6','Bb5','a6'],['d4','d5','c4','e6','Nc3','Nf6'],['Nf3','d5'],['c4','e5']])]};
-       book=data.books[data.active];resolve();autoSync();
+       if(!value)data.books.forEach((b,i)=>b.cloudId="starter-"+i);
+       book=data.books[data.active]||data.books[0];resolve();autoSync();
      }
+     if(window.ChessCloud?.active){init(ChessCloud.books());return}
      function fallback(){let v;try{v=JSON.parse(localStorage.getItem(key))}catch{}init(v)}
      try{
        const r=indexedDB.open(key,1);
@@ -56,6 +58,7 @@ const Openings=(()=>{
    });
  }
  function save(){
+   if(window.ChessCloud?.active){ChessCloud.saveBooks(data);return}
    function failed(){$('save-warning').hidden=false;$('save-warning').textContent=coachText('saveWarning')}
    try{if(db){const tx=db.transaction('books','readwrite');tx.onabort=failed;tx.objectStore('books').put(data,1)}
      else localStorage.setItem(key,JSON.stringify(data))}catch{failed()}

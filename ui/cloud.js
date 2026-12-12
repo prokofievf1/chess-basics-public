@@ -1,0 +1,194 @@
+'use strict';
+window.ChessCloud=(()=>{
+ const origin='https://ahxfkekhuihrjsmoeuve.supabase.co',apikey='sb_publishable_G6vWeOc2Qx4wULnQJ-wWBg_kFeS078y';
+ const key='chess-auth:'+origin, read=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
+ let session=read(),uid=session?.user.id,db,timer,running,ready=false,notice='',changed=false;
+ const sections=['course','history','books'],cache={},shown={},json=JSON.stringify,copy=x=>JSON.parse(json(x));
+ if(location.hash.includes('access_token=')&&location.hash.includes('type=signup'))history.replaceState(null,'',location.pathname+location.search);
+ const t=(a,b,c)=>[a,b][language]||c;
+ const same=(a,b)=>a===b||json(a)===json(b);
+ const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ function merge(base,a,b,path=''){
+   if(same(a,b)||same(base,b))return a;
+   if(same(base,a))return b;
+   if(path.startsWith('course.best.')&&typeof a==='number'&&typeof b==='number')return Math.max(a,b);
+   if(path.startsWith('history.')&&a&&b&&a.updated&&b.updated)return a.updated>b.updated?a:b;
+   if(object(a)&&object(b)){
+     const out=Object.create(null);
+     for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
+       const v=merge(base?.[k],a[k],b[k],path+'.'+k);
+       if(v!==undefined)out[k]=v;
+     }
+     return out;
+   }
+   if(Array.isArray(a)&&Array.isArray(b)&&path.endsWith('.books')){
+     const map=list=>Object.fromEntries((list||[]).map(x=>[x.cloudId,x]));
+     return Object.values(merge(map(base),map(a),map(b),'library'));
+   }
+   return a;
+ }
+ async function request(path,data,token,method=data?'POST':'GET'){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+   try{
+     const r=await fetch(origin+path,{method,signal:controller.signal,credentials:'omit',redirect:'error',
+       headers:{apikey,'Content-Type':'application/json',Prefer:'return=representation',...(token?{Authorization:'Bearer '+token}:{})},
+       body:data?json(data):undefined});
+     const result=await r.text();
+     if(!r.ok)throw Object.assign(new Error(result.slice(0,200)),{status:r.status});
+     return result?JSON.parse(result):null;
+   }finally{clearTimeout(timeout)}
+ }
+ function check(){if(read()?.user.id!==uid)throw Error('account changed')}
+ const lock=fn=>navigator.locks?navigator.locks.request(key,fn):fn();
+ async function token(){
+   check();session=read();
+   if(session.expires_at<Date.now()/1000+90){
+     const result=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});
+     check();if(result.user.id!==uid)throw Error('account changed');
+     localStorage.setItem(key,json(session=result));
+   }
+   return session.access_token;
+ }
+ const status=s=>{notice=s;const el=document.getElementById('cloud-status');if(el)el.textContent=s};
+ function persist(k){
+   return new Promise((ok,no)=>{
+     const tx=db.transaction('cache','readwrite');
+     tx.oncomplete=ok;tx.onabort=no;tx.objectStore('cache').put(cache[k],k);
+   });
+ }
+ function warn(){
+   const msg=t('同步未完成，请检查网络或重新登录','同步未完成，請檢查網路或重新登入','Sync pending. Check connection or sign in again.');
+   status(msg);document.getElementById('cloud-open').textContent=t('账号 · 待同步','帳號 · 待同步','Account · Pending');
+ }
+ function save(k,value){
+   if(!ready)return;
+   check();
+   const local=copy(value),c=cache[k];
+   if(same(local,shown[k]))return;
+   c.value=merge(shown[k],local,c.value,k);shown[k]=local;
+   persist(k).catch(()=>{warn();document.getElementById('save-warning').hidden=false});
+   status(t('等待同步','等待同步','Sync pending'));
+   clearTimeout(timer);timer=setTimeout(sync,1200);
+ }
+ async function transfer(){
+   const bearer=await token(),url='/rest/v1/chess_profiles?owner=eq.'+uid;
+   const rows=await request(url+'&select=section,revision',null,bearer);
+   for(const k of sections){
+     const c=cache[k],filter=url+'&section=eq.'+k;
+     if((rows.find(x=>x.section===k)?.revision||0)!==c.rev){
+       const [row]=await request(filter+'&select=revision,payload',null,bearer);
+       if(!row)throw Error('missing profile');
+       const remote=JSON.parse(row.payload);
+       const value=merge(c.base,c.value,remote,k);
+       if(k==='books'&&value?.books?.length&& !value.books[value.active])value.active=0;
+       if(ready&&!same(c.value,value))changed=true;
+       Object.assign(c,{base:remote,value,rev:row.revision});await persist(k);
+     }
+     if(same(c.value,c.base))continue;
+     check();
+     const value=c.value,payload=json(value);
+     const [updated]=c.rev?await request(filter+'&revision=eq.'+c.rev+'&select=revision',{revision:c.rev+1,payload},bearer,'PATCH'):
+       await request('/rest/v1/chess_profiles?select=revision',{section:k,payload},bearer);
+     if(!updated)throw Object.assign(Error('conflict'),{status:409});
+     c.rev=updated.revision;c.base=value;await persist(k);
+   }
+ }
+ function sync(){
+   if(!db||!uid)return Promise.resolve(false);
+   if(running)return running;
+   status(t('正在同步…','正在同步…','Syncing…'));
+   running=lock(async()=>{
+     for(let i=0;i<4;i++){
+       try{await transfer()}catch(e){if(e.status===409)continue;throw e}
+       if(sections.every(k=>same(cache[k].value,cache[k].base))){
+         status(changed?t('有新进度，点击同步载入','有新進度，點擊同步載入','New progress available. Sync to reload.'):t('已同步','已同步','Synced'));
+         document.getElementById('cloud-open').textContent=label();return true;
+       }
+     }
+     throw Error('busy');
+   }).catch(()=>{warn();return false}).finally(()=>running=null);
+   return running;
+ }
+ const blank=()=>({best:{},attempts:{},reviewLog:{}});
+ const storage={read:blank,async initialize(state){
+   try{
+     await new Promise((ok,no)=>{
+       const r=indexedDB.open(key+':'+uid,1);
+       r.onupgradeneeded=()=>r.result.createObjectStore('cache');r.onerror=no;
+       r.onsuccess=()=>{db=r.result;const tx=db.transaction('cache');
+         for(const k of sections){
+           const q=tx.objectStore('cache').get(k);
+           q.onsuccess=()=>cache[k]=q.result||{rev:0,base:null,value:null};
+         }
+         tx.oncomplete=ok;tx.onabort=no;
+       };
+     });
+     await sync();
+     for(const k of sections)shown[k]=copy(cache[k].value);
+     Object.assign(state,copy(shown.course),{reviewLog:copy(shown.history)||{}});
+     ready=true;
+   }catch{warn();document.getElementById('save-warning').hidden=false}
+ },save(state){const {reviewLog,...course}=state;save('course',course);save('history',reviewLog)},
+ queue(id,record){const log={...shown.history};if(record)log[id]=record;else delete log[id];save('history',log)}};
+ const label=()=>t('账号','帳號','Account');
+ addEventListener('storage',e=>{if(e.key===key&&read()?.user.id!==uid)location.reload()});
+ addEventListener('online',()=>ready&&sync());
+ addEventListener('pagehide',()=>ready&&sync());
+ document.addEventListener('visibilitychange',()=>ready&&sync());
+ if(uid&&typeof setInterval==='function')setInterval(()=>{if(ready&&!document.hidden)sync()},120000);
+
+ function panel(){
+   const d=document.createElement('dialog');d.className='cloud-panel';
+   d.innerHTML='<form><h3></h3><p></p><input type="email" autocomplete="email" required><input type="password" minlength="8" required><div role="status" id="cloud-status"></div><footer></footer></form>';
+   const form=d.querySelector('form'),[email,pw]=form.querySelectorAll('input');
+   form.querySelector('h3').textContent=t('账号与云同步','帳號與雲端同步','Account & sync');
+   form.querySelector('p').textContent=uid?session.user.email:t('游客记录保留在本机。登录后使用独立的开局库和学习记录。','訪客紀錄保留在本機。登入後使用獨立的開局庫和學習紀錄。','Guest data stays on this device. Sign in for your own repertoire and training history.');
+   email.placeholder=t('邮箱','信箱','Email');email.disabled=email.hidden=!!uid;
+   pw.placeholder=uid?t('新密码（至少 8 位）','新密碼（至少 8 位）','New password (8+ characters)'):t('密码（至少 8 位）','密碼（至少 8 位）','Password (8+ characters)');
+   pw.autocomplete=uid?'new-password':'current-password';
+   function button(title,fn,primary=false){
+     const b=document.createElement('button');b.type='button';b.textContent=title;b.className='button'+(primary?'':' button-empty');
+     form.querySelector('footer').append(b);
+     b.onclick=async()=>{
+       if(form.inert)return;
+       form.inert=true;
+       try{await fn()}catch(e){status(e.status===429?t('请稍后再试','請稍後再試','Try again later'):t('请检查邮箱、密码和验证状态','請檢查信箱、密碼和驗證狀態','Check your email, password and confirmation status.'))}
+       finally{form.inert=false}
+     };return b;
+   }
+   async function auth(create){
+     if(!form.reportValidity())return;
+     status(t('正在连接…','正在連線…','Connecting…'));
+     const result=await request('/auth/v1/'+(create?'signup':'token?grant_type=password'),{email:email.value.trim(),password:pw.value});
+     pw.value='';
+     if(!result.access_token)return status(t('请在邮箱中确认后登录','請在信箱中確認後登入','Confirm your email, then sign in.'));
+     localStorage.setItem(key,json(result));location.reload();
+   }
+   let action;
+   if(uid){
+     button(t('立即同步','立即同步','Sync now'),async()=>{if(await sync()&&changed)location.reload()},true);
+     action=button(t('修改密码','修改密碼','Change password'),async()=>{
+       if(!form.reportValidity())return;
+       await lock(async()=>request('/auth/v1/user',{password:pw.value},await token(),'PUT'));
+       pw.value='';status(t('密码已修改','密碼已修改','Password updated'));
+     });
+     button(t('退出登录','登出','Sign out'),async()=>{
+       if(!await sync()&&!confirm(t('还有数据未同步，保留在本机并退出？','還有資料未同步，保留在本機並登出？','Keep pending data locally and sign out?')))return;
+       check();localStorage.removeItem(key);
+       try{await request('/auth/v1/logout?scope=local',{},session.access_token)}finally{location.reload()}
+     });
+   }else{
+     action=button(t('登录','登入','Sign in'),()=>auth(false),true);
+     button(t('注册','註冊','Register'),()=>auth(true));
+   }
+   form.onsubmit=e=>{e.preventDefault();action.click()};
+   button(t('关闭','關閉','Close'),()=>d.close());
+   document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
+ }
+ return {active:!!uid,storage,panel,label,sync,books:()=>copy(shown.books),
+ saveBooks(data){
+   for(const book of data?.books||[])book.cloudId||=crypto.randomUUID();
+   save('books',data);
+ }};
+})();
+

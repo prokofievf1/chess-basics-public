@@ -139,7 +139,7 @@ internal sealed class ChessBasics : Form
         view.WebResourceRequested += delegate(object sender, CoreWebView2WebResourceRequestedEventArgs e)
         {
             Uri url;
-            if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out url) || (url.Host != LocalHost && !(url.Scheme == "https" && url.IsDefaultPort && e.Request.Method == "GET" && (url.Host == "lichess.org" || url.Host == "explorer.lichess.ovh" || url.Host == "api.chess.com"))))
+            if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out url) || (url.Host != LocalHost && !(url.Scheme == "https" && url.IsDefaultPort && url.Host == "ahxfkekhuihrjsmoeuve.supabase.co" && Array.IndexOf(new[] {"GET","POST","PATCH","OPTIONS","PUT"}, e.Request.Method) >= 0) && !(url.Scheme == "https" && url.IsDefaultPort && e.Request.Method == "GET" && (url.Host == "lichess.org" || url.Host == "explorer.lichess.ovh" || url.Host == "api.chess.com"))))
                 e.Response = env.CreateWebResourceResponse(new MemoryStream(), 403, "Offline", "");
         };
         view.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs e)
