@@ -147,7 +147,7 @@ public final class MainActivity extends Activity {
             }
             try (InputStream input = asset) {
                 String header = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: " + mime(path)
-                    + "\r\nContent-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                    + "\r\nContent-Security-Policy: default-src 'self'; connect-src 'self' https://lichess.org https://explorer.lichess.ovh https://api.chess.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                     + "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'\r\n\r\n";
                 output.write(header.getBytes(StandardCharsets.US_ASCII));
                 byte[] buffer = new byte[16384];

@@ -4,6 +4,12 @@ Chess Basics is an offline chess course for beginners and returning players. Its
 
 [Play in your browser](https://prokofievf1.github.io/chess-basics-public/) · [Download Chess Basics for Windows, Android, or Linux](https://github.com/prokofievf1/chess-basics-public/releases/latest)
 
+## Opening practice
+
+Save the replies you want to remember for each color. Review a small set each day, compare your choices with master games, and revisit positions where you left your preparation. The engine can recognize a sound alternative while still asking you to recall the move you prepared.
+
+Use **Openings → Games** to load games by username or PGN. If the site rejects a browser request, run `node download-games.cjs lichess USER white games.pgn` from the source folder with Node.js 22 or later. Use `chess` for Chess.com and `black` for Black. Import the file under Games. Transfer your books and review progress between devices with **PGN → Back up books** and **Restore as copies**.
+
 ## What you’ll train
 
 - **Opening preparation.** Choose a line from 3,865 named openings, try alternatives on the board, and save a repertoire for either color. Study your own annotated PGNs, review due positions, and play from any branch against the engine. Import games to see where you left your preparation and which opponent replies need an answer.

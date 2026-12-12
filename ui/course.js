@@ -1393,4 +1393,5 @@ courseStorage.initialize(saved).then(()=>{
   migrateGroups();
   restoreScreen();
   window.__courseReady=true;
+  Openings.restoreAuth();
 });
