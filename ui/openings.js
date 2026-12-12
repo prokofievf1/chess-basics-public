@@ -366,12 +366,15 @@ const Openings=(()=>{
    const cat=books.length?catalog(book):null;
    const state=x=>book.progress?.[x.key]||{},steps=x=>book.allMoves?x.all:x.moves;
    const due=x=>state(x).due<=Date.now()&&!state(x).paused,unseen=x=>!state(x).due&&!state(x).paused&&steps(x).length;
-   const queue=(list,reviewing)=>{const q=list.filter(reviewing?due:unseen).filter(x=>steps(x).length);return reviewing?q.sort((a,b)=>state(a).due-state(b).due):q};
-   function begin(x,kind,remaining=[]){
-     const q=steps(x),p=kind==='read'?(q[0]??-1)+1:q[0];
-     lesson={item:x,kind,remaining,p,q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),tip:0};show()
+   const queue=(list,reviewing)=>{const q=list.filter(reviewing?due:unseen).filter(x=>steps(x).length);return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
+   function begin(x,kind,remaining=[],focus){
+     const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?(q[0]??-1)+1:q[0];
+     if(kind!=='read'&&!q.length)return;
+     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),tip:0};show()
    }
    function train(list,r){const [x,...others]=queue(list,r);if(x)begin(x,r?'review':'learn',others)}
+   const misses=x=>(state(x).errors||[]).filter(p=>x.all.includes(p));
+   const difficult=T('错招重练','錯招重練','Difficult moves');
    const progress=x=>(book.progress??={})[x.key]??={};
    if(lesson){
      const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.p)),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
@@ -418,12 +421,13 @@ const Openings=(()=>{
          if(s.round<s.total){s.idx=0;s.round++}
          else if(!s.retry&&s.errors.size){s.q=[...s.errors];s.idx=0;s.retry=true}
          else{
-           if(s.kind!=='extra'){
+           if(s.kind==='learn'||s.kind==='review'){
              const r=progress(x);
-             r.level=s.errors.size?0:Math.min(7,(r.level??-1)+1);
+             r.first??=Date.now();r.level=s.errors.size?0:Math.min(7,(r.level??-1)+1);
              r.due=Date.now()+[4,24,72,168,336,720,1440,2880][r.level]*3600000;
-             r.errors=[...s.errors];r.last=Date.now();save()
-           }else if(state(x).due){progress(x).errors=[...s.errors];save()}
+             r.last=Date.now()
+           }
+           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.errors])];save()
            s.done=true;s.p=x.line.length;show();return
          }
        }
@@ -431,13 +435,18 @@ const Openings=(()=>{
      }
      function answer(m){
        if(!holder.isConnected||s!==lesson)return;
+       const record=failed=>{
+         const r=progress(x),v=((r.stats??={})[s.p]??={tries:0,wrong:0});
+         v.tries++;v.last=Date.now();
+         if(failed){v.wrong++;r.errors=[...new Set([...misses(x),s.p])];save()}
+       };
        if(m!==expected){
          s.guide=false;
          if(book.tree[C.pos(b)]?.[m])s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
-         else{s.errors.add(s.p);s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
+         else{record(true);s.errors.add(s.p);s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
          show();return
        }
-       playMoveSound();s.feedback='';s.tip=0;s.guide=false;s.p++;s.correct=true;show();
+       record(false);playMoveSound();s.feedback='';s.tip=0;s.guide=false;s.p++;s.correct=true;show();
        const current=s.p;
        setTimeout(()=>{if(lesson===s&&s.correct&&s.p===current&&mode==='opening'&&tab===6){s.correct=false;advance()}},650)
      }
@@ -468,7 +477,7 @@ const Openings=(()=>{
      if(reading){
        const seek=p=>{s.p=p;show()},next=s.remaining[0];
        if(s.done){
-         body.append(title('✓ '+finish+' · '+(steps(x).length-s.errors.size)+' / '+steps(x).length));
+         body.append(title('✓ '+finish+' · '+(s.initial.length-s.errors.size)+' / '+s.initial.length));
          if(state(x).due)body.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString()));
        }
        const controls=row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.p-1))),label(s.p+' / '+x.line.length),btn('›',()=>seek(Math.min(x.line.length,s.p+1))),btn('⏭',()=>seek(x.line.length)));
@@ -510,7 +519,7 @@ const Openings=(()=>{
        }
        return
      }
-     body.append(title((s.retry?T('错招重练','錯招重練','Retry'):s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
+     body.append(title((s.retry||s.kind==='mistakes'?difficult:s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
      body.append(make('p','obsub',san(x.line.slice(0,s.p))));
      if(s.guide){
        body.prepend(div('ac-turn '+colour,make('i'),label(T('跟着箭头走','跟著箭頭走','Play the indicated move'))));
@@ -528,7 +537,7 @@ const Openings=(()=>{
      return
    }
    const select=make('select');
-   books.forEach((b,i)=>select.add(new Option((b.side==='w'?'○ ':'● ')+b.name,i)));
+   books.forEach((b,i)=>select.add(new Option((b.side==='w'?'○ ':'● ')+(books.length>1?(i+1)+' · ':'')+b.name,i)));
    select.value=books.indexOf(book);select.onchange=()=>{book=books[+select.value];data.active=data.books.indexOf(book);save();home()};
    const upload=btn('＋ '+T('导入课程','匯入課程','Import course'),()=>{adding=true;show()},!cat);
    if(!cat){
@@ -544,7 +553,7 @@ const Openings=(()=>{
    const list=cat.groups.get(shelfGroup)||cat.lines;
    const controls=row();
    const learned=list.filter(x=>steps(x).length&&state(x).due&&!state(x).paused).sort((a,b)=>state(a).due-state(b).due);
-   const hard=list.filter(x=>state(x).errors?.length&&!state(x).paused&&steps(x).length);
+   const hard=list.filter(x=>misses(x).length&&!state(x).paused);
    const freshLines=queue(list,false),ready=queue(list,true);
    const learnAction=btn(learn+' · '+freshLines.length,()=>train(list,false),!ready.length&&!!freshLines.length);
    learnAction.disabled=!freshLines.length;
@@ -554,14 +563,21 @@ const Openings=(()=>{
      else if(learned.length)begin(learned[0],'extra',learned.slice(1))
    },!!ready.length||(!freshLines.length&&!!learned.length));
    review.disabled=!learned.length;controls.append(review);
-   if(hard.length)controls.append(btn(T('错招重练','錯招重練','Difficult lines')+' · '+hard.length,()=>begin(hard[0],'extra',hard.slice(1))));
+   if(hard.length)controls.append(btn(difficult+' · '+hard.reduce((n,x)=>n+misses(x).length,0),()=>begin(hard[0],'mistakes',hard.slice(1))));
    const settings=make('details');settings.append(make('summary','',T('课程设置','課程設定','Course settings')));
    const toggle=(k,txt)=>{const c=make('input');c.type='checkbox';c.checked=!!book[k];c.onchange=()=>{book[k]=c.checked;save();show()};settings.append(row(c,label(txt)))};
-   toggle('allMoves',T('每条路线从头练','每條路線從頭練','Practice all moves'));toggle('includeBranches',T('单独训练旁线','單獨訓練旁線','Train variations separately'));
+   toggle('learnOrder',T('按学习顺序复习','依學習順序複習','Review in learning order'));toggle('allMoves',T('每条路线从头练','每條路線從頭練','Practice all moves'));toggle('includeBranches',T('单独训练旁线','單獨訓練旁線','Train variations separately'));
    const reps=make('select');[1,2,3].forEach(n=>reps.add(new Option(n,n)));reps.value=book.reps||3;reps.onchange=()=>{book.reps=+reps.value;save()};settings.append(row(label(T('新路线重复次数','新路線重複次數','New line repetitions')),reps));
    if(shelfGroup){
+     const chapters=[...cat.groups.keys()],at=chapters.indexOf(shelfGroup);
+     const nav=delta=>{shelfGroup=chapters[at+delta];term='';show()};
+     const prior=btn('‹ '+T('上一章','上一章','Previous chapter'),()=>nav(-1)),after=btn(T('下一章','下一章','Next chapter')+' ›',()=>nav(1));
+     prior.disabled=at<=0;after.disabled=at>=chapters.length-1;
+     wrap.append(div('ac-chapters',prior,label((at+1)+' / '+chapters.length),after));
+   }
+   {
      const paused=list.every(x=>state(x).paused);
-     settings.append(btn(paused?T('恢复本章','恢復本章','Resume chapter'):T('暂停本章','暫停本章','Pause chapter'),()=>{
+     settings.append(btn(shelfGroup?(paused?T('恢复本章','恢復本章','Resume chapter'):T('暂停本章','暫停本章','Pause chapter')):(paused?T('恢复全部','恢復全部','Resume all'):T('暂停全部','暫停全部','Pause all')),()=>{
        for(const x of list)progress(x).paused=!paused;
        save();show()
      }))
@@ -572,35 +588,78 @@ const Openings=(()=>{
    if(learned.length&&!ready.length){
      const dueAt=state(learned[0]).due;
      const update=()=>{if(review.isConnected&&Date.now()>=dueAt){show()}};
-     const line=make('p','ac-schedule',T('下次复习','下次複習','Next review')+' · '+new Date(dueAt).toLocaleString()+'   '+T('提前练习不改变复习时间。','提前練習不改變複習時間。','Extra practice keeps your schedule.'));
+     const line=make('p','ac-schedule',T('下次复习','下次複習','Next review')+' · '+new Date(dueAt).toLocaleString());
      wrap.append(line);reviewTimer=setTimeout(update,Math.min(2147483647,Math.max(0,dueAt-Date.now()+50)))
    }
+   const planner=make('details','ac-plan');
+   planner.append(make('summary','',T('复习计划','複習計畫','Review schedule')));
+   const now=Date.now();
+   const forecast=div('ac-forecast');
+   for(const [text,h] of [[T('现在','現在','Now'),0],['4 h',4],['24 h',24],[T('7 天','7 天','7 days'),168]]){
+     forecast.append(div('ac-stat',label(text),make('strong','',String(learned.filter(y=>state(y).due<=now+h*3600000).length))))
+   }
+   planner.append(forecast);if(learned.length)wrap.append(planner);
+   const history=[];
+   for(const y of list){
+     const active=new Set(misses(y)),stats=state(y).stats||{};
+     for(const p of new Set([...active,...Object.keys(stats).map(Number)])){
+       if((active.has(p)||stats[p]?.wrong)&&y.all.includes(p))history.push({y,p,stats:stats[p],pending:active.has(p)})
+     }
+   }
+   if(history.length){
+     history.sort((a,b)=>Number(b.pending)-Number(a.pending)||(b.stats?.last||0)-(a.stats?.last||0));
+     const errors=make('details','ac-plan');errors.append(make('summary','',T('错招记录','錯招紀錄','Mistake history')));
+     errors.ontoggle=()=>{
+       if(!errors.open||errors.childElementCount>1)return;
+       for(const {y,p,stats,pending} of history){
+         const caption=(pending?'↻ ':'✓ ')+y.title+' · '+T('回合','回合','Move')+' '+(1+(p>>1));
+         const start=btn(caption,()=>begin(y,'mistakes',[],p));
+         start.disabled=!!state(y).paused;
+         start.classList.add('study-name');
+         const stat=stats?T('错误','錯誤','Errors')+' '+stats.wrong+' / '+stats.tries+' · '+Math.round(100*(1-stats.wrong/stats.tries))+'%':'';
+         errors.append(row(start,label(stat),label(stats?new Date(stats.last).toLocaleDateString():'')))
+       }
+     };
+     wrap.append(errors)
+   }
+   const plans=[...wrap.querySelectorAll('.ac-plan')];
+   if(plans.length)wrap.append(div('ac-plans',...plans));
    const search=make('input');search.placeholder=T('查找章节或走法','尋找章節或走法','Find chapter or moves');search.value=term;
-   const rows=div('study-rows');wrap.append(div('ac-bar',title(shelfGroup?lineText:chapterText),search,settings),rows);
+   const rows=div('study-rows'),filters=div('ac-filters');
+   let filter=()=>true;
+   for(const [caption,test] of [[T('全部','全部','All'),()=>true],[T('未学','未學','New'),unseen],[daily,due],[T('已学','已學','Learned'),y=>state(y).due&&!state(y).paused],[T('已暂停','已暫停','Paused'),y=>state(y).paused]]){
+     const chip=btn(caption,()=>{filter=test;for(const child of filters.children)child.setAttribute('aria-pressed',String(child===chip));draw()});
+     chip.setAttribute('aria-pressed',String(!filters.children.length));filters.append(chip)
+   }
+   wrap.append(div('ac-bar',filters,search,settings),rows);
    function draw(){
      rows.replaceChildren();let count=0,max=80;
      function page(){
-       let shown=0;rows.querySelector('.more')?.remove();
+       let shown=0,ordinal=0;rows.querySelector('.more')?.remove();
        for(const entry of shelfGroup?list:cat.groups){
-         const [name,items]=shelfGroup?[entry.title,[entry]]:entry;
-         if(term&&!name.toLowerCase().includes(term.toLowerCase())&&!items.some(x=>x.line.join(' ').toLowerCase().includes(term.toLowerCase())))continue;
+         ordinal++;const [name,items]=shelfGroup?[entry.title,[entry]]:entry;
+         const query=term.toLowerCase().trim();
+         if(!items.some(y=>filter(y)&&(!query||name.toLowerCase().includes(query)||y.title.toLowerCase().includes(query)||y.line.join(' ').toLowerCase().includes(query)||san(y.line).toLowerCase().includes(query))))continue;
          if(shown++<count)continue;
          if(count>=max){const more=btn('…',()=>{max+=80;page()});more.classList.add('more');rows.append(more);break}
          count++;
          const x=items[0],r=state(x),a=btn(name,()=>{if(shelfGroup)begin(x,'read');else{shelfGroup=name;term='';show()}});a.classList.add('study-name');
-         const line=row(make('small','ac-index',String(count).padStart(2,'0')),a);line.classList.add('ac-entry');
+         const line=row(make('small','ac-index',String(ordinal).padStart(2,'0')),a);line.classList.add('ac-entry');
          if(!shelfGroup){const n=queue(items,true).length,trainable=items.filter(y=>steps(y).length);line.append(label(trainable.length?trainable.filter(y=>state(y).due).length+' / '+trainable.length:read));if(n)line.append(btn(daily+' '+n,()=>train(items,true)))}
          else{
-           a.append(make('small','',san(x.line.slice(0,20))+(x.line.length>20?' …':'')));
-           if(r.errors?.length)line.append(label('↻ '+r.errors.length));
+           const start=Math.max(0,((steps(x)[0]||0)>>1)*2-4);
+           const sample=x.line.slice(start,start+12).map((m,i)=>(i%2?'':((start+i)/2+1)+'. ')+m).join(' ');
+           a.append(make('small','',(start?'… ':'')+sample+(x.line.length>start+12?' …':'')));
+           if(misses(x).length&&!r.paused)line.append(btn(difficult+' · '+misses(x).length,()=>begin(x,'mistakes')));
            if(!r.paused&&steps(x).length)line.append(btn((due(x)?daily:r.due?again:learn)+' · '+steps(x).length,()=>begin(x,due(x)?'review':r.due?'extra':'learn')));
            else if(!steps(x).length)line.append(btn(read,()=>begin(x,'read')));
-           if(steps(x).length)line.append(btn(r.paused?'▶':'Ⅱ',()=>{progress(x).paused=!r.paused;save();draw()}))
+           if(steps(x).length)line.append(btn(r.paused?T('恢复','恢復','Resume'):T('暂停','暫停','Pause'),()=>{const offset=wrap.scrollTop;progress(x).paused=!r.paused;save();show();const box=app.querySelector('.study-library');if(box)box.scrollTop=offset}))
          }
          rows.append(line)
        }
      }
-     page()
+     page();
+     if(!count)rows.append(make('p','obsub',T('没有符合条件的路线','沒有符合條件的路線','No matching lines')))
    }
    search.oninput=()=>{term=search.value;draw()};draw()
  }

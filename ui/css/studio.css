@@ -288,3 +288,31 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .academy .ac-panel .ac-turn{color:var(--blue)}
 .academy .ac-panel .study-note{line-height:1.7;margin-top:8px}
 @media(max-width:650px){.academy .ac-actions{width:100%}.academy .ac-actions button{flex:1 1 40%;min-height:44px}.academy .ac-summary{padding:12px}}
+.academy .ac-chapters,.academy .ac-filters,.academy .ac-forecast{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.academy .ac-chapters{justify-content:space-between;margin-bottom:10px;font-size:14px}
+.academy .ac-chapters button,.academy .ac-filters button{font-size:14px;padding:8px 12px;border:0;border-radius:20px;box-shadow:none;background:transparent}
+.academy .ac-filters button[aria-pressed=true]{color:white;background:#225fb6}
+.academy .ac-filters{margin-bottom:8px}
+.academy .ac-plan{border-bottom:1px solid var(--directory-line);padding:10px 0;margin:0}
+.academy .ac-plan summary{margin:0;color:var(--blue);font-weight:600}
+.ac-forecast{margin:12px 0}
+.ac-stat{flex:1;background:var(--tint);display:grid;gap:4px;padding:10px;border-radius:10px;font-size:14px}
+.ac-stat strong{font-size:20px}
+.academy .ac-plan .study-name{flex:1;text-align:left;white-space:normal}
+.academy .ac-entry .study-name small{display:block;color:var(--directory-muted);line-height:1.55;font-size:14px;font-weight:450;text-transform:none}
+@media(max-width:650px){.academy .ac-chapters button,.academy .ac-filters button{font-size:13px;padding:8px}.academy .ac-entry .study-name:has(small){flex-basis:100%}}
+.academy .ac-plans{display:flex;flex-wrap:wrap;gap:0 20px}
+.academy .ac-plans details{font-size:14px;border:none;padding:6px 0}
+.academy .ac-plans details[open]{flex-basis:100%}
+.academy .ac-bar{margin:8px 0;gap:8px;align-items:center}
+.academy .ac-bar input:not([type=checkbox]){min-width:120px}
+.academy .ac-filters{margin:0;gap:2px}
+.academy .ac-summary{padding:14px 18px}
+.academy .ac-chapters{margin-bottom:4px}
+.academy .ac-schedule{margin:6px 0 0}
+.academy .ac-actions button,.academy .ac-entry button{font-size:14px}
+.academy .ac-entry .study-name{font-size:16px;background:none;border:none;box-shadow:none}
+.academy .ac-entry .study-name:hover{color:var(--blue)}
+.academy .ac-entry .study-name small{margin-top:4px}
+@media(max-width:650px){.academy .ac-summary{gap:8px;padding:12px}.academy .ac-bar details{order:4}.academy .ac-bar input:not([type=checkbox]){flex-basis:45%}.academy .ac-filters{width:100%}.academy .ac-forecast{gap:4px}.academy .ac-stat{padding:7px}}
+.academy .ac-brand .ac-course h3{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
