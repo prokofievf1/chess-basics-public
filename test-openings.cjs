@@ -85,3 +85,27 @@ assert.deepEqual(R.daily({...rangeBook,newLimit:0},choices).set.map(c=>c.id),['t
 assert.equal(R.daily({stats:{},games:[],newLimit:5},Array.from({length:11},(_,i)=>({id:i,path:[]}))).set.length,5);
 assert.equal(R.prepare({stats:{one:{}}},[{id:'one',studyKey:'one|c4'}],true)[0].guided,true);
 console.log('PGN branch isolation, null placeholders, damaged tails and daily quotas OK');
+{
+ const lines=['d4 Nf6 c4 e6 Nc3 d5 cxd5','d4 d5 c4 e6 Nc3 Nf6 Nf3'].map(s=>s.split(' '));
+ const b={tree:C.graph(lines),side:'w',stats:{},games:lines.map(main=>({main}))};
+ const paths=lines.map(l=>l.slice(0,6)),id=C.pos(C.board(paths[0])),initial=C.pos(new Chess());
+ assert.equal(id,C.pos(C.board(paths[1])));
+ const full=R.items(b,R.branch(b,initial,[]));
+ const replies=full.filter(c=>c.position===id);
+ assert.equal(replies.length,2);
+ assert.equal(R.daily(b,replies,Date.now(),initial).set[0].freq,2);
+ assert.equal(R.queue(b,replies,true).length,2);
+ assert.deepEqual(R.group([...replies,...replies])[0].targets,replies);
+ R.record(b,replies[1].id,true);
+ const other=R.items(b,R.branch(b,id,paths[1]));
+ assert.deepEqual(other.map(c=>c.id),replies.map(c=>c.id));
+ assert.deepEqual(R.queue(b,other,true)[0].targets.map(x=>x.move),['cxd5']);
+ assert.equal(R.preview({},b.tree,'w').alternatives,1);
+ assert.equal(R.preview({},b.tree,'w').transpositions,1);
+ assert.equal(R.preview(b.tree,b.tree,'w').added,0);
+ b.stats={[id]:{tries:7}};
+ R.items(b,[{id,path:paths[0]}]);
+ assert.equal(b.stats[replies[0].id].tries,7);
+ assert.equal(b.stats[replies[1].id],undefined);
+ console.log('Move-level scheduling, migration, transposition frequency and import previews OK');
+}
