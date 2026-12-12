@@ -10,12 +10,13 @@ function OpeningReview(F){
  }
  function recommended(book,cards,limit=10){
    const now=Date.now();
-   return cards.map((c,i)=>{
+   return group(cards).map((node,i)=>{
+     const c=node.targets?.[0]||node;
      const v=book.stats[c.id];
      const recall=v?.card?Number(fs.get_retrievability(v.card,new Date(now),false)):0;
      const probability=(1+book.games.filter(g=>c.path.every((m,j)=>g.main[j]===m)).length)/(1+book.games.length);
-     return {c,i,score:probability*(1-recall+.05)*(v&&!v.n?2:1)};
-   }).sort((a,b)=>b.score-a.score).slice(0,limit).sort((a,b)=>a.i-b.i).map(v=>v.c);
+     return {c:node.targets||[node],i,score:probability*(1-recall+.05)*(v&&!v.n?2:1)};
+   }).sort((a,b)=>b.score-a.score).slice(0,limit).sort((a,b)=>a.i-b.i).flatMap(v=>v.c);
  }
  function streak(book){
    const date=new Date();let count=0;
@@ -102,21 +103,68 @@ function OpeningReview(F){
    }
    return out
  }
- function queue(book,cards,guide){
-   const groups=group(cards),out=[];
-   for(let i=0;i<groups.length;i+=8){
-     const chunk=groups.slice(i,i+8);
+ // Keep the selected move order, including when a transposition has other parents.
+ function routes(book,cards,root,offset,mode){
+   if(!root||!['once','each'].includes(mode)||!cards.every(c=>c.position))return group(cards);
+   const tips=new Map(),prefixes=new Set(),wanted=new Set(cards.map(c=>c.id));
+   for(const c of cards){
+     const key=c.path.concat(c.move).join(' ');
+     tips.set(key,c);
+     let p='';
+     for(const m of c.path){p=p?p+' '+m:m;prefixes.add(p)}
+   }
+   const seen=new Set(),out=[];
+   for(const [key,c] of tips){
+     if(prefixes.has(key))continue;
+     let id=root;
+     const path=[];
+     for(const move of [...c.path,c.move]){
+       const edges=book.tree[id]||{},to=edges[move];
+       if(!to)break;
+       if(path.length>=offset&&id.split(' ')[1]===book.side){
+         const k=Object.keys(edges).length>1?id+'|'+move:id;
+         if(mode==='each'||!seen.has(k)){
+           out.push({id,path:path.slice(),targets:[{position:id,id:k,move,path:path.slice(),context:!wanted.has(k)}]});
+           seen.add(k)
+         }
+       }
+       path.push(move);id=to
+     }
+   }
+   return out.length?out:group(cards)
+ }
+ function queue(book,cards,guide,root,offset=0){
+   const groups=routes(book,cards,root,offset,book.practiceMode),out=[],shown=new Set();
+   // Prefer a line boundary. Keep short side lines with their parent.
+   let chunk=[];
+   function flush(){
      if(guide)for(const node of chunk){
        if(!node.targets){
          if(!book.stats[node.studyKey||node.id])out.push({...node,guided:true});
        }else{
-         const targets=node.targets.filter(c=>!book.stats[c.id]);
+         const targets=node.targets.filter(c=>!c.context&&!book.stats[c.id]&&!shown.has(c.id));
+         for(const c of targets)shown.add(c.id);
          if(targets.length)out.push({...node,targets,guided:true})
        }
      }
-     out.push(...chunk)
+     out.push(...chunk);chunk=[]
    }
-   return out
+   for(const node of groups){
+     if(chunk.length>=16&&node.path.length<=chunk.at(-1).path.length)flush();
+     chunk.push(node)
+   }
+   flush();return out
+ }
+ function mastery(book,cards){
+   if(!cards.length)return 0;
+   const sum=cards.reduce((total,c)=>{
+     const days=book.stats[c.id]?.card?.scheduled_days||0;
+     return total+Math.log1p(Math.min(100,Math.max(0,days)))/Math.log(101)
+   },0);
+   return Math.round(1000*sum/cards.length)/10
+ }
+ function shouldPause(pref,note,error,guided){
+   return pref==='always'||(!pref&&!guided)||pref==='notes'&&!!note||pref==='errors'&&error
  }
  function preview(tree,incoming,side){
    const seen=new Set(Object.values(tree).flatMap(Object.values));
@@ -133,6 +181,6 @@ function OpeningReview(F){
    }
    return {added,reused,alternatives,transpositions}
  }
- return {daily,record,recommended,streak,branch,prepare,items,group,queue,preview};
+ return {daily,record,recommended,streak,branch,prepare,items,group,queue,preview,mastery,shouldPause};
 }
 if(typeof module!=='undefined')module.exports=OpeningReview;

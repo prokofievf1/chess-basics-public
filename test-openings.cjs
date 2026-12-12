@@ -109,3 +109,27 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  assert.equal(b.stats[replies[1].id],undefined);
  console.log('Move-level scheduling, migration, transposition frequency and import previews OK');
 }
+{
+ const root=C.pos(new Chess());
+ const lines=['d4 d5 c4 e6 Nc3 Nf6 Bg5','d4 Nf6 c4 g6 Nc3','d4 d5 c4 c6 Nf3'].map(l=>l.split(' '));
+ const b={tree:C.graph(lines),side:'w',stats:{},games:[]};
+ const cards=R.items(b,R.branch(b,root,[]));
+ const replay=()=>R.queue(b,cards,true,root);
+ assert.equal(cards.length,7);
+ b.practiceMode='once';
+ assert.equal(replay().length,14);
+ b.practiceMode='each';
+ assert.equal(replay().filter(t=>t.guided).length,7);
+ assert.deepEqual(replay().filter(t=>!t.guided).map(t=>t.targets[0].move),['d4','c4','Nc3','Bg5','d4','c4','Nf3','d4','c4','Nc3']);
+ const leaf=cards.find(t=>t.move==='Bg5');
+ const restricted=R.queue(b,[leaf],false,root,2);
+ assert.deepEqual(restricted.map(t=>t.targets[0].context),[true,true,false]);
+ assert.equal(R.mastery(b,cards),0);
+ for(const c of cards)b.stats[c.id]={card:{scheduled_days:100}};
+ assert.equal(R.mastery(b,cards),100);
+ assert(R.shouldPause('notes','PGN',false,true));
+ assert(!R.shouldPause('notes','',false,false));
+ assert(R.shouldPause('errors','',true,false));
+ assert(!R.shouldPause('never','PGN',true,true));
+ console.log('Full lines, shared prefix, branch boundaries, mastery and pause modes OK');
+}
