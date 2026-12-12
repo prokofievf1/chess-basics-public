@@ -1,5 +1,13 @@
 'use strict';
 
+// Android 11's original WebView lacks Element.replaceChildren.
+if(typeof Element!=='undefined'&&!Element.prototype.replaceChildren){
+  Object.defineProperty(Element.prototype,'replaceChildren',{configurable:true,writable:true,value:function(...children){
+    this.textContent='';
+    this.append(...children);
+  }});
+}
+
 // Keep bank identifiers stable so an older in-progress set can still be resumed.
 const syllabus = [
   ['findLoose', 'squareLoose,loose'],

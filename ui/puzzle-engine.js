@@ -9,10 +9,13 @@ const webview = window.chrome?.webview;
 webview?.addEventListener('message', ({data}) => engineRequests.get(data?.id)?.(data));
 
 let portableWorker;
+const androidWebViewVersion=/Android.*; wv\).*Chrome\/(\d+)/.exec(navigator.userAgent);
+const workerPath=androidWebViewVersion && Number(androidWebViewVersion[1])<97 && location.port==='39735'
+  ? 'engine/stockfish-18-asm.js' : 'engine/stockfish-18-lite-single.js';
 function portablePosition(fen){
   return new Promise(resolve=>{
     let worker;
-    try { worker=portableWorker??=new Worker('engine/stockfish-18-lite-single.js'); }
+    try { if(!portableWorker)portableWorker=new Worker(workerPath); worker=portableWorker; }
     catch {resolve({error:true});return;}
     const scores=new Map();
     const bounds=new Map();
@@ -25,7 +28,7 @@ function portablePosition(fen){
       if(restart){worker.terminate();portableWorker=null;}
       resolve(result);
     };
-    const timeout=setTimeout(()=>finish({error:true},true),12000);
+    const timeout=setTimeout(()=>finish({error:true},true),18000);
     const send=(...commands)=>{
       try { for(const command of commands)worker.postMessage(command); }
       catch { finish({error:true},true); }
@@ -61,7 +64,7 @@ function portablePosition(fen){
 function nativePosition(fen) {
   return new Promise(resolve => {
     const id = ++sequence;
-    const timeout = setTimeout(() => done({error:true}), 6500);
+    const timeout = setTimeout(() => done({error:true}), 11500);
     function done(result) {
       clearTimeout(timeout);
       engineRequests.delete(id);

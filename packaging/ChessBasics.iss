@@ -1,4 +1,4 @@
-﻿; Windows release installer. Payload and offline dependency are provided by Build-Release.ps1.
+; Windows release installer. Payload and offline dependency are provided by Build-Release.ps1.
 #ifndef PayloadDir
   #error PayloadDir is required
 #endif
@@ -28,7 +28,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
-MinVersion=10.0.19045
+MinVersion=10.0.19041
 WizardStyle=modern
 SetupIconFile={#SetupIcon}
 UninstallDisplayIcon={app}\ChessBasics.exe

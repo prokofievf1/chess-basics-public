@@ -7,11 +7,16 @@ permissions:
   contents: read
 jobs:
   linux:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: node verify-bank.cjs
+      - run: node verify-rules.cjs
       - run: python3 platforms/linux/build-deb.py
       - run: |
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 update

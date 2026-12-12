@@ -95,6 +95,13 @@ def main():
                       for (let i=0; i<100 && !window.__courseReady; i++)
                         await new Promise(resolve=>setTimeout(resolve,50));
                       if (!window.__courseReady) throw new Error('Course initialization timed out');
+                      const id=pages[0].find(k=>themeFor(k)==='queen');
+                      topic(id);start();move('f4','c7');
+                      if(wrongMove||collector!=='c7'||!resume(id)||collector!=='c7')throw Error('Resume');
+                      for(const m of shortestRoute(item,collector,[...remaining]))move(m.slice(0,2),m.slice(2));
+                      if(!solved||scores[0]!==10)throw Error('Scoring');
+                      $('review-question').click();
+                      if(mode!=='record'||reviewEntry.score!==10)throw Error('Review');
                       const result=await engineSearch('8/8/8/8/4k3/8/8/R3K2R w KQ - 0 1');
                       document.title=result.best && pages.length===28 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
                     })().catch(()=>{document.title='ChessBasics FAIL';});"""

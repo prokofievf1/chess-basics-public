@@ -242,7 +242,7 @@ function appearance(){
     setting('coordinates',['show','hide'],saved.coordinates,value=>{saved.coordinates=value;}),
     setting('autoAdvance',['hide','show'],saved.autoAdvance?'show':'hide',value=>{saved.autoAdvance=value==='show';}));
   if(!dialog.open)dialog.showModal();
-  themePreview??=LocalChessground.Chessground($('theme-preview'),{
+  if(!themePreview)themePreview=LocalChessground.Chessground($('theme-preview'),{
     fen:new Chess().fen(),viewOnly:true,coordinates:false,drawable:{enabled:false}});
 }
 
@@ -272,7 +272,7 @@ function saveAttempt(){
     const total=totalScore();
     if(!Number.isInteger(saved.best[key])||total>=saved.best[key]){
       saved.best[key]=total;
-      (saved.bestMax??={})[key]=scoredMaximum();
+      (saved.bestMax || (saved.bestMax={}))[key]=scoredMaximum();
     }
   }
   saveScreen('play');
@@ -741,6 +741,7 @@ function legalDestinations(position,only){
 function appendCompletionControls(controls){
   const review=button(coachText('reviewQuestion'),()=>openRecordedQuestion(recordForScore(key,number,scores[number]),'play'),'button button-empty');
   const advance=button(t(nextUnfinished()===-1?'result':'next'),next);
+  review.id='review-question';
   controls.classList.add('completed-actions');
   controls.append(review,advance);
   return advance;

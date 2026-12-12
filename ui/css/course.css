@@ -440,3 +440,18 @@ html.dark .course-app {--accent:#71d7bd}
 #course .cg-wrap coords.ranks {top:0;height:100%}
 #course .cg-wrap coords.ranks coord {height:12.5%;box-sizing:border-box;line-height:1.2}
 #course .cg-wrap coords.ranks coord {transform:none;padding-top:2px;display:block}
+
+@supports not (height:100dvh) {
+  body.course-app {top:0;left:0;right:0;bottom:0;height:100vh;overflow:hidden}
+  .course-app #course.course-screen {overflow:hidden}
+  #appearance-dialog {max-height:calc(100vh - 32px)}
+  .course-screen .course-board-holder {width:var(--board-fit,44vh);height:var(--board-fit,44vh)}
+  #theme-preview {height:min(170px,55vw)}
+  .course-screen .course-grid {grid-template-columns:var(--board-fit,44vh) minmax(0,1fr)}
+  .course-app .course-panel {background:var(--surface)}
+  .course-app {--wash:var(--c-bg-high)}
+  .question-progress span,.question-progress .question-review {display:grid;place-items:center}
+  @media(max-width:750px) and (orientation:portrait), (max-width:540px) {
+    .course-screen .course-grid {grid-template-columns:minmax(0,1fr);grid-template-rows:var(--board-fit,44vh) minmax(0,1fr)}
+  }
+}

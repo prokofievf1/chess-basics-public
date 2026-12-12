@@ -99,8 +99,8 @@ function appearanceChoices(saved){
   const piece=flat?saved.pieces:saved.dimensionalPieces;
   return {
     dimension,boards,pieces,
-    board:Object.hasOwn(boards,board)?board:flat?'brown':'Light-Wood',
-    piece:Object.hasOwn(pieces,piece)?piece:flat?'cburnett':'Basic',
+    board:Object.prototype.hasOwnProperty.call(boards,board)?board:flat?'brown':'Light-Wood',
+    piece:Object.prototype.hasOwnProperty.call(pieces,piece)?piece:flat?'cburnett':'Basic',
   };
 }
 

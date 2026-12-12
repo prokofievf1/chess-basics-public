@@ -97,7 +97,7 @@ internal sealed class LocalEngine : IDisposable
                 session = engine = Process.Start(start);
             }
         }
-        using (var timeout = new CancellationTokenSource(5000))
+        using (var timeout = new CancellationTokenSource(10000))
         using (timeout.Token.Register(() => Stop(engine)))
         {
             try

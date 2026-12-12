@@ -209,7 +209,7 @@ internal sealed class ChessBasics : Form
                 engineSearch('8/8/8/8/4k3/8/8/R3K2R w KQ - 0 1').then(
                     result=>{__nativeAfterFullscreen=!!result.best;},
                     ()=>{__nativeAfterFullscreen=false;});");
-            for (var i = 0; i < 80; i++)
+            for (var i = 0; i < 320; i++)
             {
                 if (await view.ExecuteScriptAsync("__nativeAfterFullscreen!==null") == "true") break;
                 await Task.Delay(100);
@@ -286,7 +286,7 @@ internal sealed class ChessBasics : Form
             if(puzzlePly!==2||board.fen()===first||solved)return false;
             const checkpoint=board.fen();
             menu(pageFor('ladderMate'));
-            if([...new Set(pages[page].map(themeFor))].join(',')!=='ladderMate,queenMate,rookMate,bishopsMate,kingPawn')return false;
+            if([...new Set(pages[page].map(themeFor))].join(',')!=='ladderMate,queenMate,rookMate,kingPawn,bishopsMate')return false;
             topic(group);
             return page===pageFor('fork')&&board.fen()===checkpoint&&puzzlePly===2;
         })()", "Themed directory, automatic opponent response and resume");

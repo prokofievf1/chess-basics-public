@@ -826,7 +826,7 @@ var LocalChessground = (() => {
             cur.pos[1] - bounds.top - bounds.height / 16
           ]);
           if (s.jsHover) handleJsHover(s, cur);
-          else cur.keyHasChanged ||= cur.orig !== getKeyAtDomPos(cur.pos, whitePov(s), bounds);
+          else if (!cur.keyHasChanged) cur.keyHasChanged = cur.orig !== getKeyAtDomPos(cur.pos, whitePov(s), bounds);
         }
       }
       processDrag(s);
@@ -1553,7 +1553,7 @@ var LocalChessground = (() => {
     }
     if (shape.label) {
       const label = shape.label;
-      label.fill ??= shape.brush && brushes2[shape.brush].color;
+      if (label.fill == null) label.fill = shape.brush && brushes2[shape.brush].color;
       const corner = shape.brush ? void 0 : "tr";
       svgs.push({ el: renderLabel(label, hash2, from, to, slots, corner), isCustom: true });
     }

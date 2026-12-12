@@ -19,6 +19,11 @@ try{
  Copy-Item (Join-Path $root 'branding/android.png') (Join-Path $work 'res/drawable/chess_icon.png')
  Copy-Item (Join-Path $root 'ui') (Join-Path $work 'assets') -Recurse
  $assetRoot=Join-Path $work 'assets/ui'
+ # Ship a non-WASM worker for older WebViews without relaxing the content policy.
+ $archivePath=Join-Path $cache 'stockfish-18.0.0.tgz'
+ if((Get-FileHash $archivePath).Hash -ne '9DB3D26F3212C0F1E81CE4ACFB04D9F7FCE7997B7E396F645E9CB2FA675FA07D'){throw 'Stockfish package checksum mismatch'}
+ run 'tar.exe' @('-xf',$archivePath,'-C',$work,'package/src/stockfish-18-asm.js')
+ Copy-Item (Join-Path $work 'package/src/stockfish-18-asm.js') (Join-Path $assetRoot 'engine')
  Get-ChildItem -LiteralPath $assetRoot -File -Filter '*.md' | Where-Object Name -Match '[^\x00-\x7f]' |
    Rename-Item -NewName 'asset-licenses.md'
  Copy-Item (Join-Path $PSScriptRoot 'AndroidManifest.xml'),(Join-Path $PSScriptRoot 'MainActivity.java') -Destination $work
@@ -39,7 +44,7 @@ try{
      throw 'The Android archive contains invalid asset paths.'
    }
    foreach ($entry in @('classes.dex','assets/ui/index.html','assets/ui/lesson-rules.js','assets/ui/vendor/puzzles.js',
-       'assets/ui/engine/stockfish-18-lite-single.js','assets/ui/engine/stockfish-18-lite-single.wasm')) {
+       'assets/ui/engine/stockfish-18-asm.js','assets/ui/engine/stockfish-18-lite-single.js','assets/ui/engine/stockfish-18-lite-single.wasm')) {
      if (!$archive.GetEntry($entry)) { throw "The Android archive is missing $entry." }
    }
  } finally { $archive.Dispose() }

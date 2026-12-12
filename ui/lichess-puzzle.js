@@ -62,7 +62,7 @@ const lichessPuzzle = (() => {
     function merge(path,kind){
       const nodes=[root];
       for(const uci of Array.isArray(path)?path:[]){
-        const node=insert(nodes.at(-1),uci,kind);
+        const node=insert(nodes.slice(-1)[0],uci,kind);
         if(!node)break;
         nodes.push(node);
       }
@@ -77,7 +77,7 @@ const lichessPuzzle = (() => {
       if(Array.isArray(mistake.prefix)){
         const position=new Chess(fen);
         if(mistake.prefix.every(raw=>reviewMove(position,raw))&&positionKey(position.fen())===key){
-          insert(merge(mistake.prefix,'played').at(-1),mistake.uci,'fail');
+          insert(merge(mistake.prefix,'played').slice(-1)[0],mistake.uci,'fail');
           continue;
         }
       }

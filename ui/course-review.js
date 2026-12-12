@@ -40,7 +40,7 @@ function recordQuestion(score,mistake){
   }
   record.updated=Date.now();
   const recordId=reviewKey(key,number,item);
-  (saved.reviewLog??={})[recordId]=record;
+  ((saved.reviewLog || (saved.reviewLog={})))[recordId]=record;
   queueReviewSave(recordId,record);
 }
 
@@ -80,7 +80,7 @@ function archiveAttemptScores(id){
     const question=rows[index];
     if(!Number.isInteger(score)||!question)return;
     const recordId=reviewKey(id,index,question);
-    const records=saved.reviewLog??={};
+    const records=(saved.reviewLog || (saved.reviewLog={}));
     if(!records[recordId]?.question){
       records[recordId]=recordForScore(id,index,score,question);
       queueReviewSave(recordId,records[recordId]);
@@ -246,7 +246,7 @@ function renderRecordedQuestion(){
 
 function recordedReviewPly(record){
   if(record.score>0)return (record.solution??record.question.line).length;
-  const ply=record.mistakes.at(-1)?.ply;
+  const ply=record.mistakes.slice(-1)[0]?.ply;
   return Number.isInteger(ply)?ply+1:1;
 }
 
@@ -281,7 +281,7 @@ function mountPuzzleReview(layout,holder,panel,record,initialPly,onContinue){
   const first=button('⏮',()=>inspect(root),'button button-empty');
   const back=button('‹',()=>inspect(active.parent??root),'button button-empty');
   const forward=button('›',()=>inspect(active.children[0]??active),'button button-empty');
-  const end=button('⏭',()=>inspect(main.at(-1)),'button button-empty');
+  const end=button('⏭',()=>inspect(main.slice(-1)[0]),'button button-empty');
   for(const [control,label] of [[first,'startPosition'],[back,'previousMove'],[forward,'nextMove'],[end,'finalPosition']]){
     control.title=t(label);
     control.setAttribute('aria-label',control.title);
@@ -314,7 +314,7 @@ function mountPuzzleReview(layout,holder,panel,record,initialPly,onContinue){
     for(const [entry,step] of buttons)step.setAttribute('aria-pressed',String(entry===node));
     first.disabled=back.disabled=!node.parent;
     forward.disabled=!node.children.length;
-    end.disabled=node===main.at(-1);
+    end.disabled=node===main.slice(-1)[0];
     if(onContinue){
       let anchor=node;
       while(!main.includes(anchor))anchor=anchor.parent;
