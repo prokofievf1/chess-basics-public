@@ -66,7 +66,19 @@ const name = id => {
   if(!group)return title;
   return t('practiceSet',title,group.part);
 };
+const promotionGoal = [
+  "用王护送兵，升为后即可完成。",
+  "用王護送兵，升為后即可完成。",
+  "Escort the pawn with your king. Promote it to a queen to finish.",
+  "Doveďte pěšce s pomocí krále na poslední řadu a proměňte ho v dámu.",
+  "Tue sotilasta kuninkaalla ja korota se daamiksi.",
+  "Проведите пешку с помощью короля и превратите её в ферзя.",
+  "Wspieraj pionka królem i promuj go na hetmana.",
+  "Unterstütze den Bauern mit dem König und wandle ihn in eine Dame um.",
+  "キングでポーンを支え、クイーンに昇格させましょう。"
+];
 const law = id => {
+  if(themeFor(id)==='kingPawn')return promotionGoal[language];
   const topic=themeFor(id);
   return localized('themes.'+topic+'.1',courseLocales.themes[topic][1]);
 };
@@ -464,6 +476,9 @@ function renderMenu(){
     const section=make('span','course-number',(page+1)+'.'+(index+1));
     const details=make('div','course-row-details');
     const title=button(name(id),()=>topic(id),'course-topic');
+    row.addEventListener('click',event=>{
+      if(!event.target.closest('button,a,select'))title.click();
+    });
     const titleHeading=make('h2','course-topic-heading');
     titleHeading.append(title);
     details.append(titleHeading);
@@ -595,7 +610,7 @@ function render(){
   if(showTurn)side.append(promptSide);
   const hasPrompt=mode==='play'||item.illegal||item.answer||item.setup||item.count!==undefined;
   if(hasPrompt&&!styledPuzzle()){
-    const prompt=make('p','task',item.drill?t('drillGoal'):questionText(item));
+    const prompt=make('p','task',item.drill ? (themeFor(key)==='kingPawn' ? promotionGoal[language] : t('drillGoal')) : questionText(item));
     prompt.id='task-prompt';
     side.append(prompt);
   }
@@ -965,7 +980,8 @@ async function playPuzzleMove(uci) {
   board.undo();
   const played=new Chess(previewFen);
   const theme=themeFor(key);
-  if(checkmate){
+  const promoted = item.drill && theme === 'kingPawn' && playedMove.promotion === 'q';
+  if(checkmate || promoted){
     playUci(board,uci);
     takenLine.push(uci);
     if(!item.drill)puzzlePath=puzzlePath.slice(0,puzzlePly).concat(uci);

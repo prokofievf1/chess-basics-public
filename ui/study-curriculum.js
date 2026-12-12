@@ -100,7 +100,7 @@ function arrangeChapters(){
     ['dynamicsAndDevelopment',groups('check1','outOfCheck','value','check2','developKnight','developBishop','developMixed')],
     ['looseAndCapture',groups('squareLoose','loose','freeCapture')],
     ['moreMateOne',firstMate],
-    ['basicEndgameTheory',groups('ladderMate','queenMate','rookMate','bishopsMate','kingPawn')],
+    ['basicEndgameTheory',groups('ladderMate','queenMate','rookMate','kingPawn','bishopsMate')],
     ['learnMateOne',moreMate],
     ['learnCounting',groups('counting','countAttack','countDefense')],
     ['learnFork',groups('fork')],
