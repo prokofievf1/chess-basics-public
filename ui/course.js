@@ -684,7 +684,7 @@ function render(){
       side.append(help,hintNote);
       controls.classList.add('puzzle__more');
     }else if(!styledPuzzle())controls.append(hintButton);
-    controls.append(button(t('review'),()=>requestRestart(key),'button button-empty'));
+    controls.append(button(t('review'),()=>requestRestart(key),'button button-empty restart-topic'));
     const analyze=button(t('analyze'),()=>openAnalysis(),'button button-empty');
     analyze.id='analyze';analyze.hidden=!wrongMove;
     const retry=button(t('retryMove'),retryMove);

@@ -398,7 +398,9 @@ html.dark .course-app {--accent:#71d7bd}
     padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:2;
   }
   .course-screen .example-actions > button {flex:1}
-  .course-screen .completed-actions {position:static}
+  .course-screen .completed-actions {display:flex;flex-wrap:nowrap;align-items:stretch}
+  .course-screen .completed-actions > button:nth-last-child(n+3) {display:none}
+  .course-screen .completed-actions > button.restart-topic {display:block;flex:0 1 24%;padding-inline:3px}
   .course-screen .completed-actions > button:nth-last-child(-n+2) {flex:1}
 }
 @media(max-width:750px) and (orientation:landscape) and (min-width:541px) {
@@ -435,7 +437,7 @@ html.dark .course-app {--accent:#71d7bd}
   .course-screen .question-progress {margin:0 0 4px}
   .course-app .course-panel .task-side,.course-app .course-panel .task {margin:3px 0;font-size:14px;line-height:1.4}
   .course-screen .course-controls {margin-top:4px;gap:4px}
-  .course-screen .example-actions {bottom:-8px}
+  .course-screen .example-actions,.course-screen .completed-actions {bottom:-8px}
 }
 #course .cg-wrap coords.ranks {top:0;height:100%}
 #course .cg-wrap coords.ranks coord {height:12.5%;box-sizing:border-box;line-height:1.2}
