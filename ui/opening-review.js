@@ -23,6 +23,28 @@ function OpeningReview(F){
    while(book.days?.[date.toLocaleDateString('sv-SE')]){count++;date.setDate(date.getDate()-1)}
    return count;
  }
- return {record,recommended,streak};
+ // Depth first, so a learner follows one line before switching branches.
+ function branch(book,id,path){
+   const stack=[{id,path}],seen=new Set(),cards=[];
+   while(stack.length){
+     const node=stack.pop();
+     if(seen.has(node.id))continue;
+     seen.add(node.id);
+     const replies=Object.entries(book.tree[node.id]||{});
+     if(replies.length&&node.id.split(' ')[1]===book.side)cards.push(node);
+     for(const [m,to] of replies.reverse())stack.push({id:to,path:node.path.concat(m)})
+   }
+   return cards
+ }
+ function prepare(book,cards,guide){
+   const queue=[];
+   for(let i=0;i<cards.length;i+=8){
+     const group=cards.slice(i,i+8);
+     if(guide)for(const card of group)if(!book.stats[card.id])queue.push({...card,guided:true});
+     queue.push(...group)
+   }
+   return queue
+ }
+ return {record,recommended,streak,branch,prepare};
 }
 if(typeof module!=='undefined')module.exports=OpeningReview;

@@ -61,7 +61,9 @@ const Openings=(()=>{
  function add(lines,notes={}){
    const graph=C.graph(lines);
    for(const [id,moves] of Object.entries(graph)){
+     const changed=Object.keys(moves).some(m=>!book.tree[id]?.[m]);
      book.tree[id]=Object.assign(book.tree[id]||{},moves);
+     if(changed&&book.stats[id])book.stats[id].due=0;
 
    }
    for(const [id,n] of Object.entries(notes))if(n&&!book.notes[id])book.notes[id]=n;
@@ -92,17 +94,24 @@ const Openings=(()=>{
  const due=c=>(book.stats[c.id]?.due||0)<=Date.now();
  function start(cards,type){
    if(!cards.length)return;
-   session={type,cards,left:cards.slice(),hits:0,miss:0};next()
+   tab=3;
+   session={type,cards,origin:path,left:review.prepare(book,cards,type==='cards'&&book.guide!==false),hits:0,miss:0,log:[]};next()
  }
  function next(){
    const s=session;
-   s.card=s.left.shift();s.answer=null;s.bad='';s.comment='';s.hint=false;s.done=!s.card;
+   s.card=s.left.shift();s.answer=null;s.bad='';s.comment='';s.hint=false;s.found=[];s.done=!s.card;
    if(s.card)path=s.card.path;
    show()
  }
  async function attempt(m){
    const s=session,id=C.pos(C.board(path)),ok=!!book.tree[id]?.[m];
+   const guided=s.card.guided;
+   if(s.found.includes(m)){s.sound=true;s.comment='✓ '+m+' · '+tr('找另一招','找另一招','Find another move');show();return}
    if(!ok){
+     if(guided){
+       if(!s.bad){s.miss++;s.log.push({path,answers:entries(id).map(o=>o[0]),passed:false,wrong:m})}
+       s.bad=m;s.sound=false;s.comment=m+' · '+tr('再按箭头试一次','再按箭頭試一次','Try the indicated move again');show();return
+     }
      const b=C.board(path),move=b.move(m);b.undo();pending=true;show();
      const result=await engineSearch(b.fen(),move.from+move.to+(move.promotion||''));
      if(session!==s||mode!=='opening')return;
@@ -115,13 +124,24 @@ const Openings=(()=>{
      s.comment=m+' · '+(sound?tr('可行，试着回忆谱招','可行，試著回憶譜招','Sound alternative. Recall your prepared move.'):loss===null?tr('谱外走法，尚未评估','譜外走法，尚未評估','Outside repertoire · not evaluated'):tr('偏离棋谱','偏離棋譜','Outside repertoire')+' · '+(loss>=9000?'#':'−'+(loss/100).toFixed(2)));
      s.sound=sound;show();return;
    }
-   if(!s.bad&&!s.hint){record(id,true);s.hits++;save()}
-   else if(s.type==='cards')s.left.push(s.card);
+   s.found.push(m);s.comment='';
+   if(s.type==='cards'&&s.found.length<entries(id).length){show();return}
+   if(!guided){
+     const passed=!s.bad&&!s.hint;
+     if(passed){record(id,true);s.hits++;save()}
+     else if(s.type==='cards')s.left.push(s.card);
+     s.log.push({path,answers:s.found.slice(),passed,wrong:s.bad})
+   }
    s.answer=m;path=path.concat(m);
+   if(guided){
+     show();
+     setTimeout(()=>{if(mode==='opening'&&session===s&&s.answer===m&&path.length&&s.card.guided)next()},850);
+     return
+   }
    if(s.type==='line'){
      const replies=entries(C.pos(C.board(path))).filter(([,to])=>entries(to).length);
      if(!replies.length||path.length>=80)s.done=true;
-     else{path=path.concat(replies[Math.floor(Math.random()*replies.length)][0]);s.answer=null;s.bad='';s.comment='';s.hint=false}
+     else{s.found=[];path=path.concat(replies[Math.floor(Math.random()*replies.length)][0]);s.answer=null;s.bad='';s.comment='';s.hint=false}
    }
    show()
  }
@@ -201,7 +221,7 @@ const Openings=(()=>{
    select.value=data.active;select.onchange=()=>switchBook(+select.value);
    h.append(select,btn('⇅',()=>{flipped=!flipped;show()}),btn('＋',()=>go([],5)));
    grid.append(holder,panel);app.append(h,grid);panel.append(nav,body);
-   labels().forEach((label,i)=>{const el=btn(label,()=>go(path,i));el.setAttribute('aria-pressed',String(i===tab));nav.append(el)});
+   labels().forEach((label,i)=>{const el=btn(label,()=>go(i===3&&s?.origin?s.origin:path,i));el.setAttribute('aria-pressed',String(i===tab));nav.append(el)});
    if(error)body.append(make('p','oberr',error));
    const color=b.turn()==='w'?'white':'black',last=b.history({verbose:true}).pop();
    const active=!pending&&(!s||(s.type!=='watch'&&!s.answer&&!s.done&&mine));
@@ -244,17 +264,41 @@ const Openings=(()=>{
        if(!pending&&!mine&&!s.done)row(btn(t('tryAnother'),gameReply));
        row(btn(labels()[4],()=>{book.games.unshift({main:path,tags:{Result:b.isCheckmate()?(b.turn()==='w'?'0-1':'1-0'):b.isDraw()?'1/2-1/2':'*'}});save();go([],4)}));
      }else{
-       heading('✓ '+s.hits+'   ·   × '+s.miss+(s.type==='cards'?'   ·   '+tr('剩余 ','剩餘 ','Left ')+(s.left.length+Number(!s.done&&!s.answer)):''));
-       if(s.done)row(btn(labels()[3],()=>go([],3),true));
-       else if(s.answer)row(btn('✓ '+s.answer+'   →',next,true));
-       else{
-         hint(turnText(b.turn())+' · '+san(path));
-         if(pending){hint(t('engineWorking'));return}
+       const guided=s.card?.guided;
+       const leave=()=>go(s.origin,3);
+       heading(guided?tr('首次跟练','首次跟練','First practice'):'✓ '+s.hits+'   ·   × '+s.miss+(s.type==='cards'?'   ·   '+tr('剩余 ','剩餘 ','Left ')+(s.left.filter(c=>!c.guided).length+Number(!s.done&&!s.answer)):''));
+       if(s.done){
+         row(btn(tr('返回训练','返回訓練','Back to training'),leave,true));
+         const missed=s.log.filter(l=>!l.passed);
+         if(missed.length)row(btn(tr('复练错题','複練錯題','Retry missed moves'),()=>{path=s.origin;start(missed.map(l=>({id:C.pos(C.board(l.path)),path:l.path})),'cards')}));
+         for(const l of s.log)row(btn((l.passed?'✓ ':'× ')+san(l.path)+' · '+(l.wrong?l.wrong+' → ':'')+l.answers.join(' / '),()=>go(l.path)))
+       }
+       else if(s.answer){
+         if(!guided)row(btn('✓ '+s.answer+'   →',next,true),btn(tr('退出练习','退出練習','Quit practice'),leave));
+         else hint('✓ '+s.answer);
+       }else{
+         hint(turnText(b.turn())+(path.length?' · '+san(path):''));
+         if(pending){hint(t('engineWorking'));row(btn(tr('退出练习','退出練習','Quit practice'),leave));return}
          if(s.comment)body.append(make('p',s.sound?'obgood':'oberr',s.comment));
-         if(s.hint){
-           const m=b.move(opts[0][0]);ground.setShapes([{orig:m.from,dest:m.to,brush:'green'}]);hint(opts.map(o=>o[0]).join(' / '));
+         if(opts.length>1&&s.type==='cards'){
+           hint(tr('走出全部谱招','走出全部譜招','Play every saved move')+' · '+s.found.length+' / '+opts.length);
+           if(s.found.length)hint('✓ '+s.found.join(' / '))
          }
-         row(btn(tr('提示','提示','Hint'),()=>{if(!s.bad&&!s.hint){record(id,false);s.miss++;save()}s.hint=true;show()}),btn(labels()[0],()=>go(path)));
+         if(guided||s.hint){
+           const shapes=[];
+           for(const [move,to] of opts){
+             if(s.found.includes(move))continue;
+             const m=b.move(move);b.undo();
+             shapes.push({orig:m.from,dest:m.to,brush:guided?'yellow':'green'});
+             heading((Math.floor(path.length/2)+1)+(mine&&book.side==='b'?'… ':'. ')+move);
+             const note=book.notes[to]||openingLines[openingIndex[to]?.name]?.[1];
+             if(note)hint(note)
+           }
+           ground.setShapes(shapes)
+         }
+         const quit=btn(tr('退出练习','退出練習','Quit practice'),leave);
+         if(guided)row(btn(tr('跳过跟练','跳過跟練','Skip first practice'),()=>{s.left=s.left.filter(c=>!c.guided);next()}),quit);
+         else row(btn(tr('提示','提示','Hint'),()=>{if(!s.bad&&!s.hint){record(id,false);s.miss++;save()}s.hint=true;show()}),btn(labels()[0],()=>go(path)),quit);
        }
      }
      return
@@ -301,6 +345,7 @@ const Openings=(()=>{
        row(...Object.entries(personal).map(([m,v])=>btn(m+'  '+v.join('/'),()=>choose(m))))
      }
      const known=Object.entries(ref?.moves||{}).sort((a,b)=>b[1]-a[1]);
+     if(tab===0&&path.length&&opts.length)row(btn(tr('从这里练习','從這裡練習','Practice from here'),()=>go(path,3),true));
      const saveLine=()=>{add([path]);go(path)};
      const play=()=>{session={type:'game'};tab=3;if(!mine)gameReply();else show()};
      if(tab===0){
@@ -342,7 +387,8 @@ const Openings=(()=>{
        const rest=b.moves().filter(m=>!ref?.moves[m]);if(rest.length)row(...rest.map(m=>btn(m,()=>choose(m))));
      }
    }else if(tab===2||tab===3){
-     const {cards,gaps,coverage}=summary(),ready=cards.filter(due),weak=cards.filter(c=>book.stats[c.id]?.miss);
+     const {gaps,coverage}=tab===2?summary():{};
+     const cards=tab===3?review.branch(book,id,path):[],ready=cards.filter(due),weak=cards.filter(c=>book.stats[c.id]?.miss);
      if(tab===2){
        heading(tr('应手覆盖率','應手覆蓋率','Reply coverage')+'  '+coverage+'%');
        hint(tr('按已到达局面的目录变化数加权。选择路线补上自己的应手。','按已到達局面的目錄變化數加權。選擇路線補上自己的應手。','Weighted by indexed variations at reached positions. Select a line and add your reply.'));
@@ -357,17 +403,24 @@ const Openings=(()=>{
        row(btn(tr('恢复忽略项','恢復忽略項','Restore ignored'),()=>{book.hidden={};save();show()}));
        for(const g of gaps.slice(0,100))row(line(g.path,()=>go(g.path)),make('small','',String(g.count)),...(g.key?[btn('×',()=>{book.hidden[g.key]=true;save();show()})]:[]));
      }else{
+       if(path.length)row(btn(tr('全部分支','全部分支','All branches'),()=>go([],3)),make('small','',san(path)));
        const mastered=cards.filter(c=>book.stats[c.id]?.n>=3);
        heading(tr('已掌握','已掌握','Mastered')+'  '+mastered.length+' / '+cards.length);
        const drill=(label,set)=>{const a=btn(label+'  '+set.length,()=>start(set,'cards'),!!set.length);a.disabled=!set.length;return a};
        hint(tr('连续复习 ','連續複習 ','Review streak · ')+review.streak(book)+tr(' 天',' 天',review.streak(book)===1?' day':' days'));
+       row(btn((book.guide!==false?'✓ ':'')+tr('新招先跟练','新招先跟練','Guide new moves'),()=>{book.guide=book.guide===false;save();show()}));
        if(ready.length)row(drill(tr('推荐练习','推薦練習','Recommended'),review.recommended(book,ready)));
        row(drill(tr('今日复习','今日複習','Due today'),ready),drill(tr('错题','錯題','Mistakes'),weak),drill(tr('全部','全部','All'),cards));
-       if(cards.length)row(btn(tr('从头演练','從頭演練','Drill a line'),()=>{
-         const first=book.side==='w'?cards[0]:cards.filter(c=>c.path.length===1).sort(()=>Math.random()-.5)[0];
-         start([first],'line')
+       if(cards.length)row(btn(tr('连贯演练','連貫演練','Drill a line'),()=>{
+         const options=cards.filter(c=>c.path.length===path.length+Number(!mine));
+         start([options[Math.floor(Math.random()*options.length)]||cards[0]],'line')
        }));
        else hint(tr('先保存一条路线','先儲存一條路線','Save a line first'));
+       if(opts.length)heading(tr('选择分支','選擇分支','Choose a branch'));
+       for(const [m,to] of opts){
+         const branch=review.branch(book,to,path.concat(m));
+         if(branch.length)row(btn(m+'  ›',()=>go(path.concat(m),3)),make('span','obsub',branch.filter(due).length+' / '+branch.length))
+       }
        for(const c of cards.slice(0,120)){const v=book.stats[c.id];row(line(c.path,()=>start([c],'cards')),make('small','obsub',v?(v.tries-v.miss)+'/'+v.tries+' · '+new Date(v.due).toLocaleDateString():''))}
      }
    }else{
