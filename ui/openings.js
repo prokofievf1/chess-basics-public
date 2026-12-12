@@ -17,8 +17,13 @@ const Openings=(()=>{
  function autoSync(){if(book.account?.auto&&Date.now()-(book.account.last||0)>900000)sync(book)}
  let rating=0;
  function record(id,ok){
+   if(session?.card?.studyKey){
+     review.record(book,session.card.studyKey,ok);
+     book.stats[session.card.studyKey].chapter=book.chapters.indexOf(session.card.chapter);
+     return
+   }
    review.record(book,id,ok);
-   const options=Object.keys(book.tree[id]).sort().join(' ');
+   const options=Object.keys(book.tree[id]||{}).sort().join(' ');
    for(const other of data.books){
      if(other!==book&&other.side===book.side&&Object.keys(other.tree[id]||{}).sort().join(' ')===options)
        other.stats[id]=book.stats[id]
@@ -92,6 +97,17 @@ const Openings=(()=>{
  const san=p=>p.map((m,i)=>(i%2?'':(1+i/2)+'. ')+m).join(' ');
  const entries=id=>Object.entries(book.tree[id]||{});
  const due=c=>!!book.stats[c.id]&&book.stats[c.id].due<=Date.now();
+ function trainChapter(chapter){
+   const b=new Chess(),set=[];
+   for(const [i,m] of chapter.line.entries()){
+     if(b.turn()===book.side){
+       const id=C.pos(b),studyKey=entries(id).length>1?id+'|'+m:id;
+       set.push({id,studyKey,path:chapter.line.slice(0,i),expected:m,chapter})
+     }
+     b.move(m)
+   }
+   if(set.length){path=[];start(set,'cards')}
+ }
  function start(cards,type){
    if(!cards.length)return;
    tab=3;
@@ -116,7 +132,9 @@ const Openings=(()=>{
        s.bad=m;s.sound=false;s.comment=m+' · '+tr('再按箭头试一次','再按箭頭試一次','Try the indicated move again');show();return
      }
      const b=C.board(path),move=b.move(m);b.undo();pending=true;show();
-     const result=await engineSearch(b.fen(),move.from+move.to+(move.promotion||''));
+     let result;
+     try{result=await engineSearch(b.fen(),move.from+move.to+(move.promotion||''))}catch{result={}}
+     result??={};
      if(session!==s||mode!=='opening')return;
      pending=false;
      const score=v=>v.kind==='mate'?Math.sign(v.score)*10000:v.score;
@@ -133,7 +151,7 @@ const Openings=(()=>{
      const passed=!s.bad&&!s.hint;
      if(passed){record(id,true);s.hits++;save()}
      else if(s.type==='cards')s.left.push(s.card);
-     s.log.push({path,answers:s.found.slice(),passed,wrong:s.bad})
+     s.log.push({path,card:s.card,answers:s.found.slice(),passed,wrong:s.bad})
    }
    s.answer=m;path=path.concat(m);
    if(guided){
@@ -253,13 +271,33 @@ const Openings=(()=>{
        const seek=i=>{s.i=i;path=s.line.slice(0,i);show()};
        heading(s.i+' / '+s.line.length+'   '+(last?.san||''));
        row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.i-1))),btn('›',()=>seek(Math.min(s.line.length,s.i+1)),true),btn('⏭',()=>seek(s.line.length)));
-       if(chapter)row(btn(tr('练这条主线','練這條主線','Train this line'),()=>{go([],3);app.querySelector('.ob-train-chapter')?.click()},true));
+       if(chapter){
+         row(btn(tr('练这条主线','練這條主線','Train this line'),()=>trainChapter(chapter),true));
+         if(chapter.variations?.length){
+           const select=make('select');
+           select.style.cssText='max-width:100%;min-width:0;width:100%';
+           select.add(new Option(tr('主线','主線','Main line'),'-1'));
+           for(const [j,v] of chapter.variations.entries()){
+             const n=v.start;
+             select.add(new Option((j+1)+' · '+(1+(n>>1))+(n%2?'… ':'. ')+v.line.slice(n,n+5).join(' '),j))
+           }
+           select.value=String(s.variant??-1);
+           select.onchange=()=>{
+             const v=chapter.variations[+select.value];
+             s.variant=+select.value;
+             s.line=v?.line||chapter.line;
+             seek(v?v.start:Math.min(s.i,chapter.line.length))
+           };
+           row(select);
+         }
+       }
        if(s.guide!=null){
          const [name,,notes]=guides()[s.guide];heading(name);
          if(notes[s.i])hint(notes[s.i]);
          if(path.length)row(btn(tr('保存到这一步','儲存到這一步','Save through this move'),()=>{add([path]);go(path)}))
        }
-       hint(san(path));if(chapter)heading(chapter.title);const annotation=chapter?chapter.notes[s.i]:book.notes[id];if(annotation)hint(annotation);
+       hint(san(path));if(chapter)heading(chapter.title);const variation=chapter?.variations?.[s.variant];
+       const annotation=variation?variation.notes[s.i]:chapter?chapter.notes[s.i]:book.notes[id];if(annotation)hint(annotation);
        if(ref?.name!=null)hint(openingLines[ref.name][1]);
        return
      }
@@ -271,12 +309,13 @@ const Openings=(()=>{
      }else{
        const guided=s.card?.guided;
        const leave=()=>go(s.origin,3);
+       if(chapter)heading(chapter.title);
        if(chapter&&chapter.notes[path.length]&&(guided||s.answer||s.hint))hint(chapter.notes[path.length]);
        heading(guided?tr('首次跟练','首次跟練','First practice'):'✓ '+s.hits+'   ·   × '+s.miss+(s.type==='cards'?'   ·   '+tr('剩余 ','剩餘 ','Left ')+(s.left.filter(c=>!c.guided).length+Number(!s.done&&!s.answer)):''));
        if(s.done){
          row(btn(tr('返回训练','返回訓練','Back to training'),leave,true));
          const missed=s.log.filter(l=>!l.passed);
-         if(missed.length)row(btn(tr('复练错题','複練錯題','Retry missed moves'),()=>{path=s.origin;start(missed.map(l=>({id:C.pos(C.board(l.path)),path:l.path})),'cards')}));
+         if(missed.length)row(btn(tr('复练错题','複練錯題','Retry missed moves'),()=>{path=s.origin;start(missed.map(l=>l.card||({id:C.pos(C.board(l.path)),path:l.path})),'cards')}));
          for(const l of s.log)row(btn((l.passed?'✓ ':'× ')+san(l.path)+' · '+(l.wrong?l.wrong+' → ':'')+l.answers.join(' / '),()=>go(l.path)))
        }
        else if(s.answer){
@@ -395,7 +434,21 @@ const Openings=(()=>{
      }
    }else if(tab===2||tab===3){
      const {gaps,coverage}=tab===2?summary():{};
-     const cards=tab===3?review.branch(book,id,path):[],ready=cards.filter(due),weak=cards.filter(c=>book.stats[c.id]?.miss);
+     const cards=tab===3?review.branch(book,id,path):[];
+     const pool=cards.slice();
+     if(tab===3)for(const [key,v] of Object.entries(book.stats)){
+       if(!key.includes('|'))continue;
+       const [position,m]=key.split('|'),chapter=book.chapters?.[v.chapter];
+       if(!chapter||!path.every((p,i)=>chapter.line[i]===p))continue;
+       const b=new Chess();
+       for(const [i,san] of chapter.line.entries()){
+         if(i>=path.length&&san===m&&C.pos(b)===position){
+           pool.push({path:chapter.line.slice(0,i),id:key,studyKey:key,expected:m,chapter});break
+         }
+         b.move(san)
+       }
+     }
+     const ready=pool.filter(due),weak=pool.filter(c=>book.stats[c.id]?.miss);
      if(tab===2){
        heading(tr('应手覆盖率','應手覆蓋率','Reply coverage')+'  '+coverage+'%');
        hint(tr('按已到达局面的目录变化数加权。选择路线补上自己的应手。','按已到達局面的目錄變化數加權。選擇路線補上自己的應手。','Weighted by indexed variations at reached positions. Select a line and add your reply.'));
@@ -429,12 +482,7 @@ const Openings=(()=>{
            if(pick.selectedIndex<0)return;
            pick.onchange();const chapter=chapters[+pick.value];
            if(!practice){session={type:'watch',line:chapter.line,chapter,i:0};path=[];show();return}
-           const board=new Chess(),set=[];
-           for(const [i,m] of chapter.line.entries()){
-             if(board.turn()===book.side)set.push({id:C.pos(board),path:chapter.line.slice(0,i),expected:m,chapter});
-             board.move(m)
-           }
-           start(set,'cards')
+           trainChapter(chapter)
          };
          row(filter);row(pick);pick.style.cssText='max-width:100%;width:100%;min-width:0';
          const train=btn(tr('练这条主线','練這條主線','Train this line'),()=>open(true),true);train.classList.add('ob-train-chapter');row(btn(tr('逐步读谱','逐步讀譜','Read annotations'),()=>open(false)),train);
@@ -449,9 +497,12 @@ const Openings=(()=>{
        const band=make('select');
        for(const n of [0,400,800,1200,1600,2000,2400])band.add(new Option(n?n+'–'+(n===2400?'∞':n+399):tr('所有对手','所有對手','All opponents'),n));
        band.value=book.band||0;band.onchange=()=>{book.band=+band.value;save();show()};
-       const plan=review.daily(book,cards);
-       row(band,drill(tr('今日计划','今日計畫','Daily plan'),plan.set));
-       hint((plan.samples?tr('同分段实战','同分段實戰','Games in range')+' · '+plan.samples:tr('无对应实战，按谱内主线频次','無對應實戰，按譜內主線頻次','No matching games · using repertoire line counts'))+' · '+tr('到期优先，最多 10 个新局面','到期優先，最多 10 個新局面','Due first · up to 10 new positions'));
+       const plan=review.daily(book,pool);
+       const quota=make('select');
+       for(const n of [0,5,10,20,30])quota.add(new Option(tr('每日新题','每日新題','New per day')+' · '+n,n));
+       quota.value=plan.limit;quota.onchange=()=>{book.newLimit=+quota.value;save();show()};
+       row(band,quota,drill(tr('今日计划','今日計畫','Daily plan'),plan.set));
+       hint((plan.samples?tr('同分段实战','同分段實戰','Games in range')+' · '+plan.samples:tr('无对应实战，按谱内主线频次','無對應實戰，按譜內主線頻次','No matching games · using repertoire line counts'))+' · '+tr('到期优先，今日已学新题','到期優先，今日已學新題','Due first · new today')+' '+plan.used+' / '+plan.limit);
        for(const c of plan.set.slice(0,3))if(c.path.length)row(line(c.path,()=>go(c.path,3)),make('small','',c.freq+' / '+plan.total));
        const mastered=cards.filter(c=>book.stats[c.id]?.n>=3);
        heading(tr('已掌握','已掌握','Mastered')+'  '+mastered.length+' / '+cards.length);
@@ -517,7 +568,7 @@ const Openings=(()=>{
        for(const [label,value] of [[tr('新建白棋库','新建白棋庫','New White book'),'w'],[tr('新建黑棋库','新建黑棋庫','New Black book'),'b'],[tr('合并到当前库','合併到目前庫','Merge into current book')+' · '+book.name,'merge']])destination.add(new Option(label,value));
        destination.value=book.side;
        mainOnly=make('input');mainOnly.type='checkbox';mainOnly.checked=true;
-       const label=make('label');label.append(mainOnly,' '+tr('只训练主线，按原谱分章保留棋评','只訓練主線，按原譜分章保留棋評','Main lines only · keep chapter annotations'));
+       const label=make('label');label.append(mainOnly,' '+tr('只训练主线，变例可在读谱时查看','只訓練主線，變例可在讀譜時查看','Train main lines only · read variations separately'));
        row(destination,label);
        file.multiple=true;
        file.onchange=async()=>{
@@ -563,7 +614,8 @@ const Openings=(()=>{
                C.board(g.main);copy.games.push(g)
              }
              if(Array.isArray(source.chapters))copy.chapters=source.chapters.filter(c=>typeof c.title==='string'&&c.notes&&Array.isArray(c.line)&&c.line.length<=500&&C.board(c.line));
-             copy.band=source.band;copy.lastChapter=source.lastChapter;copy.guide=source.guide;
+             for(const [key,v] of Object.entries(source.stats))if(key.includes('|')&&Number.isFinite(v?.due)&&copy.tree[key.split('|')[0]]?.[key.split('|')[1]])copy.stats[key]=v;
+             copy.newLimit=source.newLimit;copy.band=source.band;copy.lastChapter=source.lastChapter;copy.guide=source.guide;
              copy.days=source.days||{};copy.hidden=source.hidden||{};
              return copy
            });
@@ -578,26 +630,30 @@ const Openings=(()=>{
        try{
          if(tab===5){
            const side=destination.value,only=mainOnly.checked;
-           const result=await C.course(source,(i,n)=>trigger.textContent=i+' / '+n,only);
+           const result=await C.course(source,(i,n)=>trigger.textContent=i+' / '+n,false);
            if(!area.isConnected||target!==book||area.value!==source)return;
            const {games,warnings}=result;
-           if(warnings.length&&!confirm(tr('请核对修复的变例或跳过的记录','請核對修復的變例或跳過的記錄','Review repaired variations (RAV) or skipped records')+' · '+games.length+'\n'+warnings.slice(0,20).join('\n')))return;
+           if(warnings.length&&!confirm(tr('请核对修复、截断的变例或跳过的记录','請核對修復、截斷的變例或跳過的記錄','Review repaired or incomplete variations and skipped records')+' · '+games.length+'\n'+warnings.slice(0,20).join('\n')))return;
            if(side!=='merge'){
              const title=file.files[0]?.name.replace(/\.pgn$/i,'')||games[0].tags.Event||'PGN';
              book=fresh(title+(file.files.length>1?' + '+(file.files.length-1):''),side);
              data.active=data.books.push(book)-1;flipped=false;rating=0
            }
            book.chapters??=[];
-           const seen=new Set(book.chapters.map(c=>JSON.stringify(c)));
+           const signature=c=>JSON.stringify([c.title,c.line,c.notes]);
+           const seen=new Map(book.chapters.map(c=>[signature(c),c]));
            for(const g of games){
              const c={title:[g.tags.White,g.tags.Black].filter(x=>x&&x!=='?').join(' · ')||g.tags.Event||'PGN',line:g.main,notes:g.comments};
-             const key=JSON.stringify(c);if(!seen.has(key)){seen.add(key);book.chapters.push(c)}
+             const key=signature(c);
+             if(!seen.has(key)){seen.set(key,c);book.chapters.push(c)}
+             if(g.variations?.length)seen.get(key).variations=g.variations;
              for(const [i,m] of g.main.entries()){
                const id=g.ids[i],to=g.ids[i+1],edges=book.tree[id]??={};
                if(!edges[m]&&book.stats[id])book.stats[id].due=0;
                edges[m]=to
              }
-             for(const [id,n] of Object.entries(g.notes))if(!book.notes[id]&&n)book.notes[id]=n
+             for(const [ply,n] of Object.entries(g.comments))if(!book.notes[g.ids[ply]]&&n)book.notes[g.ids[ply]]=n;
+             if(!only)for(const [id,n] of Object.entries(g.notes))if(!book.notes[id]&&n)book.notes[id]=n
            }
            if(!only){
              for(const g of games)for(const line of g.lines)if(line!==g.main){

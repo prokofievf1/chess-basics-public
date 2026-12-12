@@ -40,7 +40,7 @@ function OpeningReview(F){
    const queue=[];
    for(let i=0;i<cards.length;i+=8){
      const group=cards.slice(i,i+8);
-     if(guide)for(const card of group)if(!book.stats[card.id])queue.push({...card,guided:true});
+     if(guide)for(const card of group)if(!book.stats[card.studyKey||card.id])queue.push({...card,guided:true});
      queue.push(...group)
    }
    return queue
@@ -58,7 +58,8 @@ function OpeningReview(F){
      }
    }
    const due=[],fresh=[],today=new Date(now).toLocaleDateString('sv-SE');
-   const used=Object.values(book.stats).filter(v=>v.first===today).length;
+   const used=new Set(Object.entries(book.stats).filter(([,v])=>v.first===today).map(([id])=>id.split('|')[0])).size;
+   const limit=[0,5,10,20,30].includes(book.newLimit)?book.newLimit:10;
    for(const c of cards){
      const old=book.stats[c.id];
 
@@ -68,7 +69,7 @@ function OpeningReview(F){
    }
    const sort=(a,b)=>b.freq-a.freq||a.path.length-b.path.length;
    due.sort((a,b)=>book.stats[a.id].due-book.stats[b.id].due||sort(a,b));
-   return {samples:games.length,total:sample.length,set:due.slice(0,50).concat(fresh.sort(sort).slice(0,Math.max(0,Math.min(50-due.length,10-used))))}
+   return {limit,used,samples:games.length,total:sample.length,set:due.slice(0,50).concat(fresh.sort(sort).slice(0,Math.max(0,Math.min(50-due.length,limit-used))))}
  }
  return {daily,record,recommended,streak,branch,prepare};
 }
