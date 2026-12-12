@@ -91,7 +91,7 @@ const Openings=(()=>{
  }
  const san=p=>p.map((m,i)=>(i%2?'':(1+i/2)+'. ')+m).join(' ');
  const entries=id=>Object.entries(book.tree[id]||{});
- const due=c=>(book.stats[c.id]?.due||0)<=Date.now();
+ const due=c=>!!book.stats[c.id]&&book.stats[c.id].due<=Date.now();
  function start(cards,type){
    if(!cards.length)return;
    tab=3;
@@ -104,10 +104,13 @@ const Openings=(()=>{
    show()
  }
  async function attempt(m){
-   const s=session,id=C.pos(C.board(path)),ok=!!book.tree[id]?.[m];
+   const s=session,id=C.pos(C.board(path)),ok=s.card.expected?s.card.expected===m:!!book.tree[id]?.[m];
    const guided=s.card.guided;
    if(s.found.includes(m)){s.sound=true;s.comment='✓ '+m+' · '+tr('找另一招','找另一招','Find another move');show();return}
    if(!ok){
+     if(s.card.expected&&book.tree[id]?.[m]){
+       s.sound=true;s.comment=m+' · '+tr('这是另一条谱线，请回忆本章走法','這是另一條譜線，請回憶本章走法','Another repertoire line. Recall this chapter’s move.');show();return
+     }
      if(guided){
        if(!s.bad){s.miss++;s.log.push({path,answers:entries(id).map(o=>o[0]),passed:false,wrong:m})}
        s.bad=m;s.sound=false;s.comment=m+' · '+tr('再按箭头试一次','再按箭頭試一次','Try the indicated move again');show();return
@@ -125,7 +128,7 @@ const Openings=(()=>{
      s.sound=sound;show();return;
    }
    s.found.push(m);s.comment='';
-   if(s.type==='cards'&&s.found.length<entries(id).length){show();return}
+   if(!s.card.expected&&s.type==='cards'&&s.found.length<entries(id).length){show();return}
    if(!guided){
      const passed=!s.bad&&!s.hint;
      if(passed){record(id,true);s.hits++;save()}
@@ -135,6 +138,7 @@ const Openings=(()=>{
    s.answer=m;path=path.concat(m);
    if(guided){
      show();
+     if(s.card.chapter)return;
      setTimeout(()=>{if(mode==='opening'&&session===s&&s.answer===m&&path.length&&s.card.guided)next()},850);
      return
    }
@@ -210,7 +214,7 @@ const Openings=(()=>{
  function view(){
    app.className='course-screen opening';
    if(!data){load().then(()=>{if(mode==='opening')render()});return}
-   const b=C.board(path),id=C.pos(b),mine=b.turn()===book.side,opts=entries(id),ref=openingIndex[id],s=session;
+   const b=C.board(path),id=C.pos(b),mine=b.turn()===book.side,s=session,chapter=s?.chapter||s?.card?.chapter,opts=s?.card?.expected?[[s.card.expected,book.tree[id]?.[s.card.expected]]]:entries(id),ref=openingIndex[id];
    const h=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel ob'),nav=make('div','obnav'),body=make('div','obbody');
    const btn=(text,fn,primary=false)=>button(text,fn,primary?'button':'obbtn');
    const row=(...kids)=>{const r=make('div','obrow');r.append(...kids);body.append(r);return r};
@@ -221,7 +225,7 @@ const Openings=(()=>{
    select.value=data.active;select.onchange=()=>switchBook(+select.value);
    h.append(select,btn('⇅',()=>{flipped=!flipped;show()}),btn('＋',()=>go([],5)));
    grid.append(holder,panel);app.append(h,grid);panel.append(nav,body);
-   labels().forEach((label,i)=>{const el=btn(label,()=>go(i===3&&s?.origin?s.origin:path,i));el.setAttribute('aria-pressed',String(i===tab));nav.append(el)});
+   labels().forEach((label,i)=>{const el=btn(label,()=>go(i===3&&s?.chapter?[]:i===3&&s?.origin?s.origin:path,i));el.setAttribute('aria-pressed',String(i===tab));nav.append(el)});
    if(error)body.append(make('p','oberr',error));
    const color=b.turn()==='w'?'white':'black',last=b.history({verbose:true}).pop();
    const active=!pending&&(!s||(s.type!=='watch'&&!s.answer&&!s.done&&mine));
@@ -242,19 +246,20 @@ const Openings=(()=>{
        strip.scrollLeft=strip.scrollWidth;
      }
      if(ref?.name!=null)heading(openingLines[ref.name].slice(0,2).join(' · '));
-     if(book.notes[id])hint(book.notes[id]);
+     if(!chapter&&book.notes[id]&&s?.type!=='watch'&&(path.length||!book.chapters?.length)&&tab<2)hint(book.notes[id]);
    }
    if(s){
      if(s.type==='watch'){
        const seek=i=>{s.i=i;path=s.line.slice(0,i);show()};
        heading(s.i+' / '+s.line.length+'   '+(last?.san||''));
        row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.i-1))),btn('›',()=>seek(Math.min(s.line.length,s.i+1)),true),btn('⏭',()=>seek(s.line.length)));
+       if(chapter)row(btn(tr('练这条主线','練這條主線','Train this line'),()=>{go([],3);app.querySelector('.ob-train-chapter')?.click()},true));
        if(s.guide!=null){
          const [name,,notes]=guides()[s.guide];heading(name);
          if(notes[s.i])hint(notes[s.i]);
          if(path.length)row(btn(tr('保存到这一步','儲存到這一步','Save through this move'),()=>{add([path]);go(path)}))
        }
-       hint(san(path));if(book.notes[id])hint(book.notes[id]);
+       hint(san(path));if(chapter)heading(chapter.title);const annotation=chapter?chapter.notes[s.i]:book.notes[id];if(annotation)hint(annotation);
        if(ref?.name!=null)hint(openingLines[ref.name][1]);
        return
      }
@@ -266,6 +271,7 @@ const Openings=(()=>{
      }else{
        const guided=s.card?.guided;
        const leave=()=>go(s.origin,3);
+       if(chapter&&chapter.notes[path.length]&&(guided||s.answer||s.hint))hint(chapter.notes[path.length]);
        heading(guided?tr('首次跟练','首次跟練','First practice'):'✓ '+s.hits+'   ·   × '+s.miss+(s.type==='cards'?'   ·   '+tr('剩余 ','剩餘 ','Left ')+(s.left.filter(c=>!c.guided).length+Number(!s.done&&!s.answer)):''));
        if(s.done){
          row(btn(tr('返回训练','返回訓練','Back to training'),leave,true));
@@ -274,7 +280,7 @@ const Openings=(()=>{
          for(const l of s.log)row(btn((l.passed?'✓ ':'× ')+san(l.path)+' · '+(l.wrong?l.wrong+' → ':'')+l.answers.join(' / '),()=>go(l.path)))
        }
        else if(s.answer){
-         if(!guided)row(btn('✓ '+s.answer+'   →',next,true),btn(tr('退出练习','退出練習','Quit practice'),leave));
+         if(!guided||chapter)row(btn('✓ '+s.answer+'   →',next,true),btn(tr('退出练习','退出練習','Quit practice'),leave));
          else hint('✓ '+s.answer);
        }else{
          hint(turnText(b.turn())+(path.length?' · '+san(path):''));
@@ -291,7 +297,8 @@ const Openings=(()=>{
              const m=b.move(move);b.undo();
              shapes.push({orig:m.from,dest:m.to,brush:guided?'yellow':'green'});
              heading((Math.floor(path.length/2)+1)+(mine&&book.side==='b'?'… ':'. ')+move);
-             const note=book.notes[to]||openingLines[openingIndex[to]?.name]?.[1];
+             const matches=chapter?[chapter]:(book.chapters||[]).filter(c=>c.line[path.length]===move&&path.every((m,i)=>c.line[i]===m));
+             const note=matches.length===1?matches[0].notes[path.length+1]:(!matches.length&&book.notes[to])||openingLines[openingIndex[to]?.name]?.[1];
              if(note)hint(note)
            }
            ground.setShapes(shapes)
@@ -404,9 +411,51 @@ const Openings=(()=>{
        for(const g of gaps.slice(0,100))row(line(g.path,()=>go(g.path)),make('small','',String(g.count)),...(g.key?[btn('×',()=>{book.hidden[g.key]=true;save();show()})]:[]));
      }else{
        if(path.length)row(btn(tr('全部分支','全部分支','All branches'),()=>go([],3)),make('small','',san(path)));
+       const drill=(label,set)=>{const a=btn(label+'  '+set.length,()=>start(set,'cards'),!!set.length);a.disabled=!set.length;return a};
+       if(book.chapters?.length&&!path.length){
+         const chapters=book.chapters;
+         heading(tr('原谱主线','原譜主線','PGN lines')+' · '+chapters.length);
+         const filter=make('input'),pick=make('select');
+         filter.placeholder=tr('搜索章节或走法','搜尋章節或走法','Search chapter or moves');
+         const refresh=()=>{
+           pick.replaceChildren();
+           const q=filter.value.trim().toLowerCase();
+           chapters.forEach((c,i)=>{if(!q||(c.title+' '+san(c.line)).toLowerCase().includes(q))pick.add(new Option((i+1)+'. '+c.title,i))});
+           pick.value=String(book.lastChapter||0);if(pick.selectedIndex<0)pick.selectedIndex=0;
+         };
+         filter.oninput=refresh;refresh();
+         pick.onchange=()=>{book.lastChapter=+pick.value;save()};
+         const open=practice=>{
+           if(pick.selectedIndex<0)return;
+           pick.onchange();const chapter=chapters[+pick.value];
+           if(!practice){session={type:'watch',line:chapter.line,chapter,i:0};path=[];show();return}
+           const board=new Chess(),set=[];
+           for(const [i,m] of chapter.line.entries()){
+             if(board.turn()===book.side)set.push({id:C.pos(board),path:chapter.line.slice(0,i),expected:m,chapter});
+             board.move(m)
+           }
+           start(set,'cards')
+         };
+         row(filter);row(pick);pick.style.cssText='max-width:100%;width:100%;min-width:0';
+         const train=btn(tr('练这条主线','練這條主線','Train this line'),()=>open(true),true);train.classList.add('ob-train-chapter');row(btn(tr('逐步读谱','逐步讀譜','Read annotations'),()=>open(false)),train);
+         row(btn(tr('导出带棋评的主线','匯出帶棋評的主線','Export annotated main lines'),()=>{
+           const text=chapters.map(c=>{
+             const comment=i=>c.notes[i]?' {'+c.notes[i].replace(/[{}]/g,'')+'}':'';
+             return '[Event "'+c.title.replace(/["\\\n]/g,'')+'"]\n[Result "*"]\n\n'+comment(0)+' '+c.line.map((m,i)=>(i%2?'':(1+i/2)+'. ')+m+comment(i+1)).join(' ')+' *'
+           }).join('\n\n');
+           const link=make('a');link.download=book.name+'-lines.pgn';link.href=URL.createObjectURL(new Blob([text],{type:'application/x-chess-pgn'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+         }))
+       }
+       const band=make('select');
+       for(const n of [0,400,800,1200,1600,2000,2400])band.add(new Option(n?n+'–'+(n===2400?'∞':n+399):tr('所有对手','所有對手','All opponents'),n));
+       band.value=book.band||0;band.onchange=()=>{book.band=+band.value;save();show()};
+       const plan=review.daily(book,cards);
+       row(band,drill(tr('今日计划','今日計畫','Daily plan'),plan.set));
+       hint((plan.samples?tr('同分段实战','同分段實戰','Games in range')+' · '+plan.samples:tr('无对应实战，按谱内主线频次','無對應實戰，按譜內主線頻次','No matching games · using repertoire line counts'))+' · '+tr('到期优先，最多 10 个新局面','到期優先，最多 10 個新局面','Due first · up to 10 new positions'));
+       for(const c of plan.set.slice(0,3))if(c.path.length)row(line(c.path,()=>go(c.path,3)),make('small','',c.freq+' / '+plan.total));
        const mastered=cards.filter(c=>book.stats[c.id]?.n>=3);
        heading(tr('已掌握','已掌握','Mastered')+'  '+mastered.length+' / '+cards.length);
-       const drill=(label,set)=>{const a=btn(label+'  '+set.length,()=>start(set,'cards'),!!set.length);a.disabled=!set.length;return a};
+
        hint(tr('连续复习 ','連續複習 ','Review streak · ')+review.streak(book)+tr(' 天',' 天',review.streak(book)===1?' day':' days'));
        row(btn((book.guide!==false?'✓ ':'')+tr('新招先跟练','新招先跟練','Guide new moves'),()=>{book.guide=book.guide===false;save();show()}));
        if(ready.length)row(drill(tr('推荐练习','推薦練習','Recommended'),review.recommended(book,ready)));
@@ -462,6 +511,22 @@ const Openings=(()=>{
          catch(e){read.textContent='↻ '+e.message}finally{read.disabled=false}
        });row(link,read)
      }
+     let destination,mainOnly;
+     if(tab===5){
+       destination=make('select');
+       for(const [label,value] of [[tr('新建白棋库','新建白棋庫','New White book'),'w'],[tr('新建黑棋库','新建黑棋庫','New Black book'),'b'],[tr('合并到当前库','合併到目前庫','Merge into current book')+' · '+book.name,'merge']])destination.add(new Option(label,value));
+       destination.value=book.side;
+       mainOnly=make('input');mainOnly.type='checkbox';mainOnly.checked=true;
+       const label=make('label');label.append(mainOnly,' '+tr('只训练主线，按原谱分章保留棋评','只訓練主線，按原譜分章保留棋評','Main lines only · keep chapter annotations'));
+       row(destination,label);
+       file.multiple=true;
+       file.onchange=async()=>{
+         const files=Array.from(file.files);
+         if(!files.length)return;
+         draft=area.value=(await Promise.all(files.map(f=>f.text()))).join('\n\n');
+         if(area.isConnected)file.title=files.map(f=>f.name).join(' · ')
+       };
+     }
      body.append(file,area);
      if(tab===5){
        file.accept+=',.json';
@@ -497,6 +562,8 @@ const Openings=(()=>{
                if(!Array.isArray(g.main)||!g.tags||g.main.length>500)throw Error('PGN');
                C.board(g.main);copy.games.push(g)
              }
+             if(Array.isArray(source.chapters))copy.chapters=source.chapters.filter(c=>typeof c.title==='string'&&c.notes&&Array.isArray(c.line)&&c.line.length<=500&&C.board(c.line));
+             copy.band=source.band;copy.lastChapter=source.lastChapter;copy.guide=source.guide;
              copy.days=source.days||{};copy.hidden=source.hidden||{};
              return copy
            });
@@ -505,12 +572,52 @@ const Openings=(()=>{
          }catch(e){error='JSON · '+e.message;render()}
        }))
      }
-     row(btn(tr('导入','匯入','Import'),()=>{
-       try{const games=C.parse(area.value);
-         if(tab===5)add(games.flatMap(g=>g.lines),Object.assign({},...games.map(g=>g.notes)));
-         else{book.games=net.merge(book.games,games.map(g=>({main:g.main,tags:g.tags})));save()}
-         draft='';go([],tab===5?0:4)
-       }catch(e){error='PGN · '+e.message;render()}
+     row(btn(tr('导入','匯入','Import'),async ev=>{
+       const trigger=ev.currentTarget,source=area.value,target=book;
+       trigger.disabled=true;
+       try{
+         if(tab===5){
+           const side=destination.value,only=mainOnly.checked;
+           const result=await C.course(source,(i,n)=>trigger.textContent=i+' / '+n,only);
+           if(!area.isConnected||target!==book||area.value!==source)return;
+           const {games,warnings}=result;
+           if(warnings.length&&!confirm(tr('请核对修复的变例或跳过的记录','請核對修復的變例或跳過的記錄','Review repaired variations (RAV) or skipped records')+' · '+games.length+'\n'+warnings.slice(0,20).join('\n')))return;
+           if(side!=='merge'){
+             const title=file.files[0]?.name.replace(/\.pgn$/i,'')||games[0].tags.Event||'PGN';
+             book=fresh(title+(file.files.length>1?' + '+(file.files.length-1):''),side);
+             data.active=data.books.push(book)-1;flipped=false;rating=0
+           }
+           book.chapters??=[];
+           const seen=new Set(book.chapters.map(c=>JSON.stringify(c)));
+           for(const g of games){
+             const c={title:[g.tags.White,g.tags.Black].filter(x=>x&&x!=='?').join(' · ')||g.tags.Event||'PGN',line:g.main,notes:g.comments};
+             const key=JSON.stringify(c);if(!seen.has(key)){seen.add(key);book.chapters.push(c)}
+             for(const [i,m] of g.main.entries()){
+               const id=g.ids[i],to=g.ids[i+1],edges=book.tree[id]??={};
+               if(!edges[m]&&book.stats[id])book.stats[id].due=0;
+               edges[m]=to
+             }
+             for(const [id,n] of Object.entries(g.notes))if(!book.notes[id]&&n)book.notes[id]=n
+           }
+           if(!only){
+             for(const g of games)for(const line of g.lines)if(line!==g.main){
+               let pos=root;
+               for(const move of line){
+                 const edges=book.tree[pos]??={};
+                 if(!edges[move]){
+                   const b=new Chess(pos+' 0 1');b.move(move);edges[move]=C.pos(b);
+                   if(book.stats[pos])book.stats[pos].due=0
+                 }
+                 pos=edges[move]
+               }
+             }
+           }
+           save()
+         }
+         else{const games=C.parse(source);book.games=net.merge(book.games,games.map(g=>({main:g.main,tags:g.tags})));save()}
+         draft='';go([],tab===5?3:4)
+       }catch(e){if(area.isConnected){error='PGN · '+e.message;render()}}
+       finally{trigger.disabled=false;trigger.textContent=tr('导入','匯入','Import')}
      },true),...(tab===5?[btn(tr('导出','匯出','Export'),()=>{draft=area.value=C.pgn(book);area.select()}),btn('↓ PGN',()=>{
        const a=make('a');a.download=book.name+'.pgn';a.href=URL.createObjectURL(new Blob([C.pgn(book)],{type:'application/x-chess-pgn'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
      })]:[]));
