@@ -2,7 +2,7 @@
 
 Chess Basics is an offline chess course for beginners and returning players. Its **28 lessons and 5,512 exercises** take you from setting up the board to calculating tactics and playing elementary endgames. Each topic pairs a worked example with positions you can solve on the board.
 
-[Download Chess Basics for Windows, Android, or Linux](https://github.com/prokofievf1/chess-basics-public/releases/latest)
+[Play in your browser](https://prokofievf1.github.io/chess-basics-public/) · [Download Chess Basics for Windows, Android, or Linux](https://github.com/prokofievf1/chess-basics-public/releases/latest)
 
 ## What you’ll train
 
