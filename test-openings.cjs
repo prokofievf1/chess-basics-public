@@ -151,3 +151,22 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  assert.deepEqual(list(),['1,3','','1,3','5']);
  console.log('Course chapters, both colors, duplicate lines, shared prefixes and optional branches OK');
 }
+(async()=>{
+ const options={filename:'Position',field:'Auto',side:'b',include:true};
+ const fen='rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 17';
+ const text='[Event "A"]\n[SetUp "1"]\n[FEN "'+fen+'"]\n\n17... c5 {First} (17... e5 {Other}) 18.Nf3 *';
+ const {book,warnings}=await C.importBook(text,options);
+ assert.equal(warnings.length,0);
+ const c=book.chapters[0];
+ assert.equal(c.fen,fen);assert.equal(c.caption,'17... c5 18. Nf3');
+ assert.equal(c.notes[1],'First');assert.equal(c.variations[0].notes[1],'Other');
+ assert.deepEqual(c.variations[0].line,['e5']);
+ assert.equal(C.board(c.line.slice(0,1),c.fen).turn(),'w');
+ const source=require('node:fs').readFileSync(__dirname+'/ui/openings.js','utf8');
+ const catalog=require('node:vm').runInNewContext(source.slice(source.indexOf(' const catalogCache'),source.indexOf(' let shelfGroup'))+'\ncatalog');
+ assert.deepEqual(Array.from(catalog(book).lines,x=>x.moves.join(',')),['0','0']);
+ const mixed=await C.importBook('[Event "Broken"]\n\n1.Qh9 *\n\n'+text,options);
+ assert.equal(mixed.book.chapters.length,1);assert.equal(mixed.warnings.length,1);
+ await assert.rejects(C.importBook('[Event "Broken"]\n\n1.Qh9 *',options));
+ console.log('Course import FEN, black move numbering, side lines and malformed games OK')
+})().catch(err=>{console.error(err);process.exitCode=1});

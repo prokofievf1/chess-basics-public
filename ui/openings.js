@@ -100,7 +100,11 @@ const Openings=(()=>{
    }
    return {cards,gaps:gaps.sort((a,b)=>b.count-a.count),coverage:total?Math.round(100*covered/total):0};
  }
- const san=p=>p.map((m,i)=>(i%2?'':(1+i/2)+'. ')+m).join(' ');
+ const moveText=(m,p,fen,first=false)=>{
+   const fields=fen?.split(' '),ply=p+Number(fields?.[1]==='b'),n=Number(fields?.[5]||1)+Math.floor(ply/2);
+   return (ply%2?(p&&!first?'':n+'... '):n+'. ')+m
+ };
+ const san=(p,fen)=>p.map((m,i)=>moveText(m,i,fen)).join(' ');
  const entries=id=>Object.entries(book.tree[id]||{});
  const due=c=>!!book.stats[c.id]&&book.stats[c.id].due<=Date.now();
  function trainChapter(chapter){
@@ -274,6 +278,55 @@ const Openings=(()=>{
        33:tr('象保护 d8，车完成将杀。','象保護 d8，車完成將殺。','The bishop guards d8, letting the rook deliver mate.')}]
    ]
  }
+ // Keep parsing and the allocation of variation trees off the UI thread.
+ function parseFile(file,text,settings,progress,signal){
+   return new Promise((resolve,reject)=>{
+     let worker,timer,settled=false;
+     const finish=(error,result)=>{
+       if(settled)return;
+       settled=true;clearTimeout(timer);worker?.terminate();
+       signal.removeEventListener('abort',cancel);
+       if(error)reject(error);else resolve(result)
+     };
+     const cancel=()=>finish(new Error('cancelled'));
+     signal.addEventListener('abort',cancel,{once:true});
+     const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>finish(new Error('timeout')),90000)};
+     async function fallback(){
+       worker?.terminate();worker=null;
+       try{
+         const source=file?await file.text():text;
+         finish(null,await C.importBook(source,{...settings,batch:2},(i,n)=>{
+           if(signal.aborted||settled)throw Error('cancelled');
+           wait();progress(i,n)
+         }))
+       }catch(e){finish(e)}
+     }
+     wait();
+     try{
+       worker=new Worker('opening-import-worker.js');
+       let began=false;
+       worker.onmessage=({data})=>{
+         began=true;
+         if(data.error)finish(Error(data.error));
+         else if(data.result)finish(null,data.result);
+         else{wait();progress(data.done,data.total,data.ticks)}
+       };
+       worker.onmessageerror=()=>finish(Error('PGN'));
+       worker.onerror=e=>{e.preventDefault();if(!began)fallback();else finish(Error('PGN'))};
+       worker.postMessage({file,text,settings});
+     }catch{fallback()}
+   })
+ }
+ async function commitImport(next){
+   if(window.ChessCloud?.active)return ChessCloud.commitBooks(next);
+   if(!db){localStorage.setItem(key,JSON.stringify(next));return}
+   return new Promise((resolve,reject)=>{
+     const tx=db.transaction('books','readwrite');
+     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('storage'));
+     tx.objectStore('books').put(next,1)
+   })
+ }
+
  const catalogCache=new WeakMap();
  function catalog(b){
    const cached=catalogCache.get(b);
@@ -284,19 +337,19 @@ const Openings=(()=>{
      if(!groups.has(name))groups.set(name,[]);
      const section=groups.get(name);
      for(const [v,part] of [c,...(b.includeBranches?c.variations||[]:[])].entries()){
-       const sig=part.line.join(' '),unique=name+'\n'+sig+'\n'+JSON.stringify(part.notes);
+       const sig=part.line.join(' '),unique=(c.fen||'')+'\n'+name+'\n'+sig+'\n'+JSON.stringify(part.notes);
        if(seen.has(unique))continue;
        seen.add(unique);
        const moves=[],all=[];
-       const assign=()=>{let node=prefix;part.line.forEach((m,p)=>{
+       const assign=()=>{let node=prefix;if(c.fen){if(!node.has(c.fen))node.set(c.fen,new Map());node=node.get(c.fen)}part.line.forEach((m,p)=>{
          const isNew=!node.has(m);
          if(isNew)node.set(m,new Map());
          node=node.get(m);
-         if(p%2===(b.side==='w'?0:1)){all.push(p);if(isNew)moves.push(p)}
+         if(p%2===((c.fen?.split(' ')[1]||'w')===b.side?0:1)){all.push(p);if(isNew)moves.push(p)}
        })};
        if(v)branches.push(assign);else assign();
        const notes=v?Object.assign(Object.fromEntries(Object.entries(c.notes).filter(([p])=>+p<=part.start)),part.notes):c.notes;
-       const item={key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
+       const item={fen:c.fen,key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
        lines.push(item);section.push(item)
      }
    }
@@ -327,39 +380,79 @@ const Openings=(()=>{
      branches.type='checkbox';area.placeholder=T('或在这里粘贴 PGN 棋谱','或在這裡貼上 PGN 棋譜','Or paste PGN here');
      for(const [k,v] of [['w',white()],['b',black()]])side.add(new Option(v,k));
      for(const k of ['Auto','White','Black','Event','Site'])group.add(new Option(k,k));
+     const meter=make('progress','ac-meter'),details=make('details'),log=make('pre');
+     const summary=make('summary');details.append(summary,log);
+     const abort=btn(T('取消','取消','Cancel'),()=>controller?.abort());
+     let controller;
+     meter.hidden=details.hidden=abort.hidden=true;
+     status.setAttribute('role','status');
      const submit=btn(T('导入课程','匯入課程','Import course'),async()=>{
        if(submit.disabled)return;
        const selected=[...file.files],colour=side.value,field=group.value,include=branches.checked;
        if(!selected.length&&!area.value.trim()){status.textContent=T('请选择棋谱','請選擇棋譜','Choose a PGN');return}
-       submit.disabled=true;
+       controller=new AbortController();
+       const {signal}=controller,inputs=selected.length?selected:[null],added=[],warnings=[],failed=[];
+       const observer=new MutationObserver(()=>{if(!submit.isConnected)controller.abort()});
+       observer.observe(app,{childList:true});
+       const fields=[file,side,group,area,branches,submit];
+       fields.forEach(x=>x.disabled=true);abort.hidden=meter.hidden=false;details.hidden=true;
+       meter.max=inputs.length;meter.value=0;
+       const showReport=()=>{
+         const items=failed.concat(warnings);
+         details.hidden=!items.length;
+         summary.textContent=T('导入详情','匯入詳情','Import details')+' · '+items.length;
+         log.textContent=items.slice(0,100).join('\n')+(items.length>100?'\n…':'')
+       };
        try{
-         const added=[],warnings=[];
-         for(const f of selected.length?selected:[null]){
-           const source=f?await f.text():area.value;
-           const result=await C.course(source,(i,n)=>status.textContent=(f?.name||'PGN')+' · '+i+' / '+n,false);
-           if(!submit.isConnected)return;
-           const games=result.games,groupKey=field==='Auto'?(new Set(games.map(g=>g.tags.White)).size<games.length*.8?'White':'Event'):field;
-           const name=f?.name.replace(/\.pgn$/i,'')||games[0].tags.Event||'PGN';
-           const b=fresh(name,colour);b.chapters=[];b.includeBranches=include;
-           for(const g of games){
-             const tag=k=>g.tags[k]&&g.tags[k]!=='?'?g.tags[k]:'';
-             const groupName=tag(groupKey)||name,caption=['White','Black','Event'].filter(k=>k!==groupKey&&(groupKey!=='White'||k==='Black')).map(tag).filter(Boolean).join(' · ')||san(g.main.slice(0,6));
-             b.chapters.push({group:groupName,caption,title:groupName+' · '+caption,line:g.main,notes:g.comments,variations:g.variations});
-             g.main.forEach((m,p)=>{(b.tree[g.ids[p]]??={})[m]=g.ids[p+1];if(g.comments[p+1])b.notes[g.ids[p+1]]??=g.comments[p+1]})
+         for(const [index,f] of inputs.entries()){
+           const name=f?.name||'PGN',prefix=(index+1)+' / '+inputs.length+' · '+name;
+           status.textContent=prefix;meter.value=index;
+           try{
+             const result=await parseFile(f,f?'':area.value,{filename:f?.name.replace(/\.pgn$/i,''),side:colour,field,include,batch:8},(i,n,ticks)=>{
+               meter.value=index+i/n;
+               status.textContent=prefix+' · '+i+' / '+n+(ticks?' · '+T('解析中','解析中','Parsing')+' '+ticks:'');
+             },signal);
+             if(signal.aborted)return;
+             const b=result.book;
+             const same=x=>x.side===colour&&x.name===b.name&&x.chapters?.length===b.chapters.length&&x.chapters.every((c,i)=>{
+               const y=b.chapters[i];
+               return c.fen===y.fen&&c.title===y.title&&c.line.join(' ')===y.line.join(' ')&&JSON.stringify([c.notes,c.variations])===JSON.stringify([y.notes,y.variations])
+             });
+             if(data.books.some(same)||added.some(same)){failed.push(prefix+' · '+T('已存在','已存在','Already imported'));continue}
+             added.push(b);
+             for(const warning of result.warnings)warnings.push(prefix+' '+warning);
+           }catch(e){
+             if(signal.aborted)return;
+             const reason=e.message==='timeout'?T('解析超时，请拆分文件','解析逾時，請拆分檔案','Timed out. Split the PGN.'):e.message;
+             failed.push(prefix+' · '+reason)
            }
-           const same=x=>x.side===colour&&x.name===name&&x.chapters?.length===b.chapters.length&&x.chapters.every((c,i)=>c.title===b.chapters[i].title&&c.line.join(' ')===b.chapters[i].line.join(' ')&&JSON.stringify([c.notes,c.variations])===JSON.stringify([b.chapters[i].notes,b.chapters[i].variations]));
-           if([...data.books,...added].some(same)){warnings.push(name+' · '+T('已存在','已存在','Already imported'));continue}
-           added.push(b);warnings.push(...result.warnings.map(x=>name+' '+x))
          }
+         if(signal.aborted)return;
+         meter.value=inputs.length;showReport();
+         if(!added.length){status.textContent=T('未导入新课程','未匯入新課程','No new courses')+' · '+failed[0];details.open=true;return}
+         abort.hidden=true;
+         status.textContent=T('正在保存课程…','正在儲存課程…','Saving courses…');
+         await new Promise(resolve=>setTimeout(resolve,30));
+         if(signal.aborted)return;
+         const next={...data,active:data.books.length,books:data.books.concat(added)};
+         await commitImport(next);
+         data=next;book=added[0];flipped=false;
          if(!submit.isConnected)return;
-         if(!added.length){status.textContent=warnings.join(' ');return}
-         if(!confirm(added.map(b=>b.name+' · '+catalog(b).groups.size+' '+T('章','章','chapters')+' · '+catalog(b).lines.length+' '+T('条路线','條路線','lines')).concat(warnings.slice(0,15)).join('\n')))return;
-         data.active=data.books.length;data.books.push(...added);book=added[0];flipped=false;save();home()
-       }catch(e){status.textContent=e.message}finally{submit.disabled=false}
+         const report=T('已导入','已匯入','Imported')+' '+added.length+' / '+inputs.length+' · '+added.reduce((n,b)=>n+b.chapters.length,0)+' '+T('条主线','條主線','main lines');
+         home();
+         const notice=div('ac-import-result',make('strong','',report),details);
+         app.querySelector('.study-library')?.prepend(notice);
+       }catch(e){
+         status.textContent=coachText('saveWarning')+' · '+e.message;
+       }finally{
+         observer.disconnect();
+         if(signal.aborted)status.textContent=T('已取消导入','已取消匯入','Import cancelled');
+         fields.forEach(x=>x.disabled=false);abort.hidden=meter.hidden=true;
+       }
      },true);
      const options=make('details');
      options.append(make('summary','',T('分章与旁线','分章與旁線','Chapters and variations')),row(label(T('分章字段','分章欄位','Group chapters by')),group),row(branches,label(T('将旁线单独列为练习','將旁線單獨列為練習','Train variations separately'))));
-     wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),file,area,row(label(T('执棋方','執棋方','Play as')),side),options,submit,status);return
+     wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),file,area,row(label(T('执棋方','執棋方','Play as')),side),options,submit,status,meter,abort,details);return
    }
    const books=data.books.filter(x=>x.chapters?.length);
    if(!books.includes(book)&&books.length){book=books[0];data.active=data.books.indexOf(book)}
@@ -377,7 +470,7 @@ const Openings=(()=>{
    const difficult=T('错招重练','錯招重練','Difficult moves');
    const progress=x=>(book.progress??={})[x.key]??={};
    if(lesson){
-     const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.p)),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
+     const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.p),x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
      const group=cat.groups.get(x.name)||[],finished=group.filter(y=>state(y).due).length;
      const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+group.length)),meter(finished,group.length),menu);
@@ -495,13 +588,13 @@ const Openings=(()=>{
          toolbar.append(actions)
        }else body.append(actions);
        const moves=div('study-moves');body.append(moves);
-       x.line.forEach((m,p)=>{const a=btn((p%2?'':(p/2+1)+'. ')+m,()=>seek(p+1),s.p===p+1);moves.append(a);if(s.p===p+1)requestAnimationFrame(()=>{moves.scrollTop=a.offsetTop-moves.clientHeight/2})});
+       x.line.forEach((m,p)=>{const a=btn(moveText(m,p,x.fen),()=>seek(p+1),s.p===p+1);moves.append(a);if(s.p===p+1)requestAnimationFrame(()=>{moves.scrollTop=a.offsetTop-moves.clientHeight/2})});
        note(s.p);
        if(s.p>0){
          const find=btn(T('在课程中查找此局面','在課程中尋找此局面','Find position in course'),()=>{
            const results=div('study-rows'),pos=C.pos(b),extra=cat.edges??=new Map();
            for(const y of cat.lines){
-             let id=root;
+             let id=y.fen?C.pos(new Chess(y.fen)):root;
              for(const [j,m] of y.line.entries()){
                const k=id+' '+m;
                let to=book.tree[id]?.[m]||extra.get(k);
@@ -520,10 +613,10 @@ const Openings=(()=>{
        return
      }
      body.append(title((s.retry||s.kind==='mistakes'?difficult:s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
-     body.append(make('p','obsub',san(x.line.slice(0,s.p))));
+     body.append(make('p','obsub',san(x.line.slice(0,s.p),x.fen)));
      if(s.guide){
        body.prepend(div('ac-turn '+colour,make('i'),label(T('跟着箭头走','跟著箭頭走','Play the indicated move'))));
-       body.append(make('strong','ac-san',(1+(s.p>>1))+(s.p%2?'... ':'. ')+expected));
+       body.append(make('strong','ac-san',moveText(expected,s.p,x.fen,true)));
        if(!s.idx&&s.p)note(0);
        note(s.p);note(s.p+1);
        toolbar.append(btn(T('隐藏提示','隱藏提示','Hide guidance'),()=>{s.guide=false;show()}))
@@ -639,7 +732,7 @@ const Openings=(()=>{
        for(const entry of shelfGroup?list:cat.groups){
          ordinal++;const [name,items]=shelfGroup?[entry.title,[entry]]:entry;
          const query=term.toLowerCase().trim();
-         if(!items.some(y=>filter(y)&&(!query||name.toLowerCase().includes(query)||y.title.toLowerCase().includes(query)||y.line.join(' ').toLowerCase().includes(query)||san(y.line).toLowerCase().includes(query))))continue;
+         if(!items.some(y=>filter(y)&&(!query||name.toLowerCase().includes(query)||y.title.toLowerCase().includes(query)||y.line.join(' ').toLowerCase().includes(query)||san(y.line,y.fen).toLowerCase().includes(query))))continue;
          if(shown++<count)continue;
          if(count>=max){const more=btn('…',()=>{max+=80;page()});more.classList.add('more');rows.append(more);break}
          count++;
@@ -648,7 +741,7 @@ const Openings=(()=>{
          if(!shelfGroup){const n=queue(items,true).length,trainable=items.filter(y=>steps(y).length);line.append(label(trainable.length?trainable.filter(y=>state(y).due).length+' / '+trainable.length:read));if(n)line.append(btn(daily+' '+n,()=>train(items,true)))}
          else{
            const start=Math.max(0,((steps(x)[0]||0)>>1)*2-4);
-           const sample=x.line.slice(start,start+12).map((m,i)=>(i%2?'':((start+i)/2+1)+'. ')+m).join(' ');
+           const sample=x.line.slice(start,start+12).map((m,i)=>moveText(m,start+i,x.fen,i===0)).join(' ');
            a.append(make('small','',(start?'… ':'')+sample+(x.line.length>start+12?' …':'')));
            if(misses(x).length&&!r.paused)line.append(btn(difficult+' · '+misses(x).length,()=>begin(x,'mistakes')));
            if(!r.paused&&steps(x).length)line.append(btn((due(x)?daily:r.due?again:learn)+' · '+steps(x).length,()=>begin(x,due(x)?'review':r.due?'extra':'learn')));

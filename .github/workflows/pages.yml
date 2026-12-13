@@ -19,6 +19,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: node test-openings.cjs
       - run: node verify-bank.cjs
       - run: node verify-rules.cjs
       - run: node verify-endgames.cjs

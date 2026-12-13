@@ -237,6 +237,16 @@ window.ChessCloud=(()=>{
    document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
  }
  return {active:!!uid,storage,panel,label,sync,books:()=>copy(shown.books),
+ async commitBooks(data){
+   check();
+   if(!ready||!db)throw Error('Storage unavailable');
+   for(const book of data.books)if(!book.cloudId)book.cloudId=crypto.randomUUID();
+   const c=cache.books,prior=c.value,local=copy(data);
+   c.value=merge(shown.books,local,c.value,'books');
+   try{await persist('books')}catch(error){c.value=prior;throw error}
+   shown.books=local;
+   clearTimeout(timer);timer=setTimeout(sync,1200)
+ },
  saveBooks(data){
    for(const book of data?.books||[])book.cloudId||=crypto.randomUUID();
    save('books',data);
