@@ -165,7 +165,16 @@ window.ChessCloud=(()=>{
        }
        cache[k]=value||{rev:0,base:null,value:null};
      }));
-     await sync();
+     // Give a fast connection a chance to refresh the cursor. A cached lesson
+     // remains usable while a slower request finishes in the background.
+     const initialSync=sync();
+     if(cache.course.value){
+       let deadline;
+       try{
+         await Promise.race([initialSync,new Promise(resolve=>{deadline=setTimeout(resolve,750)})]);
+       }finally{clearTimeout(deadline)}
+     }else await initialSync;
+     check();
      for(const k of sections)shown[k]=copy(cache[k].value);
      Object.assign(state,copy(shown.course),{reviewLog:copy(shown.history)||{}});
      ready=true;

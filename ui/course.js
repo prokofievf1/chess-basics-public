@@ -1456,7 +1456,19 @@ layoutObserver.observe(app);
 window.addEventListener('resize',fitBoard);
 matchMedia('(max-width:750px)').addEventListener('change',toolbar);
 window.visualViewport?.addEventListener('resize',fitBoard);
+if(window.ChessCloud?.active){
+ for(const action of document.querySelectorAll('#top button'))action.disabled=true;
+ const pending=make('div','course-loading');
+ pending.setAttribute('role','status');
+ pending.append(make('progress'),make('span','',[
+  '正在载入学习进度…','正在載入學習進度…','Loading your progress…',
+  'Načítání pokroku…','Ladataan edistymistä…','Загрузка прогресса…',
+  'Wczytywanie postępów…','Lernfortschritt wird geladen…','学習の進捗を読み込んでいます…'
+ ][language]));
+ app.replaceChildren(pending);
+}
 courseStorage.initialize(saved).then(()=>{
+  if(window.ChessCloud?.active)for(const action of document.querySelectorAll('#top button'))action.disabled=false;
   if(courseLanguages[saved.language])language=saved.language;
   upgradeScores();
   migrateGroups();

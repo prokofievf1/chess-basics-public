@@ -18,7 +18,7 @@ async function mock(url,opts){
 async function device(id,indexedDB=new IDBFactory(),fetch=mock){
  const session={user:{id},access_token:id,expires_at:9e10};
  const window={};
- vm.runInNewContext(src,{window,crypto,location:{hash:''},indexedDB,navigator:{},language:2,localStorage:{getItem:()=>JSON.stringify(session)},fetch,AbortController,setTimeout:()=>0,clearTimeout,addEventListener(){},document:{getElementById:()=>({}),addEventListener(){}}});
+ vm.runInNewContext(src,{window,crypto,location:{hash:''},indexedDB,navigator:{},language:2,localStorage:{getItem:()=>JSON.stringify(session)},fetch,AbortController,setTimeout:(fn,delay)=>delay<1000?setTimeout(fn,delay):0,clearTimeout,addEventListener(){},document:{getElementById:()=>({}),addEventListener(){}}});
  const cloud=window.ChessCloud,state=cloud.storage.read();
  await cloud.storage.initialize(state);
  return {cloud,state,save:()=>cloud.storage.save(state)};
@@ -75,5 +75,27 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
    assert(!(await device('unrelated',damaged)).state.endgames);
  }finally{prototype.get=get}
  console.log('PASS isolated WebView record failure and offline restart');
+ // Hold the first network response indefinitely. A returning player must still
+ // be able to resume and move without discarding changes from another device.
+ const slowDisk=new IDBFactory(),seed=await device('slow',slowDisk);
+ seed.state.endgames={records:{},session:{id:'pawn',ply:2,kind:'learn',updated:1}};
+ seed.save();assert(await seed.cloud.sync());
+ const away=await device('slow');
+ away.state.endgames.session={id:'rook',ply:6,kind:'test',updated:2};
+ away.save();assert(await away.cloud.sync());
+ let release;
+ const held=new Promise(resolve=>{release=resolve});
+ const startup=device('slow',slowDisk,async(...args)=>{await held;return mock(...args)});
+ let deadline;
+ const local=await Promise.race([startup,new Promise(resolve=>{deadline=setTimeout(()=>resolve(null),1800)})]);
+ clearTimeout(deadline);
+ if(!local)release();
+ assert(local,'Network held the cached course hostage');
+ assert.equal(local.state.endgames.session.ply,2);
+ local.state.endgames.session={id:'pawn',ply:4,kind:'learn',updated:3};
+ local.save();release();assert(await local.cloud.sync());
+ const merged=(await device('slow')).state.endgames;
+ assert.equal(merged.session.ply,4);assert.equal(merged.paused['rook-test'].ply,6);
+ console.log('PASS delayed cloud response, cached resume and concurrent progress');
  console.log('PASS course, books, review history, account isolation, two writers, offline recovery');
 })().catch(e=>{console.error(e);process.exitCode=1});

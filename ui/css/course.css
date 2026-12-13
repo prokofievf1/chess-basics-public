@@ -477,3 +477,4 @@ html.dark .course-app {--accent:#71d7bd}
 .course-app .lesson-replay button:nth-child(3){font-size:1em;font-weight:650}
 .course-app .lesson-replay~.solution-moves .button[aria-pressed=true],
 .course-app .lesson-options .button[aria-pressed=true]{background:#126d62;color:white}
+.course-loading{display:grid;justify-items:center;gap:14px;padding:12vh 1rem;color:var(--directory-text);font-size:1rem}.course-loading progress{width:min(220px,70vw);height:8px;accent-color:var(--accent)}
