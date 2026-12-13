@@ -8,6 +8,12 @@ for(const q of bank)for(const k of [0,2,3]){
  const p=e.transform(q,k),b=new Chess(p.fen);
  assert.deepEqual(e.transform(p,k),q);
  assert(p.steps.at(-1)[1]);
+ if(p.contrast){
+   const [index,line]=p.contrast,probe=new Chess(p.fen);
+   assert(!p.steps[index][1].includes(line[0]));
+   for(const [uci] of p.steps.slice(0,index))assert(e.move(probe,uci));
+   for(const uci of line)assert(e.move(probe,uci))
+ }
  for(const [m,a] of p.steps){
  assert.equal(!!a,b.turn()===p.side);
  if(a){
@@ -41,7 +47,7 @@ assert(api.eligible(next,'review')&&api.eligible(next,'errors'));
 
 // Every endgame label has nine translations. Lesson rows also have nine explanations.
 const source=fs.readFileSync('ui/endgames.js','utf8');
-const strings=new Set([...source.matchAll(/'([^'\n]*[\u4e00-\u9fff][^'\n]*)'/g)].map(m=>m[1]));
+const strings=new Set([...source.matchAll(/['"]([^'"\n]*[\u4e00-\u9fff][^'"\n]*)['"]/g)].map(m=>m[1]));
 let lessonCount=0;
 for(const row of strings){
  const fields=row.split('|');

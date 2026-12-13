@@ -1213,24 +1213,8 @@ function openAnalysis(showSolution=false) {
   if(wrongMove)lines.push({label:'playedLine',moves:[wrongMove]});
   if(authored.length)lines.push({label:'sourceLine',moves:authored});
   const selected=showSolution&&authored.length?lines.length-1:0;
-  analysis={fen:board.fen(), wrong:wrongMove,lines,selected,ply:wrongMove&&!showSolution?1:0,loading:!!item.drill};
-  const opened=analysis;
-  mode='analysis';
-  render();
-  if(!item.drill)return;
-  engineSearch(opened.fen,opened.wrong).then(result=>{
-    if(mode!=='analysis'||analysis!==opened)return;
-    opened.loading=false;
-    opened.lines=[];
-    if(opened.wrong)opened.lines.push({label:'playedLine',...(result.played??{moves:[opened.wrong]})});
-    if(result.best){
-      opened.lines.push({label:'bestLine',...result.best});
-    }
-    if(authored.length)opened.lines.push({label:'sourceLine',moves:authored});
-    if(showSolution&&authored.length)opened.selected=opened.lines.length-1;
-    opened.error=!!result.error;
-    render();
-  });
+  analysis={fen:board.fen(), wrong:wrongMove,lines,selected,ply:wrongMove&&!showSolution?1:0,loading:false};
+  mode='analysis';render();
 }
 
 function renderAnalysis() {
@@ -1267,7 +1251,7 @@ function renderAnalysis() {
     const score=entry.kind==='mate'
       ? (entry.score<0?'−':'')+t('lineMate',Math.abs(entry.score))
       : entry.kind==='cp'?(entry.score>0?'+':'')+(entry.score/100).toFixed(2):'';
-    const select=button([t(entry.label),score].filter(Boolean).join(' · '),()=>{
+    const select=button([entry.caption||t(entry.label),score].filter(Boolean).join(' · '),()=>{
       analysis.selected=index;
       analysis.ply=0;
       render();
@@ -1288,7 +1272,7 @@ function renderAnalysis() {
       analysis.orientation=analysis.orientation==='w'?'b':'w';
       render();
     },'button button-empty'),
-    button(t('reset'),()=>openAnalysisBoard(true),'button button-empty'));
+    button(t('reset'),()=>{if(analysis.returnMode==='endgames'){analysis.lines=[];analysis.ply=analysis.selected=0;render()}else openAnalysisBoard(true)},'button button-empty'));
   panel.append(controls);
   const moves=make('div','analysis-moves');
   san.forEach((notation,index)=>{
@@ -1297,25 +1281,41 @@ function renderAnalysis() {
   });
   panel.append(moves);
   if(!standalone)appendCoaching(panel,true,analysis.returnMode==='record'?reviewEntry.id:key);
-  const calculate=button(t('analyzeHere'),async()=>{
-    const request=analysis;
-    const ticket=++calculation;
-    const prefix=line?.moves.slice(0,request.ply)??[];
-    calculate.disabled=true;
-    calculate.textContent=t('engineWorking');
-    const result=await engineSearch(current.fen());
-    if(mode!=='analysis'||analysis!==request||ticket!==calculation||!calculate.isConnected)return;
-    request.error=!result.best;
-    if(result.best){
-      const variation={label:'bestLine',...result.best,moves:prefix.concat(result.best.moves)};
-      request.lines.push(variation);
-      request.selected=request.lines.length-1;
-      request.ply=prefix.length;
+
+  const engineBox=make('section','analysis-engine');
+  const top=make('div','engine-header'),score=make('strong','engine-value'),pv=make('div','engine-pv');
+  const toggle=button(['引擎分析','引擎分析','Engine analysis','Analýza enginem','Moottorianalyysi','Анализ движком','Analiza silnikiem','Engine-Analyse','エンジン解析'][language],()=>{
+    analysis.engineOn=!analysis.engineOn;
+    refreshEngine();
+  },'engine-switch');
+  toggle.setAttribute('role','switch');
+  top.append(toggle,score);engineBox.append(top,pv);panel.prepend(engineBox);
+  async function refreshEngine(){
+    const ticket=++calculation,request=analysis;
+    toggle.setAttribute('aria-checked',String(!!request.engineOn));
+    pv.replaceChildren();score.textContent='';
+    if(!request.engineOn||current.isGameOver())return;
+    const pos=current.fen(),prefix=line?.moves.slice(0,request.ply)??[];
+    score.textContent='…';
+    await new Promise(resolve=>setTimeout(resolve,200));
+    const valid=()=>mode==='analysis'&&request===analysis&&toggle.isConnected&&ticket===calculation&&request.engineOn;
+    if(!valid())return;
+    const result=await engineSearch(pos);
+    if(!valid())return;
+    const best=result.best;
+    if(!best){score.textContent=t('engineUnavailable');return}
+    const value=best.score*(current.turn()==='w'?1:-1);
+    score.textContent=best.kind==='mate'?(value<0?'−':'')+'#'+Math.abs(value):(value>0?'+':'')+(value/100).toFixed(2);
+    const probe=new Chess(pos);
+    for(const [i,uci] of best.moves.slice(0,12).entries()){
+      let m;try{m=playUci(probe,uci)}catch{break}
+      if(!m)break;
+      pv.append(button(m.san,()=>{
+        request.lines.push({label:'bestLine',moves:prefix.concat(best.moves)});
+        request.selected=request.lines.length-1;request.ply=prefix.length+i+1;render()
+      },'button button-empty'))
     }
-    render();
-  },'button button-empty');
-  calculate.className='button analyze-current';
-  panel.append(calculate);
+  }
   layout.append(holder,panel);
   app.append(heading,layout);
   function explore(from,to){
@@ -1363,9 +1363,7 @@ function renderAnalysis() {
     sideLabel.hidden=current.isGameOver();
     previous.disabled=step===0;
     advance.disabled=step===san.length;
-    calculate.hidden=current.isGameOver();
-    calculate.disabled=false;
-    calculate.textContent=t('analyzeHere');
+    refreshEngine();
     for(const [index,entry] of [...moves.children].entries())entry.setAttribute('aria-pressed',String(step===index+1));
   }
   navigate(analysis.ply);

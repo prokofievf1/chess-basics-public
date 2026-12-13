@@ -19,6 +19,70 @@ heavy:'重子残局|重子殘局|Heavy pieces|Těžké figury|Raskaat upseerit|�
 mix:'综合残局|綜合殘局|Mixed endings|Různé koncovky|Erilaiset loppupelit|Разные окончания|Różne końcówki|Gemischte Endspiele|総合練習|先判断兑子后的胜和，再决定是否简化。|先判斷兌子後的勝和，再決定是否簡化。|Evaluate the resulting ending before choosing an exchange.|Než vyměníte figury, zhodnoťte vzniklou koncovku.|Arvioi syntyvä loppupeli ennen vaihtoa.|До размена оцените получающееся окончание.|Przed wymianą oceń powstałą końcówkę.|Bewerte vor dem Abtausch das entstehende Endspiel.|駒を交換する前に、交換後の局面で勝てるか、引き分けになるかを読みましょう。'
 };
 const tr=(s,i=0)=>s.split('|')[i+language], title=g=>tr(lessons[g]);
+const concepts={
+lucena:"卢塞纳局面与架桥|盧塞納局面與架橋|Lucena and the bridge|Lucena a stavba mostu|Lucena ja sillan rakentaminen|Позиция Лусены и мост|Pozycja Luceny i budowa mostu|Lucena und Brückenbau|ルセナと橋渡し",
+philidor:"菲利多尔的第三横线|菲利多爾的第三橫線|Philidor’s third rank|Philidorova třetí řada|Philidorin kolmas rivi|Третья горизонталь Филидора|Trzecia linia Philidora|Philidors dritte Reihe|フィリドールの第三段",
+vancura:"万楚拉的侧击|萬楚拉的側擊|Vančura and lateral attacks|Vančurova obrana|Vančuran sivuhyökkäys|Боковая атака Ванчуры|Obrona Vančury|Vančuras Seitenangriff|ヴァンチュラの側面攻撃",
+triangle:"三角迂回与让先|三角迂迴與讓先|Triangulation to lose a tempo|Trojúhelník a ztráta tempa|Kolmiointi ja tempon menetys|Треугольник и передача хода|Trójkąt i oddanie ruchu|Dreiecksmanöver und Tempoverlust|三角運動で手番を渡す",
+mined:"地雷格与互相迫走|地雷格與互相迫走|Mined squares and mutual zugzwang|Minová pole a vzájemná nevýhoda tahu|Miinoitetut ruudut ja siirtopakko|Минированные поля и взаимный цугцванг|Pola minowe i wzajemny zugzwang|Verminte Felder und beidseitiger Zugzwang|地雷マスと相互ツークツワンク",
+fortress:"堡垒的入口|堡壘的入口|Entry points in a fortress|Vstup do pevnosti|Linnoituksen sisäänkäynnit|Пути в крепость|Wejścia do twierdzy|Zugänge zur Festung|要塞への侵入口",
+opposition:"对王与绕行|對王與繞行|Opposition and outflanking|Opozice a obchvat|Oppositio ja kierto|Оппозиция и обход|Opozycja i obejście|Opposition und Umgehung|オポジションと迂回",
+shortside:"王走短边，车留长边|王走短邊，車留長邊|King on the short side|Král na krátké straně|Kuningas lyhyellä puolella|Король на короткой стороне|Król po krótkiej stronie|König auf der kurzen Seite|キングは短い側へ",
+centurini:"切恩图里尼与两条斜线|切恩圖里尼與兩條斜線|Centurini’s two diagonals|Centuriniho diagonály|Centurinin kaksi viistoa|Две диагонали Чентурини|Dwie przekątne Centuriniego|Centurinis Diagonalen|チェントゥリーニの二本の斜線",
+
+rear:'兵后对王与换线防守|兵後對王與換線防守|Rear opposition and switching diagonals|Opozice za pěšcem|Oppositio sotilaan takana|Оппозиция позади пешки|Opozycja za pionem|Opposition hinter dem Bauern|ポーンの後ろでの対立',
+short:'短斜线上的驱赶|短斜線上的驅趕|Driving the bishop off the short diagonal|Vytlačení z krátké diagonály|Lyhyeltä viistolta karkottaminen|Вытеснение с короткой диагонали|Wyparcie z krótkiej przekątnej|Vertreibung von der kurzen Diagonale|短い斜線から追い出す',
+front:'正面封锁升变格|正面封鎖升變格|Frontal blockade|Čelní blokáda|Saarto edestä|Фронтальная блокада|Blokada od frontu|Frontale Blockade|正面からの封鎖',
+edge:'边兵与升变角|邊兵與升變角|Rook pawn and promotion corner|Věžový pěšec a roh|Tornisotilas ja kulma|Крайняя пешка и угол|Skrajny pion i narożnik|Randbauer und Eckfeld|端のポーンと昇格の隅',
+one:'争夺关键格|爭奪關鍵格|The fight for key squares|Boj o klíčová pole|Kamppailu avainruuduista|Борьба за ключевые поля|Walka o pola kluczowe|Kampf um Schlüsselfelder|重要なマスの争い',
+pair:'牵制敌王的通路兵|牽制敵王的通路兵|Passed pawns tying down the king|Volní pěšci proti králi|Vapaasotilaat sitovat kuninkaan|Проходные отвлекают короля|Wolne piony wiążą króla|Freibauern binden den König|パスポーンでキングを縛る',
+pawns:'兵步与升变速度|兵步與升變速度|Counting tempi in the pawn race|Počítání temp|Sotilaskilvan tempot|Подсчёт темпов|Liczenie temp|Tempi im Bauernrennen|昇格競争の手数',
+block:'封锁与突破|封鎖與突破|Blockade and breakthrough|Blokáda a průlom|Saarto ja läpimurto|Блокада и прорыв|Blokada i przełom|Blockade und Durchbruch|封鎖と突破',
+race:'车与通路兵的竞速|車與通路兵的競速|Rook against the advancing pawn|Věž proti postupujícímu pěšci|Torni vastaan etenevä sotilas|Ладья против проходной|Wieża przeciwko wolnemu pionowi|Turm gegen Freibauer|ルークとパスポーンの競争',
+queen:'将军与升变时机|將軍與升變時機|Checks and promotion timing|Šachy a proměna|Shakit ja korotus|Шахи и превращение|Szachy i przemiana|Schachs und Umwandlung|チェックと昇格のタイミング',
+rookPawn:'车的距离与王的位置|車的距離與王的位置|Checking distance and king placement|Vzdálenost věže a postavení krále|Tornin etäisyys ja kuninkaan asema|Дистанция для шахов и позиция короля|Odległość wieży i pozycja króla|Schachdistanz und Königsstellung|ルークの距離とキングの位置',
+bishops:'争夺封锁斜线|爭奪封鎖斜線|Control of the blocking diagonal|Kontrola diagonály|Saartoviiston hallinta|Борьба за диагональ|Kontrola przekątnej|Kontrolle der Sperrdiagonale|封鎖する斜線の支配',
+minor:'马的路线与象的控制|馬的路線與象的控制|Knight routes under bishop control|Trasa jezdce pod kontrolou střelce|Ratsun reitti ja lähetti|Маршрут коня и контроль слона|Droga skoczka i kontrola gońca|Springerweg und Läuferkontrolle|ナイトの経路とビショップの利き',
+BN:'赶往同色角|趕往同色角|Steering toward the right corner|Cesta do správného rohu|Kohti oikeaa kulmaa|В нужный угол|Do właściwego rogu|In die richtige Ecke|正しい隅へ追う',
+RR:'双车交替封线|雙車交替封線|The rook ladder|Schody dvěma věžemi|Tornien porrasmatti|Линейный мат|Mat schodkowy|Treppenmatt|階段メイト',
+rb:'底线与侧面将军|底線與側面將軍|Back rank and side checks|Poslední řada a boční šachy|Takarivi ja sivushakit|Последняя горизонталь и боковые шахи|Ostatnia linia i szachy z boku|Grundreihe und Seitenschachs|最下段と横からのチェック',
+heavy:'王的安全与反将|王的安全與反將|King safety and counterchecks|Bezpečí krále a protišachy|Kuninkaan turva ja vastashakit|Безопасность короля и контршах|Bezpieczeństwo króla i kontrszach|Königssicherheit und Gegenschach|キングの安全と逆チェック',
+mix:'兑子后的胜和|兌子後的勝和|Evaluating exchanges|Hodnocení výměn|Vaihtojen arviointi|Оценка разменов|Ocena wymian|Abtausch beurteilen|交換後の形勢判断'
+};
+const themes={"1de175f33219":"opposition","daed168ff662":"opposition","5f32da725d15":"opposition","f6db425e5eaf":"opposition","78d3b9a21936":"mined","715999a3c2f5":"triangle","b8a19d65a69b":"triangle","9b847fa268bf":"centurini","10f137df526c":"lucena","0cfd20457b6f":"philidor","3cf39807d792":"lucena","e2dccf1ab1d7":"lucena","e5f36e4413f3":"vancura","0166ed06a281":"vancura","44161a47b7b2":"philidor","46ae4285a715":"philidor","2b9fb03cefb5":"opposition","faa6bef933f9":"opposition","18c9ffdea602":"opposition","a1e9297dd131":"opposition","24ed50fd100e":"opposition","8997b4625bcd":"philidor","5f617d5fba05":"lucena","37078c702e33":"vancura","234d5613fada":"opposition","98b912e888ea":"centurini","7f52255876f7":"vancura","5c6e6e0212c3":"lucena","95adca781c9d":"philidor","18f3cfadd8c5":"opposition","25336a4c032a":"opposition","cab11a701911":"opposition","55b91cab3321":"philidor","b877c156fa76":"opposition","644e339af9b6":"mined","77fe0b040fba":"fortress","7d8a953a0cb8":"fortress","8d94356a75fd":"fortress","39e1af88d917":"fortress","85c7997fa4c5":"fortress","2164f9fc635f":"fortress","a3551c27d904":"fortress","c46924fdbfa0":"fortress","d786af34c44d":"fortress","1b1c81e22ccf":"philidor","42118447189a":"philidor","a87630295886":"philidor","f73f6b34b58b":"philidor","eec423447eb4":"opposition","3d8fcb843d5c":"opposition","b1bf951f3195":"opposition","05f153c52a24":"opposition","b119e39daf25":"opposition","0504ad8a28b1":"opposition","110f30ac743f":"opposition","9be90fbdde0e":"opposition","7495e386af19":"opposition","665fd81d5a06":"opposition","01625018c279":"opposition","e0784c3e2100":"opposition","47bcba1c5df2":"opposition","62f6c8b31c1d":"opposition","70cdec99b1ec":"opposition","5cc717b2d45f":"opposition","5e9c1ee11d1c":"opposition","645faa88d9dd":"opposition","401a34d9db7e":"opposition","f8e6b2dea3a2":"opposition","4f029fcce754":"triangle","33b21e4773bf":"opposition","81814743e72a":"opposition","38d715f367e7":"opposition","81a471b8f5c9":"triangle","512e7e5a7de6":"triangle","ee8e6dde8368":"fortress","9a2b9b4b3f03":"fortress","29c52f89830a":"centurini","e4d18c2bf261":"centurini","8ca4041c998e":"centurini","7b18e5073edb":"philidor","29e9f8848b9c":"philidor","a695b02c4638":"philidor","0f704acc615a":"philidor","42ccac3f878b":"lucena","9465d6d1281f":"lucena","6c4f6bc57db8":"lucena","55a4fdbadbfe":"lucena","2dbac83358a7":"lucena","7666468e6fda":"vancura","f0bc6f15722e":"shortside","cf37305e316a":"centurini","e67c8049bfa0":"opposition","3002e91fe93b":"mined","28f93e72f6e4":"vancura","a3efdf6d9a66":"vancura","91925e8af740":"opposition","aaa5396f99b7":"philidor","ccbd969ed2cd":"lucena","aa9337f4a99e":"lucena","bbe138ba7222":"lucena","8d24b8e9de52":"lucena","f74bfe666533":"lucena","3ab9eebdacfc":"philidor","e041cd58f4c2":"shortside","8ed18bf03231":"shortside","e8a7a3a6195d":"vancura","426f061cff2a":"vancura","0b214a4be447":"vancura","1fdf96af4c51":"vancura","d9e4f072ef8f":"vancura","0e81efb1f14e":"vancura","9dca796243d3":"vancura","751a8983b2a4":"vancura","aae375684f72":"vancura","2bc7052544fc":"vancura","63d0681664f1":"vancura","063e0820f17d":"vancura","b3cc96d5ee13":"philidor","f6d586666ee7":"philidor","f9bbd502b450":"philidor","f32ee577dfb6":"philidor","3030ca02d40d":"lucena","9a4f4f02b929":"vancura"};
+const focus={'2370ea12fe69':'rear','bf01c7f1516c':'short','8aa0621067c3':'front'};
+const groupOrder=['one','pair','pawns','block','bishops','minor','race','queen','rookPawn','rb','heavy','mix','RR','BN'];
+const catalog=()=>EndgameData.filter(q=>groupOrder.includes(q.group)).sort((a,b)=>(Object.keys(focus).indexOf(a.id)+4)%4-(Object.keys(focus).indexOf(b.id)+4)%4);
+function caption(q){
+ const pos=new Chess(q.fen),pieces=pos.board().flat().filter(Boolean);
+ const pawn=pieces.find(p=>p.type==='p'),key=focus[q.id]||themes[q.id]||(q.group==='one'&&/^[ah]/.test(pawn?.square)?'edge':q.group);
+ const anchor=pawn||pieces.find(p=>p.type==='k'&&p.color!==q.side);
+ return tr(concepts[key])+' · '+anchor.square;
+}
+function migrate(d){
+ if(d.theoryVersion===2)return;
+ const flipped=new Set(EndgameData.filter(q=>q.defense).map(q=>q.id));
+ for(const id of flipped){
+ const r=d.records[id];if(r?.errors?.length)r.errors=[...new Set(r.errors.map(i=>Math.max(1,i-1)))];
+ }
+ for(const s of [d.session,...Object.values(d.paused||{})]){
+ if(!s||!flipped.has(s.id)||s.done)continue;
+ s.ply=Math.max(1,s.ply-1);s.errors=(s.errors||[]).map(i=>Math.max(1,i-1))
+ }
+ d.theoryVersion=2;remember()
+}
+const notes={
+lucena:"先看守方王是否已被车切断。兵前的王要让出升变格，却会遭到底线连续将军。提前把车调到第四横线，等王带着将军走到兵旁，再用车挡住攻击线。若能直接升变，就不必架桥。|先看守方王是否已被車切斷。兵前的王要讓出升變格，卻會遭到底線連續將軍。提前把車調到第四橫線，等王走到兵旁，再用車擋將。若能直接升變，就不必架橋。|Check whether the defending king is cut off. As your king leaves the promotion square, expect checks from behind. Prepare the rook on the fourth rank and interpose once the king reaches shelter near its pawn. Promote directly if you can.|Ověřte odříznutí krále. Proti šachům zezadu připravte věž na čtvrté řadě a zakryjte krále, jakmile ustoupí od pole proměny.|Tarkista, onko kuningas suljettu pois. Valmistele torni neljännelle riville torjumaan takashakit, kun kuningas väistyy korotusruudusta.|Проверьте, отрезан ли король соперника. Подготовьте ладью на четвёртой горизонтали, чтобы укрыть короля от шахов сзади, когда он освободит поле превращения.|Sprawdź, czy król jest odcięty. Przygotuj wieżę na czwartej linii, by zasłonić króla przed szachami od tyłu po zejściu z pola przemiany.|Ist der gegnerische König abgeschnitten? Stelle den Turm auf die vierte Reihe, um Schachs von hinten abzufangen, wenn der König das Umwandlungsfeld räumt.|相手のキングが遮断されているか確かめます。昇格マスを空けたキングが後ろからチェックされたら、四段目に用意したルークで遮ります。",
+philidor:"守方王站在兵前，车沿己方第三横线挡住敌王。等兵推进到这条线，敌王便少了躲将的掩体，车才转到底线从后方将军。提前撤车会给敌王留下钻到兵前的机会。|守方王站在兵前，車沿己方第三橫線擋住敵王。等兵推到這條線，敵王少了掩體，車才轉到底線從後方將軍。提前撤車會讓敵王鑽到兵前。|Keep the defending king in front. The rook bars the enemy king from the defender’s third rank. Once the pawn itself reaches that rank, its king loses shelter. Only then switch to checks from behind.|Král stojí před pěšcem. Věž drží třetí řadu, dokud na ni pěšec nevstoupí. Pak šachuje zezadu, protože král už nemá úkryt.|Pidä kuningas sotilaan edessä. Torni sulkee kolmannen rivin, kunnes sotilas astuu sille. Shakkaa sitten takaa, kun suoja on kadonnut.|Король стоит перед пешкой. Ладья держит третью горизонталь до выхода на неё пешки. Теперь королю негде укрыться от шахов сзади.|Król stoi przed pionem. Wieża trzyma trzecią linię do wejścia na nią piona. Teraz szachuj od tyłu, bo król stracił osłonę.|Der König steht vor dem Bauern. Halte mit dem Turm die dritte Reihe, bis der Bauer sie betritt. Dann fehlt seinem König der Schutz vor Schachs von hinten.|守るキングをポーンの前に置き、ルークで自陣三段目を守ります。ポーンがそこに来たら相手のキングは隠れられないので後ろからチェックします。",
+vancura:"盯住边兵的侧面，让攻方车无法离开护兵位置。敌王靠近就从侧面连续将军，保持足够距离。兵推进后，重新检查能否转到兵后封锁。|盯住邊兵的側面，讓攻方車無法離開護兵位置。敵王靠近就從側面連續將軍，保持足夠距離。兵推進後，重新檢查能否轉到兵後封鎖。|Attack the rook pawn from the side to tie down its rook. Keep enough distance to check the approaching king laterally. If the pawn advances, see whether the rook can get behind it.|Napadněte krajního pěšce z boku a připoutejte věž k jeho obraně. Udržujte odstup pro boční šachy.|Sido torni reunasotilaan puolustukseen sivulta. Säilytä etäisyys sivushakkeihin.|Атакуйте крайнюю пешку сбоку, связывая ладью её защитой. Сохраняйте дистанцию для боковых шахов.|Atakuj skrajnego piona z boku, wiążąc wieżę z jego obroną. Zachowaj dystans do szachów z boku.|Greife den Randbauern seitlich an und binde den Turm an seine Deckung. Halte Abstand für Seitenschachs.|端のポーンを横から攻めてルークを守備に縛り、横からチェックできる距離を保ちます。",
+triangle:"先记住双方王的位置和轮到谁走。自己的王能绕三步回来，对方只能往返两步。恢复原形时手番交换，必须先让路的一方就变了。|先記住雙王位置和輪到誰走。己王繞三步回來，對方只能往返兩步。恢復原形時手番交換，必須先讓路的一方就變了。|Note the kings and the side to move. A three-step circuit against a two-step shuttle restores the position with the turn reversed. Which square must the defender abandon now?|Král obejde trojúhelník třemi tahy, soupeř má jen dva. Stejná pozice se vrátí s opačným právem tahu.|Kierrä kolmessa siirrossa, kun vastustaja palaa kahdessa. Sama asema syntyy vastustajan siirtovuorolla.|Ваш король идёт по треугольнику за три хода, противник возвращается за два. В той же позиции ход уже у соперника.|Wróć królem w trzech ruchach, gdy rywal wraca w dwóch. Pozycja jest ta sama, lecz ruch ma przeciwnik.|Dein König kehrt in drei Zügen zurück, der Gegner in zwei. In derselben Stellung ist nun der Gegner am Zug.|自分は三手、相手は二手で元の位置に戻ると、同じ局面で手番だけが入れ替わります。",
+mined:"找出一对互相对应的格子。双王都站上去时，谁先动谁就得放弃护兵。别急着抢格，先逼对方踏上他的地雷格，再占对应格。|找出一對互相對應的格子。雙王都站上去時，誰先動誰就得放棄護兵。先逼對方踏上地雷格，再佔對應格。|Identify the two corresponding squares. With both kings there, the side to move must give way. Make the opponent step onto the mined square first, then occupy its partner.|Na dvojici odpovídajících polí musí ustoupit ten, kdo je na tahu. Přinuťte soupeře vstoupit první.|Vastaavilla ruuduilla siirtovuorossa oleva väistyy. Pakota vastustaja astumaan omalle ruudulleen ensin.|На паре полей уступает тот, чей ход. Вынудите соперника первым вступить на своё поле.|Na parze pól ustępuje strona na ruchu. Zmuś przeciwnika, by wszedł pierwszy.|Auf den Gegenfeldern muss die Seite am Zug weichen. Zwinge den Gegner, sein Feld zuerst zu betreten.|対応する二つのマスでは手番の側が退きます。相手を先にそのマスへ誘いましょう。",
+
+rear:'先看守方的王。它在兵后与攻方王相对，限制对方从侧面护兵。攻方想用象邀兑，却得先占住自己的兵要走的格子。趁兵被挡住，守方象先退到安全格，再换到另一条斜线，重新瞄准兵前一格。|先看守方的王。它在兵後與攻方王相對，限制對方從側面護兵。攻方想用象邀兌，卻得先佔住自己的兵要走的格子。趁兵被擋住，守方象先退到安全格，再換到另一條斜線，重新瞄準兵前一格。|The defending king faces its rival from behind the pawn. To offer a bishop trade the attacker must block the pawn. Use this tempo to retreat and switch diagonals, aiming at the square immediately ahead of the pawn again.|Bránící král stojí za pěšcem v opozici. Soupeř musí při nabídce výměny střelců zablokovat vlastního pěšce. Využijte tempo k přechodu na druhou diagonálu a znovu kryjte pole před pěšcem.|Puolustava kuningas pitää opposition sotilaan takana. Lähettien vaihtoa tarjotessaan hyökkääjä tukkii oman sotilaansa tien. Käytä tempo viiston vaihtoon ja hallitse taas sotilaan edessä olevaa ruutua.|Король защищающейся стороны держит оппозицию позади пешки. Предлагая размен слонов, соперник перекрывает путь своей пешке. За это время переведите слона на другую диагональ и снова возьмите под контроль поле перед пешкой.|Król obrońcy utrzymuje opozycję za pionem. Proponując wymianę gońców, przeciwnik blokuje własnego piona. Wykorzystaj tempo, by zmienić przekątną i ponownie kontrolować pole przed pionem.|Der verteidigende König hält hinter dem Bauern die Opposition. Beim Tauschangebot blockiert der Angreifer seinen eigenen Bauern. Nutze das Tempo zum Diagonalwechsel und kontrolliere erneut das Feld vor dem Bauern.|守る側のキングはポーンの後ろで相手のキングと向かい合います。相手はビショップ交換を持ちかけると自分のポーンをふさぎます。その一手を使って別の斜線に移り、再びポーンの前を押さえましょう。',
+short:'从兵前一格向两边画斜线。一条通向远处，另一条连同交点只有三格。先用象逼守方离开长斜线，再控制它退到短斜线后的落脚点。此时即使守方王占住兵后的位置，象也缺少安全的等着。|從兵前一格向兩邊畫斜線。一條通向遠處，另一條連同交點只有三格。先用象逼守方離開長斜線，再控制它退到短斜線後的落腳點。此時即使守方王佔住兵後的位置，象也缺少安全的等著。|Trace both diagonals through the square ahead of the pawn. One is just three squares long. Drive the bishop off the long diagonal, then cover its retreat squares on the short one. Even with the king behind the pawn, the bishop runs out of waiting moves.|Jedna z diagonál přes pole před pěšcem má jen tři pole. Vyžeňte střelce z dlouhé diagonály a pokryjte ústupová pole na krátké. Ani král za pěšcem pak nezajistí střelci vyčkávací tah.|Toinen sotilaan edessä kulkevista viistoista on vain kolme ruutua pitkä. Aja lähetti pois pitkältä viistolta ja peitä sen vetäytymisruudut lyhyellä. Lähetiltä loppuvat odotussiirrot.|Одна из диагоналей через поле перед пешкой имеет всего три поля. Вытесните слона с длинной диагонали и перекройте пути отхода на короткой. Даже при короле позади пешки слону не останется выжидательных ходов.|Jedna z przekątnych przez pole przed pionem ma tylko trzy pola. Wypędź gońca z długiej przekątnej i odbierz mu pola odwrotu na krótkiej. Zabraknie mu ruchów wyczekujących.|Eine Diagonale durch das Feld vor dem Bauern ist nur drei Felder lang. Vertreibe den Läufer von der langen Diagonale und nimm ihm die Rückzugsfelder auf der kurzen. Dann fehlen ihm Wartezüge.|ポーンの一つ前を通る斜線の一方はわずか三マスです。長い斜線からビショップを追い払い、短い斜線の逃げ場を押さえると、相手は待ち手を失います。',
+front:'守方王要从正面赶到升变格旁。象暂时看住兵的推进路线，给王争取时间。逐步比较两王到目标格的距离，尤其要检查兵进入第七横线前能否形成正面对王。|守方王要從正面趕到升變格旁。象暫時看住兵的推進路線，給王爭取時間。逐步比較兩王到目標格的距離，尤其要檢查兵進入第七橫線前能否形成正面對王。|Bring the king next to the promotion square while the bishop slows the pawn. Count whether you can take frontal opposition before the pawn reaches its seventh rank.|Střelec zdržuje pěšce. Stihne král zaujmout čelní opozici u pole proměny, než pěšec dojde na sedmou řadu?|Lähetti hidastaa sotilasta. Ehtiikö kuningas ottaa opposition korotusruudun vieressä ennen sotilaan seitsemättä riviä?|Пока слон задерживает пешку, ведите короля к полю превращения. Успеет ли он занять оппозицию до выхода пешки на седьмую горизонталь?|Goniec opóźnia marsz piona. Czy król zdąży zająć opozycję przy polu przemiany, zanim pion dojdzie na siódmą linię?|Der Läufer bremst den Bauern. Erreicht der König die Opposition neben dem Umwandlungsfeld, bevor der Bauer die siebte Reihe erreicht?|ビショップでポーンを遅らせ、キングを昇格マスの隣へ向かわせます。ポーンが七段目に進む前に正面から向かい合えるか数えましょう。'
+};
+
 const sq=(s,k)=>String.fromCharCode(k&1?201-s.charCodeAt(0):s.charCodeAt(0))+(k&2?9-Number(s[1]):s[1]);
 function transform(q,k){
  const f=q.fen.split(' '),flip=c=>c==='w'?'b':'w',move=m=>sq(m,k)+sq(m.slice(2),k)+m.slice(4);
@@ -26,16 +90,16 @@ function transform(q,k){
  if(k&1)rows=rows.map(r=>[...r].reverse().join(''));
  if(k&2){rows.reverse();rows=rows.map(r=>r.replace(/[a-z]/gi,c=>c===c.toLowerCase()?c.toUpperCase():c.toLowerCase()));f[1]=flip(f[1])}
  f[0]=rows.join('/');if(f[3]!=='-')f[3]=sq(f[3],k);
- return {...q,fen:f.join(' '),side:k&2?flip(q.side):q.side,steps:q.steps.map(([m,a])=>a?[move(m),a.map(move)]:[move(m)])}
+ return {...q,...(q.contrast?{contrast:[q.contrast[0],q.contrast[1].map(move)]}:{}),fen:f.join(' '),side:k&2?flip(q.side):q.side,steps:q.steps.map(([m,a])=>a?[move(m),a.map(move)]:[move(m)])}
 }
-const data=()=>saved.endgames??={records:{},mirror:1}, rec=q=>data().records[q.id]||{};
+const data=()=>saved.endgames??={records:{}}, rec=q=>data().records[q.id]||{};
 const due=q=>rec(q).due<=Date.now(), missed=q=>!!rec(q).errors?.length;
 const goal=q=>tr(q.win?'走棋取胜|走棋取勝|Play to win|Vyhrajte|Pelaa voitosta|Добейтесь победы|Wygraj|Gewinne die Partie|勝ちを目指す':'守住和棋|守住和棋|Hold the draw|Udržte remízu|Pidä tasapeli|Удержите ничью|Utrzymaj remis|Halte remis|引き分けを守る');
 const go=(s,fn)=>button(tr(s),fn,'button button-empty');
 let group=null,playing=false,hint=0,msg='',cursor=null;
 function saveSession(){data().session.updated=Date.now();remember()}
 function update(){saveSession();render()}
-function open(){mode='endgames';group=null;playing=false;render()}
+function open(){migrate(data());mode='endgames';group=null;playing=false;render()}
 function resume(){playing=true;hint=0;msg='';cursor=null;if(!data().session.updated)saveSession();else remember();render()}
 const slot=s=>s.id+'-'+s.kind;
 const eligible=(q,kind)=>q&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
@@ -56,12 +120,12 @@ function start(list,kind,keepQueue=false){
  if(kind==='errors')d.session.ply=rec(q).errors[0];
  resume();return
  }
- d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:data().mirror,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
+ d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:kind==='review'?1+((rec(q).lastK??1)%3):kind==='errors'?(rec(q).lastK??1):1,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
  resume()
 }
 function menu(){
  app.className='eg-menu';
- const d=data(),all=EndgameData,items=group?all.filter(q=>q.group===group):all;
+ const d=data(),all=catalog(),items=group?all.filter(q=>q.group===group):all;
  const heading=make('div','course-heading');
  heading.append(make('h1','',group?title(group):hubLabels[language][2]),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',group?open:showHub));app.append(heading);
  const bar=make('div','eg-bar');
@@ -71,12 +135,9 @@ function menu(){
  if(q&&group===q.group&&(paused.kind!=='errors'||missed(q)))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+(items.indexOf(q)+1)+' · '+label(paused),()=>start([q],paused.kind,true)));
  }
  if(old&&!s.done&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
- const mirror=make('select','eg-select');
- ['左右镜像|左右鏡像|Mirror files|Zrcadlit sloupce|Peilaa sivuttain|Отразить по горизонтали|Odbij w poziomie|Links und rechts tauschen|左右反転','交换黑白|交換黑白|Swap colors|Vyměnit barvy|Vaihda värit|Поменять цвета|Zamień kolory|Farben tauschen|先後入れ替え','双重镜像|雙重鏡像|Both reflections|Obě změny|Molemmat muutokset|Оба преобразования|Obie zmiany|Beides kombinieren|左右反転と先後入れ替え'].forEach((v,i)=>mirror.add(new Option(tr(v),i+1)));
- mirror.value=d.mirror;mirror.onchange=()=>{d.mirror=+mirror.value;remember()};
  for(const [kind,text,list] of [['review','今日复习|今日複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習',items.filter(due).sort((a,b)=>rec(a).due-rec(b).due)],['errors','错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',items.filter(missed)]]){
  const b=go(text,()=>start(list,kind));b.append(' · '+list.length);b.disabled=!list.length;bar.append(b)}
- bar.append(mirror);app.append(bar);
+ app.append(bar);
  const list=make('div','eg-list');
  if(group){
  const fresh=items.filter(q=>!rec(q).due);
@@ -84,8 +145,8 @@ function menu(){
  if(fresh.length)list.append(button(tr('学习新局面|學習新局面|Learn new positions|Učit se nové pozice|Opiskele uusia asemia|Изучить новые позиции|Poznaj nowe pozycje|Neue Stellungen lernen|新しい局面を学ぶ'),()=>start(fresh,'learn')));
  items.forEach((q,i)=>{
  const row=make('div','eg-row');
- row.append(make('strong','',(i+1)+' · '+goal(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':''),go('学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',()=>start([q],'learn')),go('测验|測驗|Test|Test|Testi|Проверка|Test|Test|テスト',()=>start([q],'test')));list.append(row)})
- }else Object.keys(lessons).forEach((g,i)=>{
+ row.append(make('strong','',(i+1)+' · '+caption(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':''),go('学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',()=>start([q],'learn')),go('测验|測驗|Test|Test|Testi|Проверка|Test|Test|テスト',()=>start([q],'test')));list.append(row)})
+ }else groupOrder.forEach((g,i)=>{
  const set=items.filter(q=>q.group===g),n=set.filter(q=>rec(q).due).length;
  const row=button('',()=>{group=g;render()},'eg-row');
  const meter=make('progress');meter.max=set.length;meter.value=n;
@@ -102,11 +163,11 @@ function train(){
  const color=b.turn()==='w'?'white':'black',last=history.at(-1),expected=steps[at]?.[0];
  app.className='course-screen';
  const head=make('div','course-heading'),layout=make('div','course-grid'),left=make('section','course-board-side'),holder=make('div','course-board-holder'),panel=make('section','course-panel eg-panel');
- holder.id='course-board';head.append(make('h1','',title(q.group)+' · '+(1+EndgameData.filter(x=>x.group===q.group).findIndex(x=>x.id===q.id))),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{group=q.group;playing=false;render()}));
+ holder.id='course-board';head.append(make('h1','',caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{group=q.group;playing=false;render()}));
  left.append(holder);layout.append(left,panel);app.append(head,layout);
  function error(){
  if(!s.errors.includes(at))s.errors.push(at);
- d.records[q.id]={...rec(q),errors:[...new Set([...(rec(q).errors||[]),at])].sort((a,b)=>a-b)};saveSession()
+ d.records[q.id]={...rec(q),lastK:s.k,errors:[...new Set([...(rec(q).errors||[]),at])].sort((a,b)=>a-b)};saveSession()
  }
  function answer(m){
  if(!holder.isConnected||!active)return;
@@ -126,7 +187,7 @@ function train(){
  s.done=true;s.ply=at+1;
  if(s.kind!=='errors'){
  const r=rec(q),early=r.due>Date.now()&&!s.errors.length,stage=s.errors.length?0:early?r.stage:Math.min(6,(r.stage??-1)+1);
- d.records[q.id]={...r,reviewed:Date.now(),stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
+ d.records[q.id]={...r,lastK:s.k,reviewed:Date.now(),stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
  }
  update()
  }
@@ -145,7 +206,7 @@ function train(){
  panel.append(make('h2','',s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/3 · '+tr(guide?'跟随示范|跟隨示範|Guided|S nápovědou|Ohjattu harjoitus|С подсказками|Z podpowiedziami|Mit Anleitung|ガイド付き':'独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):goal(q)));
  if(active){
  panel.append(make('p','task-side'+(color==='black'?' black-side':''),tr(color==='white'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番')+' · '+goal(q)));
- if(guide)panel.append(make('p','',tr(lessons[q.group],9)));
+ if(guide||s.done)panel.append(make('p','eg-theory',notes[focus[q.id]||themes[q.id]]?tr(notes[focus[q.id]||themes[q.id]]):tr(lessons[q.group],9)));
  if(msg)panel.append(make('p','eg-feedback',msg));
  if(guide||hint===2)panel.append(make('strong','eg-san',move(new Chess(b.fen()),expected).san));
  else panel.append(go(hint?'显示走法|顯示走法|Reveal move|Ukázat tah|Näytä siirto|Показать ход|Pokaż ruch|Zug zeigen|手を表示':'提示|提示|Hint|Nápověda|Vihje|Подсказка|Podpowiedź|Hinweis|ヒント',()=>{hint++;error();render()}));
@@ -157,10 +218,34 @@ function train(){
  if(!s.done&&!active)nav.append(button(tr('继续练习|繼續練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'),()=>seek(null)));
  nav.append(go('分析局面|分析局面|Analyze|Analyzovat|Analysoi|Анализ|Analizuj|Analysieren|分析',()=>{analysis={fen:b.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:[],ply:0,selected:0};mode='analysis';render()}));panel.append(nav);
  if(s.done){
- const ids=new Map(EndgameData.map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
+ const ids=new Map(catalog().map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
  if(rest.length)panel.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>start(rest,s.afterRetry||s.kind)));
  if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
  panel.append(go('再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',()=>start([q],'test')))
+ }
+ if(q.contrast&&(s.done||guide&&at===q.contrast[0])){
+  const [index,wrong]=q.contrast,root=new Chess(q.fen);
+  for(const [m] of steps.slice(0,index))move(root,m);
+  const good=steps.slice(index,index+4).map(x=>x[0]);
+  const box=make('section','eg-compare');
+  box.append(make('strong','',tr('关键分岔|關鍵分岔|Critical choice|Klíčová volba|Ratkaiseva valinta|Ключевой выбор|Kluczowy wybór|Kritische Entscheidung|分岐点')));
+  const labels=q.win?
+    ['保住胜势|保住勝勢|Winning|Výhra|Voitto|Выигрыш|Wygrana|Gewinn|勝ち','错失胜势|錯失勝勢|Win missed|Ztráta výhry|Voitto karkaa|Упущенная победа|Utrata wygranej|Gewinn verpasst|勝ちを逃す']:
+    ['守和|守和|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け','败着|敗著|Losing|Prohra|Tappio|Проигрыш|Przegrana|Verlust|負け'];
+  const branches=[good,wrong];
+  branches.forEach((moves,i)=>{
+   const demo=new Chess(root.fen()),row=make('div','eg-bar');
+   row.append(make('span','',tr(labels[i])));
+   moves.forEach((m,j)=>{
+    const step=move(demo,m);
+    row.append(button(step.san,()=>{
+     analysis={fen:root.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:branches.map((moves,n)=>({label:n?'playedLine':'sourceLine',moves,caption:tr(labels[n])})),ply:j+1,selected:i};
+     mode='analysis';render()
+    },'button button-empty'))
+   });
+   box.append(row)
+  });
+  panel.append(box)
  }
  const notation=make('div','eg-bar eg-line'),p=new Chess(q.fen);
  notation.append(button('↤',()=>seek(0),'button button-empty'));
