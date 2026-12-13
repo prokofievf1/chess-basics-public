@@ -27,3 +27,23 @@ button.eg-row:hover,.eg-panel .eg-current{background:var(--wash);color:var(--acc
 .eg-compare .eg-bar{margin:5px 0;gap:4px}
 .eg-compare span{font-size:.92em;min-width:5em}
 .eg-compare .button{font:600 16px/1.5 Consolas,monospace;text-transform:none;padding:6px}
+.training-hub .eg-hub{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--directory-line);border-radius:16px;box-shadow:var(--shadow)}
+.training-hub .eg-hub .hub-card{flex:1;width:100%;border:0;box-shadow:none;padding-bottom:0}
+.eg-actions,.eg-shortcuts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.eg-actions{margin-top:20px}
+.eg-shortcuts{padding:10px clamp(8px,1vw,18px) clamp(18px,2vw,34px);gap:6px}
+.eg-actions .button,.eg-shortcuts .button{flex:1 1 auto;padding:12px 8px;min-height:44px;background:var(--wash);color:var(--accent);border:0;box-shadow:none;border-radius:10px;text-transform:none;font-weight:650;white-space:normal;overflow-wrap:anywhere}
+.eg-actions .button{font-size:17px}
+.eg-shortcuts .button{font-size:15px}
+.eg-actions .button:enabled:hover,.eg-shortcuts .button:enabled:hover,.eg-actions .eg-learn:enabled,.eg-shortcuts .eg-learn:enabled{color:#fff;background:#076d60}
+.eg-actions .button:disabled,.eg-shortcuts .button:disabled{color:var(--directory-muted);cursor:default;opacity:.76}
+.eg-time{color:var(--directory-muted);font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:1000px){.eg-hub{grid-column:span 3}}
+@media(max-width:640px),(max-height:490px) and (max-width:1000px){
+.eg-hub{grid-column:1}
+.training-hub .eg-hub .hub-card:enabled{grid-template-columns:44px minmax(0,1fr)}
+.eg-shortcuts{padding:10px 12px 12px}
+.eg-actions .eg-time{width:100%}
+}
+.training-hub .eg-shortcuts .button:disabled,.eg-menu .eg-actions .button:disabled{background:var(--wash);color:var(--directory-muted);opacity:1;box-shadow:none}
+.eg-shortcuts .eg-time{width:100%;text-align:center;font-size:13px}

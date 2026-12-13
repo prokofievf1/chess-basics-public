@@ -614,7 +614,12 @@ function renderHub(){
     svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
     const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
     card.append(svg,make('strong','',labels[i]),make('span','hub-summary',labels[5+i]),make('span','hub-action',labels[i===2?11:10+Math.min(i,2)]));
-    grid.append(card);
+    if(i===2){
+      const wrap=make('div','eg-hub'),shortcuts=make('div','eg-shortcuts');
+      card.lastElementChild.remove();
+      Endgames.hub(shortcuts);
+      wrap.append(card,shortcuts);grid.append(wrap)
+    }else grid.append(card);
   });
   app.append(grid);
   const last=saved.location;

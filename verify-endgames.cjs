@@ -50,7 +50,7 @@ console.log(bank.length,'positions',plies,'plies across all reflections');
 
 // Exercise the same session transitions as switching between study and a test.
 const sessions=vm.createContext({EndgameData:bank,saved:{},remember(){},render(){}});
-vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,move}','return {start,eligible}'),sessions);
+vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,move,hub}','return {start,eligible,schedule,readyMoves}'),sessions);
 const api=vm.runInContext('Endgames',sessions);
 const [q,next]=bank;
 api.start([q,next],'learn');
@@ -80,7 +80,7 @@ assert.equal(lessonCount,new Set(bank.map(q=>q.group)).size);
 assert(strings.size>=50);
 console.log(strings.size,'localized rows including',lessonCount,'lessons in nine languages');
 const exposed=vm.createContext({Chess,EndgameData:bank,language:0});
-vm.runInContext(source.replace('return {open,view,transform,move}','return {catalog,partners,pawnPlan,caption,bnNote}'),exposed);
+vm.runInContext(source.replace('return {open,view,transform,move,hub}','return {catalog,partners,pawnPlan,caption,bnNote}'),exposed);
 const course=vm.runInContext('Endgames',exposed),items=course.catalog();
 assert.equal(items.length,806);
 assert.equal(new Set(items.map(x=>x.id)).size,items.length);
@@ -122,3 +122,23 @@ for(let l=0;l<9;l++){
   if(p.finish==='mate')assert(b.isCheckmate());
  }
 }
+
+const sched=bank.find(x=>x.unit===0),hour=3600000;
+let now=1000,r=api.schedule(sched,{}, {errors:[]},now);
+assert.equal(r.due,now+4*hour);
+assert.equal(api.readyMoves(sched,r,r.due-1).length,0);
+now=r.due;
+assert.equal(api.readyMoves(sched,r,now).join(), '0,2,4');
+r=api.schedule(sched,r,{errors:[2],pending:[0,2,4]},now);
+assert.equal(r.moves[0].due,now+24*hour);
+assert.equal(r.moves[2].due,now+4*hour);
+assert.equal(api.readyMoves(sched,r,r.due).join(),'2');
+r=api.schedule(sched,r,{errors:[],pending:[2]},r.due);
+assert.equal(r.moves[0].due,now+24*hour);
+assert.equal(r.moves[2].due,now+28*hour);
+r={stage:0,due:123};
+for(const interval of [24,72,168,336,720,2160,4320,4320]){
+ now=r.due;r=api.schedule(sched,r,{errors:[]},now);
+ assert.equal(r.due,now+interval*hour)
+}
+console.log('PASS per-move review intervals, partial lapses and legacy schedules');

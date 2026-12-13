@@ -206,10 +206,11 @@ function open(){replay=null;migrate(data());mode='endgames';group=null;playing=f
 function resume(){replay=null;playing=true;hint=0;msg='';cursor=null;if(!data().session.updated)saveSession();else remember();render()}
 const slot=s=>s.id+'-'+s.kind;
 const eligible=(q,kind)=>q&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
-const label=s=>tr(({learn:'学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',test:'测验|測驗|Test|Test|Testi|Проверка|Test|Test|テスト',review:'复习|複習|Review|Opakování|Kertaus|Повторение|Powtórka|Wiederholen|復習',errors:'错步|錯步|Mistakes|Chyby|Virheet|Ошибки|Błędy|Fehler|ミス'})[s.kind]);
+const label=s=>tr(({learn:'学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',test:'再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',review:'复习|複習|Review|Opakování|Kertaus|Повторение|Powtórka|Wiederholen|復習',errors:'错步|錯步|Mistakes|Chyby|Virheet|Ошибки|Błędy|Fehler|ミス'})[s.kind]);
 function start(list,kind,keepQueue=false){
  if(!list.length)return;
  const q=list[0],d=data();
+ if(kind==='review'&&!due(q))return;
  const prior=d.session;
  d.paused??={};
  for(const [key,value] of Object.entries(d.paused)){
@@ -224,8 +225,51 @@ function start(list,kind,keepQueue=false){
  resume();return
  }
  d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:kind==='review'?1+((rec(q).lastK??1)%3):kind==='errors'?(rec(q).lastK??1):1,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
+ if(kind==='review'){d.session.pending=readyMoves(q,rec(q),Date.now());d.session.ply=d.session.pending[0]}
  resume()
 }
+const intervals=[4,24,72,168,336,720,2160,4320];
+const plies=q=>q.steps.flatMap((step,i)=>step[1]?[i]:[]);
+const readyMoves=(q,r,now)=>plies(q).filter(i=>(r.moves?.[i]?.due??r.due)<=now);
+function schedule(q,r,s,now){
+ const moves={...r.moves};
+ for(const i of plies(q)){
+   const old=moves[i]||{stage:r.stage??0,due:r.due};
+   if(old.due>now||s.pending&&!s.pending.includes(i)){moves[i]=old;continue}
+   // A winning deviation can end a line before the remaining decisions.
+   if(s.branch&&i>s.branch.index&&old.due){moves[i]={...old,due:now+intervals[0]*3600000};continue}
+   const stage=!old.due||s.errors.includes(i)?0:Math.min(intervals.length-1,(old.stage??0)+1);
+   moves[i]={stage,due:now+intervals[stage]*3600000}
+ }
+ const first=plies(q).map(i=>moves[i]).sort((a,b)=>a.due-b.due)[0];
+ return {...first,moves}
+}
+const nextTime=ms=>tr('下次复习|下次複習|Next review|Další opakování|Seuraava kertaus|Следующий повтор|Następna powtórka|Nächste Wiederholung|次の復習')+' · '+new Date(ms).toLocaleString(['zh-CN','zh-TW','en','cs','fi','ru','pl','de','ja'][language],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+let wake;
+function actions(items,box,hub=false){
+ const now=Date.now();
+ const fresh=items.filter(q=>!rec(q).due).sort((a,b)=>groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group)),ready=items.filter(q=>rec(q).due<=now).sort((a,b)=>rec(a).due-rec(b).due);
+ const s=data().session;
+ const ongoing=[s,...Object.values(data().paused||{})].filter(x=>x&&!x.done).sort((a,b)=>b.updated-a.updated);
+ for(const [kind,list] of [['learn',fresh],['review',ready]]){
+   const paused=ongoing.find(x=>x.kind===kind&&list.some(q=>q.id===x.id));
+   const b=button(label({kind})+(hub&&!list.length?'':' · '+list.length),()=>{
+     const queue=list.filter(q=>eligible(q,kind));
+     if(!queue.length)return render();
+     if(hub){migrate(data());mode='endgames';group=null}
+     if(paused)queue.sort((a,b)=>Number(b.id===paused.id)-Number(a.id===paused.id));
+     start(queue,kind)
+   },'button eg-'+kind);
+   b.disabled=!list.length;box.append(b)
+ }
+ const next=Math.min(...items.map(q=>rec(q).due).filter(ms=>ms>now));
+ clearTimeout(wake);
+ if(Number.isFinite(next)){
+   if(!ready.length)box.append(make('span','eg-time',nextTime(next)));
+   wake=setTimeout(()=>{if(box.isConnected&&((hub&&mode==='hub')||(!hub&&mode==='endgames'&&!playing)))render()},Math.min(2147483647,next-Date.now()+30))
+ }
+}
+function hub(box){actions(catalog(),box,true)}
 function menu(){
  app.className='eg-menu';
  const d=data(),all=catalog(),items=group?all.filter(q=>q.group===group):all;
@@ -235,20 +279,21 @@ function menu(){
  const s=d.session,old=all.find(q=>q.id===s?.id);
  for(const paused of Object.values(d.paused||{})){
  const q=all.find(x=>x.id===paused.id);
- if(q&&group===q.group&&(paused.kind!=='errors'||missed(q)))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+(items.indexOf(q)+1)+' · '+label(paused),()=>start([q],paused.kind,true)));
+ if(q&&group===q.group&&eligible(q,paused.kind))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+(items.indexOf(q)+1)+' · '+label(paused),()=>start([q],paused.kind,true)));
  }
- if(old&&!s.done&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
- for(const [kind,text,list] of [['review','今日复习|今日複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習',items.filter(due).sort((a,b)=>rec(a).due-rec(b).due)],['errors','错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',items.filter(missed)]]){
- const b=go(text,()=>start(list,kind));b.append(' · '+list.length);b.disabled=!list.length;bar.append(b)}
+ if(old&&!s.done&&eligible(old,s.kind)&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
+ const tools=make('div','eg-actions');actions(items,tools);app.append(tools);
+ const retry=items.filter(missed);if(retry.length)bar.append(go(label({kind:'errors'})+' · '+retry.length,()=>start(retry,'errors')))
  app.append(bar);
  const list=make('div','eg-list');
  if(group){
- const fresh=items.filter(q=>!rec(q).due);
+
  list.append(make('p','',tr(lessons[group],9)));
- if(fresh.length)list.append(button(tr('学习新局面|學習新局面|Learn new positions|Učit se nové pozice|Opiskele uusia asemia|Изучить новые позиции|Poznaj nowe pozycje|Neue Stellungen lernen|新しい局面を学ぶ'),()=>start(fresh,'learn')));
+
  items.forEach((q,i)=>{
  const row=make('div','eg-row');
- row.append(make('strong','',(i+1)+' · '+caption(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':''),go('学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',()=>start([q],'learn')),go('测验|測驗|Test|Test|Testi|Проверка|Test|Test|テスト',()=>start([q],'test')));
+ row.append(make('strong','',(i+1)+' · '+caption(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':'') );
+ if(!rec(q).due||due(q)){const kind=due(q)?'review':'learn';row.append(button(label({kind}),()=>start([q,...items.slice(i+1).filter(x=>eligible(x,kind))],kind),'button button-empty'))}
  const last=rec(q).replay;
  if(last){
    const review=go('回看|回看|Replay|Přehrát|Toisto|Просмотр|Odtwórz|Nachspielen|再生',()=>{
@@ -295,6 +340,7 @@ function train(){
  left.append(holder);layout.append(left,panel);app.append(head,layout);
  function error(){
  const mistake=s.branch?.index??at;
+ if(s.kind==='test')return;
  if(!s.errors.includes(mistake))s.errors.push(mistake);
  d.records[q.id]={...rec(q),lastK:s.k,errors:[...new Set([...(rec(q).errors||[]),mistake])].sort((a,b)=>a-b)};saveSession()
  }
@@ -328,12 +374,14 @@ function train(){
  if(s.kind==='errors'){
  const r=rec(q);r.errors=r.errors.filter(i=>i!==(s.branch?.index??at));
  if(r.errors.length){delete s.branch;s.ply=r.errors[0];update();return}
+ }else if(!s.branch&&s.pending){
+ const next=s.pending.find(i=>i>at);if(next!=null){s.ply=next;update();return}
  }else if(!s.branch&&at+2<steps.length){s.ply=at+2;update();return}
  if(s.round<3){delete s.branch;s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
  s.done=true;s.ply=s.branch?attemptSteps(q,s).length:at+1;
- if(s.kind!=='errors'){
- const r=rec(q),early=r.due>Date.now()&&!s.errors.length,stage=s.errors.length?0:early?r.stage:Math.min(6,(r.stage??-1)+1);
- d.records[q.id]={...r,replay:{k:s.k,ply:s.ply,branch:s.branch||null},lastK:s.k,reviewed:Date.now(),stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
+ if(['learn','review'].includes(s.kind)){
+ const r=rec(q),now=Date.now();
+ d.records[q.id]={...r,...schedule(q,r,s,now),replay:{k:s.k,ply:s.ply,branch:s.branch||null},lastK:s.k,reviewed:now,errors:[...new Set([...(r.errors||[]),...s.errors])]};
  }
  update()
  }
@@ -368,16 +416,17 @@ function train(){
  if(!s.done&&!active)nav.append(button(tr('继续练习|繼續練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'),()=>seek(null)));
  nav.append(go('分析局面|分析局面|Analyze|Analyzovat|Analysoi|Анализ|Analizuj|Analysieren|分析',()=>{analysis={fen:b.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:[],ply:0,selected:0};mode='analysis';render()}));panel.append(nav);
  if(s.done&&!replay){
+ if(rec(q).due>Date.now())panel.append(make('p','eg-time',nextTime(rec(q).due)));
  const ids=new Map(catalog().map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
  const twin=partners.get(q.id);
- if(twin&&s.kind==='learn'&&(!rec(twin).due||!rest.length)){
+ if(twin&&s.kind==='learn'&&!rec(twin).due){
  const swap=button(tr('同一局面，换方先走|同一局面，換方先走|Same board, opposite turn|Stejná pozice, druhý na tahu|Sama asema, toinen aloittaa|Та же позиция, другой ход|Ta sama pozycja, druga strona na ruchu|Gleiche Stellung, anderes Zugrecht|同じ配置で手番を交代'),()=>{
   start([twin,...rest.filter(x=>x.id!==twin.id)],'learn')
  },'button button-empty eg-twin');
  panel.append(swap)
  }
  if(rest.length&&(rest[0]!==twin||s.kind!=='learn'))panel.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>start(rest,s.afterRetry||s.kind)));
- if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
+ if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
  panel.append(go('再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',()=>start([q],'test')))
  }
  if(q.contrast&&(s.done||guide&&at===q.contrast[0])){
@@ -413,5 +462,5 @@ function train(){
  panel.append(notation)
 }
 function view(){if(playing&&data().session)train();else menu()}
-return {open,view,transform,move}
+return {open,view,transform,move,hub}
 })();
