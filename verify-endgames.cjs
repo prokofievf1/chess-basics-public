@@ -80,9 +80,9 @@ assert.equal(lessonCount,new Set(bank.map(q=>q.group)).size);
 assert(strings.size>=50);
 console.log(strings.size,'localized rows including',lessonCount,'lessons in nine languages');
 const exposed=vm.createContext({Chess,EndgameData:bank,language:0});
-vm.runInContext(source.replace('return {open,view,transform,move}','return {catalog,partners,pawnPlan}'),exposed);
+vm.runInContext(source.replace('return {open,view,transform,move}','return {catalog,partners,pawnPlan,caption,bnNote}'),exposed);
 const course=vm.runInContext('Endgames',exposed),items=course.catalog();
-assert.equal(items.length,799);
+assert.equal(items.length,806);
 assert.equal(new Set(items.map(x=>x.id)).size,items.length);
 assert.equal(course.partners.size,18);
 for(const [id,twin] of course.partners){
@@ -106,3 +106,19 @@ for(const original of items.filter(x=>x.group==='one'))for(const k of [0,2,3]){
  }
 }
 console.log('PASS paired positions, promotion, nine-language pawn plans');
+
+assert(!items.some(x=>x.group==='RR'));
+const bn=items.filter(x=>x.group==='BN');
+assert.equal(bn.length,17);
+for(let l=0;l<9;l++){
+ exposed.language=l;
+ assert.equal(new Set(bn.map(course.caption)).size,17);
+ for(const q of bn)for(const k of [0,1,2,3]){
+  const p=e.transform(q,k),b=new Chess(p.fen);
+  if(q.unit===0){e.move(b,e.transform(bn[0],k).steps[2][0]);assert(b.isStalemate());b.undo()}
+  for(const [j,[m]] of p.steps.entries()){
+    assert(course.bnNote(p,j,k));assert(e.move(b,m));
+  }
+  if(p.finish==='mate')assert(b.isCheckmate());
+ }
+}

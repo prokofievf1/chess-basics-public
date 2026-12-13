@@ -13,7 +13,7 @@ import chess.syzygy
 
 BANK = Path(__file__).resolve().parents[1] / 'ui/endgame-data.js'
 PREFIX = 'const EndgameData='
-RETIRED = {'Q', 'R', 'BB'}
+RETIRED = {'Q', 'R', 'BB', 'RR'}
 
 
 def generate(bank, table):
@@ -77,6 +77,8 @@ def generate(bank, table):
         q.pop('finish', None)
         if board.is_checkmate():
             q['finish'] = 'mate'
+        elif q['group'] == 'BN' and 'unit' in q:
+            q['finish'] = 'technique'
         elif q['win'] and board.peek().promotion:
             q['finish'] = 'promote'
         # Explicit finish conditions take precedence over a positional checkpoint.
