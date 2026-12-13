@@ -1,4 +1,4 @@
-; Windows release installer. Payload and offline dependency are provided by Build-Release.ps1.
+﻿; Windows release installer. Payload and offline dependency are provided by Build-Release.ps1.
 #ifndef PayloadDir
   #error PayloadDir is required
 #endif
@@ -54,6 +54,27 @@ Name: "startmenuicon"; Description: "{cm:StartMenuShortcut}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [CustomMessages]
+chinesetraditional.StartMenuShortcut=建立開始功能表捷徑
+chinesetraditional.LaunchChess=開啟西洋棋入門
+chinesetraditional.RuntimeError=無法安裝 Microsoft Edge WebView2 執行階段，安裝程式無法繼續。
+czech.StartMenuShortcut=Vytvořit zástupce v nabídce Start
+czech.LaunchChess=Spustit Chess Basics
+czech.RuntimeError=Instalace Microsoft Edge WebView2 Runtime se nezdařila. Nelze pokračovat.
+finnish.StartMenuShortcut=Luo pikakuvake Käynnistä-valikkoon
+finnish.LaunchChess=Avaa Chess Basics
+finnish.RuntimeError=Microsoft Edge WebView2 Runtime -asennus epäonnistui. Asennusta ei voi jatkaa.
+russian.StartMenuShortcut=Создать ярлык в меню «Пуск»
+russian.LaunchChess=Открыть Chess Basics
+russian.RuntimeError=Не удалось установить Microsoft Edge WebView2 Runtime. Продолжение установки невозможно.
+polish.StartMenuShortcut=Utwórz skrót w menu Start
+polish.LaunchChess=Uruchom Chess Basics
+polish.RuntimeError=Nie udało się zainstalować Microsoft Edge WebView2 Runtime. Nie można kontynuować instalacji.
+german.StartMenuShortcut=Verknüpfung im Startmenü erstellen
+german.LaunchChess=Chess Basics öffnen
+german.RuntimeError=Microsoft Edge WebView2 Runtime konnte nicht installiert werden. Die Installation kann nicht fortgesetzt werden.
+japanese.StartMenuShortcut=スタートメニューにショートカットを作成する
+japanese.LaunchChess=Chess Basics を起動する
+japanese.RuntimeError=Microsoft Edge WebView2 Runtime をインストールできないため、セットアップを続行できません。
 english.StartMenuShortcut=Create a Start menu shortcut
 chinesesimplified.StartMenuShortcut=创建开始菜单快捷方式
 english.RuntimeError=Microsoft Edge WebView2 Runtime could not be installed. Setup cannot continue.

@@ -43,7 +43,7 @@ try{
    if ($archive.Entries | Where-Object { $_.FullName.Contains('\') }) {
      throw 'The Android archive contains invalid asset paths.'
    }
-   foreach ($entry in @('classes.dex','assets/ui/index.html','assets/ui/lesson-rules.js','assets/ui/vendor/puzzles.js',
+   foreach ($entry in @('classes.dex','assets/ui/index.html','assets/ui/lesson-rules.js','assets/ui/endgames.js','assets/ui/endgame-data.js','assets/ui/css/endgames.css','assets/ui/vendor/puzzles.js',
        'assets/ui/engine/stockfish-18-asm.js','assets/ui/engine/stockfish-18-lite-single.js','assets/ui/engine/stockfish-18-lite-single.wasm')) {
      if (!$archive.GetEntry($entry)) { throw "The Android archive is missing $entry." }
    }

@@ -102,6 +102,21 @@ def main():
                       if(!solved||scores[0]!==10)throw Error('Scoring');
                       $('review-question').click();
                       if(mode!=='record'||reviewEntry.score!==10)throw Error('Review');
+                      Endgames.open();
+                      if (EndgameData.length < 820 || app.querySelectorAll('.eg-row').length !== 17) throw Error('Endgame catalog');
+                      app.querySelector('.eg-row').click();
+                      app.querySelector('.eg-list button').click();
+                      const session=saved.endgames.session;
+                      if (!app.querySelector('.eg-panel') || !session) throw Error('Endgame lesson');
+                      const puzzle=Endgames.transform(EndgameData.find(q=>q.id===session.id),session.k^1);
+                      const step=puzzle.steps[session.ply][0];
+                      ground.selectSquare(step.slice(0,2));
+                      ground.selectSquare(step.slice(2,4));
+                      await new Promise(resolve=>setTimeout(resolve,250));
+                      if (session.ply===0 && session.round===1) throw Error('Endgame move');
+                      Endgames.open();
+                      app.querySelector('.eg-bar button').click();
+                      if (!app.querySelector('.eg-panel') || saved.endgames.session.id!==puzzle.id) throw Error('Endgame resume');
                       const result=await engineSearch('8/8/8/8/4k3/8/8/R3K2R w KQ - 0 1');
                       document.title=result.best && pages.length===28 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
                     })().catch(()=>{document.title='ChessBasics FAIL';});"""
