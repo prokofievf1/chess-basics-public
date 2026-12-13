@@ -8,9 +8,36 @@ window.ChessCloud=(()=>{
  const t=(a,b,c)=>[a,b][language]||c;
  const same=(a,b)=>a===b||json(a)===json(b);
  const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ // A cursor, orientation and queue describe one attempt and must travel together.
+ function newer(a,b,field){
+   if(!a||!b)return a||b;
+   const delta=(a[field]||0)-(b[field]||0);
+   return delta?delta>0?a:b:json(a)>json(b)?a:b;
+ }
+ function mergeEndgames(base,a,b){
+   const slot=s=>s.id+'-'+s.kind;
+   const slots=d=>{
+     const result=Object.create(null);
+     for(const s of Object.values(d?.paused||{}))result[slot(s)]=s;
+     if(d?.session)result[slot(d.session)]=d.session;
+     return result;
+   };
+   const paused={...merge(slots(base),slots(a),slots(b),'course.endgames.paused')};
+   const session=merge(base?.session,a.session,b.session,'course.endgames.session');
+   if(session)delete paused[slot(session)];
+   for(const k of Object.keys(paused))if(paused[k].done)delete paused[k];
+   const fields=({session,paused,...other}={})=>other;
+   return {...merge(fields(base),fields(a),fields(b),'egFields'),session,paused};
+ }
  function merge(base,a,b,path=''){
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
+   if(path==='course.endgames'&&a&&b)return mergeEndgames(base,a,b);
+   if(path==='course.endgames.session'||path.startsWith('course.endgames.paused.'))return newer(a,b,'updated');
+   if(/^egFields\.records\.[^.]+$/.test(path)&&a&&b){
+     const errors=[...new Set([...(a.errors||[]),...(b.errors||[])])].sort((x,y)=>x-y);
+     return {...newer(a,b,'reviewed'),errors};
+   }
    if(path.startsWith('course.best.')&&typeof a==='number'&&typeof b==='number')return Math.max(a,b);
    if(path.startsWith('history.')&&a&&b&&a.updated&&b.updated)return a.updated>b.updated?a:b;
    if(object(a)&&object(b)){

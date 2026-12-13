@@ -33,9 +33,10 @@ const due=q=>rec(q).due<=Date.now(), missed=q=>!!rec(q).errors?.length;
 const goal=q=>tr(q.win?'走棋取胜|走棋取勝|Play to win':'守住和棋|守住和棋|Hold the draw');
 const go=(s,fn)=>button(tr(s),fn,'button button-empty');
 let group=null,playing=false,hint=0,msg='',cursor=null;
-function update(){remember();render()}
+function saveSession(){data().session.updated=Date.now();remember()}
+function update(){saveSession();render()}
 function open(){mode='endgames';group=null;playing=false;render()}
-function resume(){playing=true;hint=0;msg='';cursor=null;update()}
+function resume(){playing=true;hint=0;msg='';cursor=null;if(!data().session.updated)saveSession();else remember();render()}
 const slot=s=>s.id+'-'+s.kind;
 const eligible=(q,kind)=>q&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
 const label=s=>tr(({learn:'学习|學習|Learn',test:'测验|測驗|Test',review:'复习|複習|Review',errors:'错步|錯步|Mistakes'})[s.kind]);
@@ -105,7 +106,7 @@ function train(){
  left.append(holder);layout.append(left,panel);app.append(head,layout);
  function error(){
  if(!s.errors.includes(at))s.errors.push(at);
- d.records[q.id]={...rec(q),errors:[...new Set([...(rec(q).errors||[]),at])].sort((a,b)=>a-b)};remember()
+ d.records[q.id]={...rec(q),errors:[...new Set([...(rec(q).errors||[]),at])].sort((a,b)=>a-b)};saveSession()
  }
  function answer(m){
  if(!holder.isConnected||!active)return;
@@ -125,7 +126,7 @@ function train(){
  s.done=true;s.ply=at+1;
  if(s.kind!=='errors'){
  const r=rec(q),early=r.due>Date.now()&&!s.errors.length,stage=s.errors.length?0:early?r.stage:Math.min(6,(r.stage??-1)+1);
- d.records[q.id]={...r,stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
+ d.records[q.id]={...r,reviewed:Date.now(),stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
  }
  update()
  }
@@ -158,7 +159,7 @@ function train(){
  if(s.done){
  const ids=new Map(EndgameData.map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
  if(rest.length)panel.append(button(tr('下一局|下一局|Next position'),()=>start(rest,s.afterRetry||s.kind)));
- if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes',()=>{s.afterRetry=s.kind;s.kind='errors';s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
+ if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes',()=>{s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
  panel.append(go('再练一次|再練一次|Repeat',()=>start([q],'test')))
  }
  const notation=make('div','eg-bar eg-line'),p=new Chess(q.fen);
