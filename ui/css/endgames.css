@@ -1,0 +1,15 @@
+#course.eg-menu{width:min(100%,940px);margin:auto;padding:clamp(12px,3vw,34px);overflow-y:auto;height:100%;color:var(--directory-text)}
+.eg-bar,.eg-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.eg-bar{margin:12px 0}
+.eg-select{margin-left:auto;background:var(--surface);color:inherit;border:1px solid var(--directory-line);border-radius:9px;padding:10px}
+.eg-row{width:100%;text-align:left;padding:14px 6px;background:transparent;color:inherit;border:0;border-bottom:1px solid var(--directory-line);font:inherit;letter-spacing:normal;text-transform:none}
+button.eg-row:hover,.eg-panel .eg-current{background:var(--wash);color:var(--accent)}
+.eg-row strong{flex:1;min-width:7em}
+.eg-row progress{width:18%;height:7px;accent-color:var(--accent)}
+.eg-row span{min-width:5em;text-align:right;font-variant-numeric:tabular-nums}
+.eg-list{margin-top:18px}
+.eg-list p,.eg-feedback{padding:14px;background:var(--wash);border-radius:12px;line-height:1.65}
+.eg-panel .eg-line button,.eg-san{font:600 1rem/1.6 Consolas,monospace;text-transform:none;padding:5px}
+.eg-panel .eg-line{gap:3px;border-top:1px solid var(--directory-line);padding-top:12px}
+.eg-menu button,.eg-panel button{text-transform:none}
+@media(max-width:600px){.eg-menu .button,.eg-panel .button{padding:8px;font-size:14px}.eg-row span{min-width:0}.eg-select{margin-left:0}}

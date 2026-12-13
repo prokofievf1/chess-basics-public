@@ -606,14 +606,14 @@ function renderHub(){
   app.className='training-hub';
   const labels=hubLabels[language]||hubLabels[2];
   const grid=make('div','hub-grid');
-  const actions=[()=>menu(page),Openings.open];
+  const actions=[()=>menu(page),Openings.open,Endgames.open];
   hubPaths.forEach((d,i)=>{
     const card=button('',actions[i]||null,'hub-card');
     card.disabled=!actions[i];
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
     const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
-    card.append(svg,make('strong','',labels[i]),make('span','hub-summary',labels[5+i]),make('span','hub-action',labels[10+Math.min(i,2)]));
+    card.append(svg,make('strong','',labels[i]),make('span','hub-summary',labels[5+i]),make('span','hub-action',labels[i===2?11:10+Math.min(i,2)]));
     grid.append(card);
   });
   app.append(grid);
@@ -647,6 +647,7 @@ function render(){
   });
   if(mode==='hub'){renderHub();return;}
   if(mode==='opening'){Openings.view();return;}
+  if(mode==='endgames'){Endgames.view();return;}
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}
   if(mode==='library'){renderReviewLibrary();return;}
@@ -1250,7 +1251,7 @@ function renderAnalysis() {
   app.className='course-screen';
   const heading=make('div','course-heading');
   heading.append(make('h1','',standalone?coachText('analysisBoard'):t('analyze')));
-  if(!standalone)heading.append(button(t('returnPuzzle'),()=>{
+  if(!standalone||analysis.returnMode==='endgames')heading.append(button(t('returnPuzzle'),()=>{
       returningReviewPath=analysis.reviewPath;
       mode=analysis.returnMode??'play';
       render();
