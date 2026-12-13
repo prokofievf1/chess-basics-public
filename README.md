@@ -8,7 +8,7 @@ Chess Basics is an offline chess course for beginners and returning players. Its
 
 Study **799 positions across 14 topics**. Start with two kings and a pawn, then explore bishop diagonals, rook checks, fortresses and promotion races. Some positions appear twice with the same pieces and the opposite side to move. Play both to discover when one extra tempo changes a win into a draw.
 
-Follow a guided line, then play it twice from memory. Compare the critical move with a line that gives away the win or draw. If another move preserves the result, the lesson acknowledges it and returns to the line being taught. Open the analysis board to explore your own idea.
+Follow a guided line, then play it twice from memory. Compare the critical move with a line that gives away the win or draw. In independent practice, try a different winning or drawing move. Where a verified branch is available, the opponent replies and you must preserve the result once more. Guided lines and specific mating or promotion tasks keep their teaching goal. Replay your last completed line from the position list. Open the analysis board to explore your own idea.
 
 Scheduled reviews change the board orientation or swap colors. Retry individual missed moves and return to unfinished lessons without starting over.
 

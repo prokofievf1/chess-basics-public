@@ -149,17 +149,22 @@ function transform(q,k){
  if(k&1)rows=rows.map(r=>[...r].reverse().join(''));
  if(k&2){rows.reverse();rows=rows.map(r=>r.replace(/[a-z]/gi,c=>c===c.toLowerCase()?c.toUpperCase():c.toLowerCase()));f[1]=flip(f[1])}
  f[0]=rows.join('/');if(f[3]!=='-')f[3]=sq(f[3],k);
- return {...q,...(q.contrast?{contrast:[q.contrast[0],q.contrast[1].map(move)]}:{}),fen:f.join(' '),side:k&2?flip(q.side):q.side,steps:q.steps.map(([m,a])=>a?[move(m),a.map(move)]:[move(m)])}
+ const alternatives={};
+ for(const [index,choices] of Object.entries(q.alternatives||{})){
+  alternatives[index]=Object.fromEntries(Object.entries(choices).map(([m,[reply,answers]])=>
+    [move(m),[move(reply),answers.map(move)]]));
+ }
+ return {...q,...(q.alternatives?{alternatives}:{}),...(q.contrast?{contrast:[q.contrast[0],q.contrast[1].map(move)]}:{}),fen:f.join(' '),side:k&2?flip(q.side):q.side,steps:q.steps.map(([m,a])=>a?[move(m),a.map(move)]:[move(m)])}
 }
 const data=()=>saved.endgames??={records:{}}, rec=q=>data().records[q.id]||{};
 const due=q=>rec(q).due<=Date.now(), missed=q=>!!rec(q).errors?.length;
-const goal=q=>tr(q.win?'走棋取胜|走棋取勝|Play to win|Vyhrajte|Pelaa voitosta|Добейтесь победы|Wygraj|Gewinne die Partie|勝ちを目指す':'守住和棋|守住和棋|Hold the draw|Udržte remízu|Pidä tasapeli|Удержите ничью|Utrzymaj remis|Halte remis|引き分けを守る');
+const goal=q=>q.finish==='mate'?tr('完成将杀|完成將殺|Deliver mate|Dejte mat|Tee matti|Поставьте мат|Daj mata|Setze matt|メイトする'):q.finish==='promote'?tr('升变并保持胜势|升變並保持勝勢|Promote and keep the win|Proměňte pěšce a udržte výhru|Korota ja säilytä voitto|Превратите пешку и сохраните выигрыш|Promuj piona i utrzymaj wygraną|Wandle um und behalte den Gewinn|昇格して勝ちを保つ'):tr(q.win?'走棋取胜|走棋取勝|Play to win|Vyhrajte|Pelaa voitosta|Добейтесь победы|Wygraj|Gewinne die Partie|勝ちを目指す':'守住和棋|守住和棋|Hold the draw|Udržte remízu|Pidä tasapeli|Удержите ничью|Utrzymaj remis|Halte remis|引き分けを守る');
 const go=(s,fn)=>button(tr(s),fn,'button button-empty');
-let group=null,playing=false,hint=0,msg='',cursor=null;
+let replay=null,group=null,playing=false,hint=0,msg='',cursor=null;
 function saveSession(){data().session.updated=Date.now();remember()}
 function update(){saveSession();render()}
-function open(){migrate(data());mode='endgames';group=null;playing=false;render()}
-function resume(){playing=true;hint=0;msg='';cursor=null;if(!data().session.updated)saveSession();else remember();render()}
+function open(){replay=null;migrate(data());mode='endgames';group=null;playing=false;render()}
+function resume(){replay=null;playing=true;hint=0;msg='';cursor=null;if(!data().session.updated)saveSession();else remember();render()}
 const slot=s=>s.id+'-'+s.kind;
 const eligible=(q,kind)=>q&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
 const label=s=>tr(({learn:'学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',test:'测验|測驗|Test|Test|Testi|Проверка|Test|Test|テスト',review:'复习|複習|Review|Opakování|Kertaus|Повторение|Powtórka|Wiederholen|復習',errors:'错步|錯步|Mistakes|Chyby|Virheet|Ошибки|Błędy|Fehler|ミス'})[s.kind]);
@@ -176,7 +181,7 @@ function start(list,kind,keepQueue=false){
  if(d.paused[key]){
  d.session=d.paused[key];delete d.paused[key];
  if(!keepQueue)d.session.queue=list.slice(1).map(x=>x.id);
- if(kind==='errors')d.session.ply=rec(q).errors[0];
+ if(kind==='errors'&&!d.session.branch)d.session.ply=rec(q).errors[0];
  resume();return
  }
  d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:kind==='review'?1+((rec(q).lastK??1)%3):kind==='errors'?(rec(q).lastK??1):1,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
@@ -204,7 +209,16 @@ function menu(){
  if(fresh.length)list.append(button(tr('学习新局面|學習新局面|Learn new positions|Učit se nové pozice|Opiskele uusia asemia|Изучить новые позиции|Poznaj nowe pozycje|Neue Stellungen lernen|新しい局面を学ぶ'),()=>start(fresh,'learn')));
  items.forEach((q,i)=>{
  const row=make('div','eg-row');
- row.append(make('strong','',(i+1)+' · '+caption(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':''),go('学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',()=>start([q],'learn')),go('测验|測驗|Test|Test|Testi|Проверка|Test|Test|テスト',()=>start([q],'test')));list.append(row)})
+ row.append(make('strong','',(i+1)+' · '+caption(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':''),go('学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',()=>start([q],'learn')),go('测验|測驗|Test|Test|Testi|Проверка|Test|Test|テスト',()=>start([q],'test')));
+ const last=rec(q).replay;
+ if(last){
+   const review=go('回看|回看|Replay|Přehrát|Toisto|Просмотр|Odtwórz|Nachspielen|再生',()=>{
+     replay={...last,id:q.id,done:true,round:3,kind:'replay'};
+     cursor=0;playing=true;hint=0;msg='';render()
+   });
+   review.classList.add('eg-replay');row.append(review)
+ }
+ list.append(row)})
  }else groupOrder.forEach((g,i)=>{
  const set=items.filter(q=>q.group===g),n=set.filter(q=>rec(q).due).length;
  const row=button('',()=>{group=g;render()},'eg-row');
@@ -215,38 +229,72 @@ function menu(){
 }
 
 function move(b,m){return b.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]})}
+// An independent alternative has its own reply and one more decision.
+// Persist only the moves selected by the student, never a copied solution tree.
+function attemptSteps(q,s){
+ const branch=s.branch;
+ if(!branch)return q.steps;
+ const {index,first,last}=branch;
+ const steps=q.steps.slice(0,index);
+ steps.push([first,q.steps[index][1]]);
+ const follow=branch.finish?null:q.alternatives?.[index]?.[first];
+ if(follow){
+  const [reply,answers]=follow;
+  steps.push([reply]);
+  if(answers.length)steps.push([last||answers[0],answers]);
+ }
+ return steps
+}
 function train(){
- const d=data(),s=d.session,q=transform(EndgameData.find(x=>x.id===s.id),s.k^1),steps=q.steps;
+ const d=data(),s=replay||d.session,q=transform(EndgameData.find(x=>x.id===s.id),s.k^1),steps=attemptSteps(q,s);
  const b=new Chess(q.fen),history=[],at=cursor??s.ply,active=!s.done&&cursor===null;
  for(let i=0;i<at;i++)history.push(move(b,steps[i][0]));
  const color=b.turn()==='w'?'white':'black',last=history.at(-1),expected=steps[at]?.[0];
  app.className='course-screen';
  const head=make('div','course-heading'),layout=make('div','course-grid'),left=make('section','course-board-side'),holder=make('div','course-board-holder'),panel=make('section','course-panel eg-panel');
- holder.id='course-board';head.append(make('h1','',caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{group=q.group;playing=false;render()}));
+ holder.id='course-board';head.append(make('h1','',caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{group=q.group;replay=null;playing=false;render()}));
  left.append(holder);layout.append(left,panel);app.append(head,layout);
  function error(){
- if(!s.errors.includes(at))s.errors.push(at);
- d.records[q.id]={...rec(q),lastK:s.k,errors:[...new Set([...(rec(q).errors||[]),at])].sort((a,b)=>a-b)};saveSession()
+ const mistake=s.branch?.index??at;
+ if(!s.errors.includes(mistake))s.errors.push(mistake);
+ d.records[q.id]={...rec(q),lastK:s.k,errors:[...new Set([...(rec(q).errors||[]),mistake])].sort((a,b)=>a-b)};saveSession()
  }
  function answer(m){
  if(!holder.isConnected||!active)return;
  const u=m.from+m.to+(m.promotion||'');
- if(u!==expected){
  const ok=steps[at][1].includes(u);
+ const follow=q.alternatives?.[at]?.[u];
+ // A won tablebase position is not necessarily a completed mating exercise.
+ // Also keep an explicit promotion goal when the model ends by promoting.
+ const mateGoal=q.finish==='mate';
+ const promotionGoal=q.finish==='promote';
+ const immediateMate=m.san.endsWith('#');
+ const immediatePromotion=q.win&&m.promotion==='q'&&['one','pair'].includes(q.group);
+ const completedGoal=immediateMate||immediatePromotion||promotionGoal&&!!m.promotion;
+ const guided=u!==expected&&!s.branch&&!immediateMate&&!immediatePromotion&&(mateGoal||promotionGoal&&!(m.promotion&&at===steps.length-1)||s.round===1&&follow);
+ if(!ok||guided){
  if(!ok)error();
  msg=m.san+' · '+tr(ok?(q.win?'也能赢。请沿示范路线继续。|也能贏。請沿示範路線繼續。|Also wins. Follow the model line here.|Také vyhrává. Pokračujte podle ukázky.|Tämäkin voittaa. Jatka mallin mukaan.|Так тоже можно выиграть. Продолжите по образцу.|Ten ruch też wygrywa. Zagraj zgodnie z przykładem.|Gewinnt auch. Folge hier der Beispielvariante.|この手でも勝てます。ここでは模範手順を試しましょう。':'也能守和。请沿示范路线继续。|也能守和。請沿示範路線繼續。|Also draws. Follow the model line here.|Také remizuje. Pokračujte podle ukázky.|Tämäkin pitää tasapelin. Jatka mallin mukaan.|Так тоже можно сделать ничью. Продолжите по образцу.|Ten ruch też remisuje. Zagraj zgodnie z przykładem.|Hält auch remis. Folge hier der Beispielvariante.|この手でも引き分けられます。ここでは模範手順を試しましょう。'):(q.win?'失去胜势，再试一次。|失去勝勢，再試一次。|No longer winning. Try again.|Výhra je pryč. Zkuste to znovu.|Voitto karkasi. Yritä uudelleen.|Выигрыш упущен. Попробуйте ещё раз.|To traci wygraną. Spróbuj ponownie.|Der Gewinn ist vergeben. Versuche es erneut.|勝ちを逃しました。もう一度考えましょう。':'无法守和，再试一次。|無法守和，再試一次。|This loses. Try again.|Tento tah prohrává. Zkuste to znovu.|Tämä siirto häviää. Yritä uudelleen.|Этот ход проигрывает. Попробуйте ещё раз.|Ten ruch przegrywa. Spróbuj ponownie.|Dieser Zug verliert. Versuche es erneut.|この手では負けます。もう一度考えましょう。'));
  hint=ok?2:1;render();return
  }
  playMoveSound();hint=0;msg='';
+ if(s.branch){
+  s.branch.last=u
+ }else if(u!==expected){
+  s.branch={index:at,first:u,finish:!!completedGoal};
+  if(follow?.[1].length&&!completedGoal){
+   s.ply=at+2;update();return
+  }
+ }
  if(s.kind==='errors'){
- const r=rec(q);r.errors=r.errors.filter(i=>i!==at);
- if(r.errors.length){s.ply=r.errors[0];update();return}
- }else if(at+2<steps.length){s.ply=at+2;update();return}
- if(s.round<3){s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
- s.done=true;s.ply=at+1;
+ const r=rec(q);r.errors=r.errors.filter(i=>i!==(s.branch?.index??at));
+ if(r.errors.length){delete s.branch;s.ply=r.errors[0];update();return}
+ }else if(!s.branch&&at+2<steps.length){s.ply=at+2;update();return}
+ if(s.round<3){delete s.branch;s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
+ s.done=true;s.ply=s.branch?attemptSteps(q,s).length:at+1;
  if(s.kind!=='errors'){
  const r=rec(q),early=r.due>Date.now()&&!s.errors.length,stage=s.errors.length?0:early?r.stage:Math.min(6,(r.stage??-1)+1);
- d.records[q.id]={...r,lastK:s.k,reviewed:Date.now(),stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
+ d.records[q.id]={...r,replay:{k:s.k,ply:s.ply,branch:s.branch||null},lastK:s.k,reviewed:Date.now(),stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
  }
  update()
  }
@@ -264,6 +312,9 @@ function train(){
  }
  panel.append(make('h2','',s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/3 · '+tr(guide?'跟随示范|跟隨示範|Guided|S nápovědou|Ohjattu harjoitus|С подсказками|Z podpowiedziami|Mit Anleitung|ガイド付き':'独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):goal(q)));
  if(guide||s.done)panel.append(make('p','eg-theory',q.group==='one'?pawnPlan(q).text:notes[focus[q.id]||themes[q.id]]?tr(notes[focus[q.id]||themes[q.id]]):tr(lessons[q.group],9)));
+ if(s.branch&&active)panel.append(make('p','eg-feedback',tr(q.win?
+ '这步也能赢。对方已经应招，继续保持胜势。|這步也能贏。對方已經應招，繼續保持勝勢。|This also wins. Find a winning move after the reply.|Tento tah také vyhrává. Udržte výhru po odpovědi.|Tämäkin voittaa. Säilytä voitto vastauksen jälkeen.|Так тоже можно выиграть. Сохраните выигрыш после ответа.|Ten ruch też wygrywa. Utrzymaj wygraną po odpowiedzi.|Auch das gewinnt. Finde nach der Antwort einen Gewinnzug.|この手でも勝てます。相手の応手後も勝ちを保ちましょう。':
+ '这步也能守和。对方已经应招，再找一步守和。|這步也能守和。對方已經應招，再找一步守和。|This also draws. Hold the draw after the reply.|Tento tah také remizuje. Udržte remízu po odpovědi.|Tämäkin pitää tasapelin. Pidä se myös vastauksen jälkeen.|Этот ход тоже ведёт к ничьей. Удержите её после ответа.|Ten ruch też remisuje. Utrzymaj remis po odpowiedzi.|Auch das hält remis. Halte die Stellung nach der Antwort.|この手でも引き分けです。相手の応手後も引き分けを保ちましょう。')));
  if(active){
  panel.append(make('p','task-side'+(color==='black'?' black-side':''),tr(color==='white'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番')+' · '+goal(q)));
 
@@ -277,7 +328,7 @@ function train(){
  if(at<s.ply||s.done&&at<steps.length)nav.append(go('下一步|下一步|Next move|Další tah|Seuraava siirto|Следующий ход|Następny ruch|Nächster Zug|次の手',()=>seek(at+1)));
  if(!s.done&&!active)nav.append(button(tr('继续练习|繼續練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'),()=>seek(null)));
  nav.append(go('分析局面|分析局面|Analyze|Analyzovat|Analysoi|Анализ|Analizuj|Analysieren|分析',()=>{analysis={fen:b.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:[],ply:0,selected:0};mode='analysis';render()}));panel.append(nav);
- if(s.done){
+ if(s.done&&!replay){
  const ids=new Map(catalog().map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
  const twin=partners.get(q.id);
  if(twin&&s.kind==='learn'&&(!rec(twin).due||!rest.length)){
@@ -287,13 +338,13 @@ function train(){
  panel.append(swap)
  }
  if(rest.length&&(rest[0]!==twin||s.kind!=='learn'))panel.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>start(rest,s.afterRetry||s.kind)));
- if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
+ if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
  panel.append(go('再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',()=>start([q],'test')))
  }
  if(q.contrast&&(s.done||guide&&at===q.contrast[0])){
   const [index,wrong]=q.contrast,root=new Chess(q.fen);
-  for(const [m] of steps.slice(0,index))move(root,m);
-  const good=steps.slice(index,index+4).map(x=>x[0]);
+  for(const [m] of q.steps.slice(0,index))move(root,m);
+  const good=q.steps.slice(index,index+4).map(x=>x[0]);
   const box=make('section','eg-compare');
   box.append(make('strong','',tr('关键分岔|關鍵分岔|Critical choice|Klíčová volba|Ratkaiseva valinta|Ключевой выбор|Kluczowy wybór|Kritische Entscheidung|分岐点')));
   const labels=q.win?

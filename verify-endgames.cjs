@@ -3,7 +3,7 @@ const ctx=vm.createContext({});
 for(const f of ['vendor/rules','endgame-data','endgames'])vm.runInContext(fs.readFileSync('ui/'+f+'.js','utf8'),ctx);
 const {Chess,EndgameData:bank,Endgames:e}=vm.runInContext('({Chess,EndgameData,Endgames})',ctx);
 assert.equal(new Set(bank.map(q=>q.id)).size,bank.length);
-let plies=0;
+let plies=0, alternatives=0;
 for(const q of bank)for(const k of [0,2,3]){
  const p=e.transform(q,k),b=new Chess(p.fen);
  assert.deepEqual(e.transform(p,k),q);
@@ -14,16 +14,37 @@ for(const q of bank)for(const k of [0,2,3]){
    for(const [uci] of p.steps.slice(0,index))assert(e.move(probe,uci));
    for(const uci of line)assert(e.move(probe,uci))
  }
- for(const [m,a] of p.steps){
+ for(const [index,[m,a]] of p.steps.entries()){
  assert.equal(!!a,b.turn()===p.side);
  if(a){
  assert(a.includes(m));
  const legal=new Set(b.moves({verbose:true}).map(x=>x.from+x.to+(x.promotion||'')));
  for(const x of a)assert(legal.has(x),q.id+' '+x)
+ for(const first of a){
+   if(p.finish||first===m||index+1===p.steps.length||['Q','R','BB'].includes(p.group))continue;
+   const line=p.alternatives?.[index]?.[first];
+   assert(e.move(b,first));
+   if(!line){
+     assert(b.isGameOver()||(['one','pair'].includes(p.group)&&p.win&&first.endsWith('q')),q.id+' missing reply '+first);
+   }else{
+     const [reply,answers]=line;
+     assert(e.move(b,reply));assert.equal(b.turn(),p.side);
+     if(!answers.length)assert(b.isGameOver());
+     else{
+       const next=new Set(b.moves({verbose:true}).map(x=>x.from+x.to+(x.promotion||'')));
+       for(const x of answers)assert(next.has(x),q.id+' alternative '+x)
+     }
+     b.undo();alternatives++;
+   }
+   b.undo();
+ }
  }
  assert(e.move(b,m));plies++
  }
+ if(p.finish==='mate')assert(b.isCheckmate());
+ if(p.finish==='promote')assert(p.steps.at(-1)[0].length===5&&p.win);
 }
+console.log(alternatives,'mirrored alternative branches');
 console.log(bank.length,'positions',plies,'plies across all reflections');
 
 
