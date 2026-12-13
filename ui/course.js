@@ -577,6 +577,8 @@ function basicsDirectory(overview){
    const count=make('div','eg-count');
    count.append(make('span','',progress.value+' / '+keys.length+' '+t('complete')),make('small','',percent(keys)+'%'));
    card.append(make('strong','',lessonTitle(i)),make('small','eg-percent',topics.join(' · ')),count,progress);
+   const feature=GameSeminars.badge(i+1);
+   if(feature)card.insertBefore(make('small','basic-feature',feature),count);
    list.append(card)
  });
  return list
@@ -632,6 +634,7 @@ function renderMenu(){
     }
     contents.append(row);
   });
+  GameSeminars.insert(contents,ids);
   const past=(saved.groupArchive??[]).filter(entry=>pageFor(entry.topic)===page&&
     (Number.isInteger(entry.total)||entry.attempt?.scores?.some(Number.isInteger)));
   if(past.length){
@@ -758,6 +761,7 @@ function render(){
   if(mode==='hub'){renderHub();return;}
   if(mode==='opening'){Openings.view();return;}
   if(mode==='endgames'){Endgames.view();return;}
+  if(mode==='seminar'){GameSeminars.view();return;}
   if(mode==='basics'){basicsDirectory(true);return;}
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}

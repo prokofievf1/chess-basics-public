@@ -22,6 +22,7 @@ jobs:
       - run: node test-openings.cjs
       - run: node verify-bank.cjs
       - run: node verify-rules.cjs
+      - run: node verify-seminars.cjs
       - run: node verify-endgames.cjs
       - uses: actions/upload-pages-artifact@v3
         with:

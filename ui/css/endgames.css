@@ -193,3 +193,21 @@ body:has(#course.eg-menu){background:color-mix(in srgb,var(--surface) 94%,#80746
 .basic-preview:hover{text-decoration:underline}
 #course .basic-topic .course-row-details{flex:1;min-width:0}
 #course .basic-topic .basic-progress{width:100%;height:8px;accent-color:#1476d7}#course .example-moves~.feedback{white-space:pre-line}
+#course .basic-study{display:grid;gap:7px;min-width:0;text-align:left;background:var(--surface);border:1px solid var(--directory-line);border-left:4px solid var(--accent);border-radius:8px;color:var(--directory-text);font:inherit;padding:18px;cursor:pointer;text-transform:none;white-space:normal}
+#course .basic-study small{font-weight:650;color:var(--accent)}
+#course .basic-study strong{font-size:19px}
+#course .basic-study span{font-size:14px;color:var(--directory-muted)}
+#course .basic-study:hover{border-color:var(--accent)}
+#course .study-panel h2{font-size:clamp(18px,2vw,24px);line-height:1.35}
+#course .study-panel h3{margin:8px 0;font-size:16px}
+#course .study-panel p:not(.task-side){line-height:1.75;background:none;padding:0;margin:10px 0}
+.study-choices,.study-score{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+#course .study-choices .button{flex:1;min-width:96px;text-transform:none;overflow-wrap:anywhere;white-space:normal}
+#course .study-score .button{margin:0;padding:7px 9px;min-height:36px;font:600 16px/1.35 'Segoe UI',sans-serif;letter-spacing:normal;color:var(--directory-text);background:var(--wash);text-transform:none}
+#course .study-score .button[aria-current=step]{background:#1543be;color:white}
+.study-full{border-block:1px solid var(--directory-line);margin:14px 0}
+.study-full summary{color:var(--accent);cursor:pointer;padding:12px 0;font-weight:600}
+#course .study-score .move-number{color:inherit;margin-right:4px;opacity:.8}
+@media(max-width:600px){#course .study-panel .button{font-size:14px;padding:8px}#course .study-panel p:not(.task-side){font-size:15px;line-height:1.6}}
+.study-panel .basic-steps{align-items:center;flex-wrap:wrap}.study-position{font-size:16px;white-space:nowrap}#course .study-panel .study-choices .button{min-width:min(100%,108px)}
+.basic-feature{font-size:13px;font-weight:600;color:var(--accent);line-height:1.45}
