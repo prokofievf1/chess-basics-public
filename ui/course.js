@@ -627,7 +627,23 @@ function renderHub(){
     app.append(button(t('resume')+' · '+name(last.key)+' →',()=>topic(last.key),'hub-resume'));
   }
 }
+function endgameDirectory(){
+  return mode==='hub'||mode==='endgames'&&!Endgames.inTraining();
+}
+if(window.ChessCloud?.active){
+  const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&endgameDirectory())ChessCloud.sync()};
+  window.addEventListener('focus',checkProgress);
+  window.addEventListener('endgame-sync',()=>{
+    if(!window.__courseReady||!endgameDirectory()||app.querySelector('.eg-settings[open]'))return;
+    if(ChessCloud.takeEndgames(saved)){
+      const scroll=app.scrollTop;
+      render();app.scrollTop=scroll
+    }
+  });
+  setInterval(checkProgress,20000)
+}
 function render(){
+  if(window.ChessCloud?.active&&endgameDirectory())ChessCloud.takeEndgames(saved);
   playback++;
   busy=false;
   wrongPreview=false;

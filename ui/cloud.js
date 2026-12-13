@@ -109,7 +109,10 @@ window.ChessCloud=(()=>{
        const remote=JSON.parse(row.payload);
        const value=merge(c.base,c.value,remote,k);
        if(k==='books'&&value?.books?.length&& !value.books[value.active])value.active=0;
-       if(ready&&!same(c.value,value))changed=true;
+       if(ready&&!same(c.value,value)){
+         if(k==='course'&&value?.endgames&&!same(c.value?.endgames,value.endgames))incomingEndgames=true;
+         if(k!=='course'||!same({...c.value,endgames:null},{...value,endgames:null}))changed=true;
+       }
        Object.assign(c,{base:remote,value,rev:row.revision});await persist(k);
      }
      if(same(c.value,c.base))continue;
@@ -121,6 +124,18 @@ window.ChessCloud=(()=>{
      c.rev=updated.revision;c.base=value;await persist(k);
    }
  }
+ // Adopt only the endgame slice, and only at a safe navigation boundary.
+ let incomingEndgames=false;
+ function takeEndgames(state){
+   const current=cache.course?.value?.endgames;
+   if(!ready||!uid||!incomingEndgames||!current)return false;
+   check();
+   incomingEndgames=false;
+   const next=mergeEndgames(shown.course?.endgames,state.endgames||{},current);
+   shown.course??={};shown.course.endgames=copy(current);
+   if(same(state.endgames,next))return false;
+   state.endgames=copy(next);return true
+ }
  function sync(){
    if(!db||!uid)return Promise.resolve(false);
    if(running)return running;
@@ -129,7 +144,8 @@ window.ChessCloud=(()=>{
      for(let i=0;i<4;i++){
        try{await transfer()}catch(e){if(e.status===409)continue;throw e}
        if(sections.every(k=>same(cache[k].value,cache[k].base))){
-         status(changed?t('有新进度，点击同步载入','有新進度，點擊同步載入','New progress available. Sync to reload.'):t('已同步','已同步','Synced'));
+         if(incomingEndgames&&typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('endgame-sync'));
+         status(changed||incomingEndgames?t('有新进度，点击同步载入','有新進度，點擊同步載入','New progress available. Sync to reload.'):t('已同步','已同步','Synced'));
          document.getElementById('cloud-open').textContent=label();return true;
        }
      }
@@ -217,7 +233,7 @@ window.ChessCloud=(()=>{
    }
    let action;
    if(uid){
-     button(t('立即同步','立即同步','Sync now'),async()=>{if(await sync()&&changed)location.reload()},true);
+     button(t('立即同步','立即同步','Sync now'),async()=>{if(await sync()&&(changed||incomingEndgames))location.reload()},true);
      action=button(t('修改密码','修改密碼','Change password'),async()=>{
        if(!form.reportValidity())return;
        await lock(async()=>request('/auth/v1/user',{password:pw.value},await token(),'PUT'));
@@ -236,7 +252,7 @@ window.ChessCloud=(()=>{
    button(t('关闭','關閉','Close'),()=>d.close());
    document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
  }
- return {active:!!uid,storage,panel,label,sync,books:()=>copy(shown.books),
+ return {active:!!uid,storage,panel,label,sync,takeEndgames,books:()=>copy(shown.books),
  async commitBooks(data){
    check();
    if(!ready||!db)throw Error('Storage unavailable');

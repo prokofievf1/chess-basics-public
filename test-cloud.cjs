@@ -57,6 +57,13 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
  read.state.endgames.records.q2={errors:[2],stage:2,due:500,reviewed:300};
  parallel.state.endgames.records.q2={errors:[0],stage:3,due:900,reviewed:250};
  read.save();parallel.save();assert(await read.cloud.sync());assert(await parallel.cloud.sync());
+ assert(await read.cloud.sync());
+ assert.equal(read.state.endgames.suspended.q1,true);
+ assert(read.cloud.takeEndgames(read.state));
+ assert(!read.cloud.takeEndgames(read.state));
+ assert.equal(read.state.endgames.suspended.q1,false);
+ assert.equal(read.state.endgames.preferences.order,'moves');
+ assert.equal(read.state.endgames.session.ply,6);
  const final=(await device('eg')).state.endgames;
  assert.equal(final.preferences.intervals[0],2);assert.equal(final.preferences.order,'moves');
  assert.equal(final.suspended.q1,false);

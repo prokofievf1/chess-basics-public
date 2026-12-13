@@ -405,7 +405,7 @@ function menu(){
  }
  if(old&&!s.done&&eligible(old,s.kind)&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
  const tools=make('div','eg-actions');actions(items,tools);app.append(tools);
- const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(go(label({kind:'errors'})+' · '+retry.length,()=>start(retry,'errors')))
+ const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(button(tr('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習')+' · '+retry.length,()=>start(retry,'errors'),'button button-empty eg-retry'))
  app.append(bar,studyControls());if(items.some(q=>rec(q).due))app.append(plan(items));
  const list=make('div','eg-list');
  if(group){
@@ -688,6 +688,7 @@ function train(){
    if(selected)notation.scrollTop=Math.max(0,selected.offsetTop-notation.offsetTop-25)
  }else if(s.done)panel.insertBefore(notation,nav);else if(!active)panel.append(notation)
 }
+function inTraining(){return playing}
 function view(){if(playing&&(replay||data().session))train();else menu()}
-return {open,view,transform,move,hub}
+return {open,view,transform,move,hub,inTraining}
 })();
