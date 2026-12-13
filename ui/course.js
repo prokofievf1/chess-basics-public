@@ -427,20 +427,50 @@ function questionText(example){
   const role=example.role??firstRole(example);
   return txt('goals',example.goal,language===2?t(role).toLowerCase():t(role));
 }
-function examples(){
-  const data=questions[key];
-  const topic=themeFor(key);
+function examples(id=key){
+  const data=questions[id];
+  const topic=themeFor(id);
   if(topic==='setup')return [{fen:exerciseBank.setup[0].fen,setup:true}];
   if(topic==='castling'){return [data.find(x=>x.goal==='castleShort')||data[0],data.find(x=>x.goal==='castleLong')||data[1],courseLocales.cases.castling];}
   if(topic==='pawn')return [data.find(x=>x.goal==='pawnAdvance')||exerciseBank.pawn.find(x=>x.goal==='pawnAdvance'),data.find(x=>x.goal==='promote')||exerciseBank.pawn[0],courseLocales.cases.pawn];
   if(data[0].targets)return [data[0],exerciseBank[topic].find(x=>x.goal==='roleCapture')||data[1],courseLocales.cases[topic]];
   if(courseLocales.cases[topic])return [data[0],data[1],courseLocales.cases[topic]];
-  if(studyPages.has(key)){
+  if(studyPages.has(id)){
     const demonstrations=data.filter(question=>question.line?.length||question.answer||question.count!==undefined||question.moves.length);
-    if(!demonstrations.length&&data[0].drill&&puzzleBank[themeFor(key)])return puzzleBank[themeFor(key)].filter(question=>question.line.length).slice(0,3);
+    if(!demonstrations.length&&data[0].drill&&puzzleBank[themeFor(id)])return puzzleBank[themeFor(id)].filter(question=>question.line.length).slice(0,3);
     return (demonstrations.length?demonstrations:data).slice(0,3);
   }
   return [data[0],data[2],data[4]];
+}
+
+function previewLesson(id,index=0){
+  page=pageFor(id);key=id;number=0;caseIndex=index;mode='rules';
+  if(!saved.attempts[id])saveScreen('rules');
+  prepare();render()
+}
+function studyPath(q,pos){
+  if(isDevelopment(q.goal)){
+    const dev=developmentOptions(pos,q.goal);
+    const best=dev.options.find(o=>o.score===dev.best);
+    if(best)return [lichessPuzzle.uciFor(best.move)]
+  }
+  return q.line??(q.targets?shortestRoute(q):q.moves?.slice(0,1)??[])
+}
+const basicScores=new WeakMap();
+function exampleSummary(q){
+  if(q.setup)return t('setupSequence');
+  if(q.count!==undefined||q.goal==='squareLoose'||q.goal==='setupMissing')return questionText(q);
+  if(q.answer)return txt('caseTopics',q.goal);
+  if(basicScores.has(q))return basicScores.get(q);
+  const pos=lessonPosition(q);
+  const notation=studyPath(q,pos).map((uci,i)=>{
+    if(q.targets)return uci.slice(0,2)+'–'+uci.slice(2,4);
+    const move=playUci(pos,uci);
+    const n=move.before.split(' ')[5];
+    return (move.color==='w'?n+'.':i===0?n+'...':'')+move.san
+  }).join(' ');
+  if(notation)basicScores.set(q,notation);
+  return notation
 }
 function prepare(){
   playback++;
@@ -464,56 +494,123 @@ function status(text,bad=false){
   const area=$('feedback');
   if(area){area.textContent=text;area.classList.toggle('bad',bad);}
 }
+const basicsText={
+ uncovered:'让开线路后出现的攻击|讓開路線後出現的攻擊|Newly uncovered attacks|Odkryté útoky|Paljastuneet hyökkäykset|Вскрытые нападения|Odsłonięte ataki|Abzugsangriffe|開いたラインからの攻撃',
+ castle:'王和车在同一步到位|王和車在同一步到位|King and rook move together|Král a věž táhnou současně|Kuningas ja torni siirtyvät yhdessä|Король и ладья ходят вместе|Król i wieża ruszają się razem|König und Turm ziehen gleichzeitig|キングとルークを同時に動かす',
+ ep:'被吃掉的兵原先在|被吃掉的兵原先在|Captured pawn’s square|Pole sebraného pěšce|Lyödyn sotilaan ruutu|Поле взятой пешки|Pole zbitego piona|Feld des geschlagenen Bauern|取られたポーンの元のマス',
+
+ threats:'这枚棋子同时攻击|這枚棋子同時攻擊|This piece attacks|Tato figura napadá|Tämä nappula uhkaa|Эта фигура атакует|Ta figura atakuje|Diese Figur greift an|この駒の攻撃先',
+ replies:'合法应将|合法應將|Legal replies|Legální odpovědi|Lailliset vastaukset|Допустимые ответы|Legalne odpowiedzi|Legale Antworten|合法な応手',
+ recapture:'可以回吃的走法|可以回吃的著法|Possible recaptures|Možná dobrání|Mahdolliset takaisinlyönnit|Возможные ответные взятия|Możliwe odbicia|Mögliche Rückschläge|取り返す手',
+
+ route:'规划路线|規劃路線|Route planning|Plánování trasy|Reitin suunnittelu|Маршрут фигуры|Planowanie drogi|Wegplanung|経路を考える',
+ roleCapture:'吃子路线|吃子路線|Captures|Braní|Lyönnit|Взятия|Bicia|Schlagen|駒を取る',
+ roleSafe:'安全落点|安全落點|Safe squares|Bezpečná pole|Turvalliset ruudut|Безопасные поля|Bezpieczne pola|Sichere Felder|安全なマス',
+ target:'剩余目标|剩餘目標|Remaining targets|Zbývající cíle|Jäljellä olevat kohteet|Оставшиеся цели|Pozostałe cele|Übrige Ziele|残りの目標',
+ arrived:'所有目标都已到达。|所有目標都已到達。|All targets reached.|Všechny cíle splněny.|Kaikki kohteet saavutettu.|Все цели достигнуты.|Wszystkie cele osiągnięte.|Alle Ziele erreicht.|全目標に到達しました。',
+ check:'王受到攻击。下一步必须解除将军。|王受到攻擊。下一步必須解除將軍。|The king is in check. The next move must remove the threat.|Král je v šachu. Další tah musí šach odvrátit.|Kuningas on shakissa. Seuraavan siirron on torjuttava shakki.|Король под шахом. Следующий ход должен устранить шах.|Król jest szachowany. Następny ruch musi usunąć szacha.|Der König steht im Schach. Der nächste Zug muss das Schach abwehren.|王手です。次の手で必ず王手を解消します。',
+ mate:'王被将军，没有任何合法应法。将杀。|王被將軍，沒有任何合法應法。將殺。|The king is in check with no legal reply. Checkmate.|Král je v šachu a nemá obranu. Mat.|Shakkia ei voi torjua. Shakkimatti.|Шах без возможности защиты. Мат.|Król jest szachowany i nie ma obrony. Mat.|Der König steht im Schach und es gibt keine Abwehr. Schachmatt.|王手を防ぐ合法手がありません。チェックメイトです。',
+ stale:'轮走方没有合法着法，王却没有被将军。逼和。|輪走方沒有合法著法，王卻沒有被將軍。逼和。|No legal move remains, but the king is not in check. Stalemate.|Žádný legální tah, král není v šachu. Pat.|Ei laillista siirtoa, eikä kuningas ole shakissa. Patti.|Нет ходов, но король не под шахом. Пат.|Brak ruchów, król nie jest szachowany. Pat.|Kein legaler Zug, aber kein Schach. Patt.|合法手がなく、王手もかかっていません。ステイルメイトです。',
+ chapters:'章节|章節|Chapters|Kapitoly|Luvut|Главы|Rozdziały|Kapitel|章',
+ learn:'学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',
+ previous:'上一步|上一步|Previous move|Předchozí tah|Edellinen siirto|Предыдущий ход|Poprzedni ruch|Voriger Zug|前の手',
+ forward:'下一步|下一步|Next move|Další tah|Seuraava siirto|Следующий ход|Następny ruch|Nächster Zug|次の手'
+};
+const basicLabel=k=>basicsText[k].split('|')[language];
+function studyName(id){
+  const goal=questions[id]?.[0]?.goal;
+  if(['route','roleCapture','roleSafe'].includes(goal)){
+    const topic=themeFor(id);
+    return localized('themes.'+topic+'.0',courseLocales.themes[topic][0])+' · '+basicLabel(goal)
+  }
+  return name(id)
+}
+const sectionName=id=>{
+ const lesson=pageFor(id),i=pages[lesson]?.indexOf(id)??-1;
+ return i<0?name(id):(lesson+1)+'.'+(i+1)+' — '+studyName(id);
+};
+function openBasics(){mode='basics';render()}
+function basicsDirectory(overview){
+ app.className='eg-menu basics-directory';
+ const ids=overview?pages.flat():pages[page];
+ const head=make('div','course-heading'),book=make('div','eg-book lesson-heading');
+ book.append(make('h1','',overview?hubLabels[language][0]:lessonTitle(page)));
+ if(overview)book.append(make('div','',basicLabel('chapters')));
+ else{
+   const nav=make('nav','eg-switch');
+   const picker=make('select','eg-chapter-picker lesson-select');
+   picker.setAttribute('aria-label',t('chooseLesson'));
+   pages.forEach((_,i)=>picker.append(new Option(lessonTitle(i),String(i))));
+   picker.value=page;picker.onchange=()=>menu(Number(picker.value));
+   for(const step of [-1,1]){
+     const b=button(step<0?'‹':'›',()=>menu(page+step),'eg-switch-arrow');
+     b.disabled=!pages[page+step];b.setAttribute('aria-label',t(step<0?'previousLesson':'nextLesson'));
+     nav.append(b);if(step<0)nav.append(picker)
+   }
+   book.append(nav)
+ }
+ head.append(make('div','eg-cover'),book,button(overview?$('home').textContent:basicLabel('chapters'),overview?showHub:openBasics,'button button-empty'));
+ const layout=make('div','eg-directory'),rail=make('aside','eg-rail'),actions=make('div','eg-actions');
+ const list=make('div',overview?'eg-list eg-grid':'eg-list');
+ const summary=make('div','eg-overview');
+ const meter=make('progress');meter.max=ids.length;meter.value=ids.filter(completed).length;
+ summary.append(make('strong','',percent(ids)+'%'),meter,make('span','',meter.value+' / '+ids.length+' '+t('complete')),make('span','',overview?ids.reduce((n,id)=>n+questions[id].length,0)+[' 题',' 題',' exercises',' úloh',' tehtävää',' упр.',' ćw.',' Aufgaben',' 問'][language]:t('lessonCount',ids.reduce((n,id)=>n+questions[id].length,0))));
+ list.append(summary);
+ const active=ids.includes(saved.location?.key)&&saved.attempts[saved.location.key]?saved.location.key:ids.find(id=>saved.attempts[id]);
+ const nextId=active||ids.find(id=>!completed(id));
+ const records=reviewEntries().filter(r=>ids.includes(r.id));
+ const wrong=records.filter(needsReview);
+ const studyButton=button(nextId?(active?t('resume'):basicLabel('learn')):t('reviewTopic'),()=>topic(nextId||ids[0]),'button eg-learn');
+ const history=button(coachText('history')+' · '+records.length,()=>openReviewLibrary(ids),'button eg-review');
+ history.disabled=!records.length;actions.append(studyButton,history);
+ rail.append(actions);
+ const tools=make('div','basic-tools');
+ if(nextId)tools.append(button(sectionName(nextId),()=>topic(nextId),'basic-next'));
+ if(wrong.length)tools.append(button(coachText('wrongQuestions')+' · '+wrong.length,()=>openReviewLibrary(ids,'wrong'),'basic-next'));
+ tools.append(button(coachText('guide'),openCalculationGuide,'basic-next'),button($('appearance').textContent,appearance,'basic-next'));
+ rail.append(tools);
+ layout.append(list,rail);app.append(head,layout);
+ if(overview)pages.forEach((keys,i)=>{
+   const card=button('',()=>menu(i),'eg-row eg-chapter');
+   const progress=make('progress');progress.max=keys.length;progress.value=keys.filter(completed).length;
+   const topics=[...new Set(keys.map(themeFor))].map(topic=>localized('themes.'+topic+'.0',courseLocales.themes[topic][0]));
+   const count=make('div','eg-count');
+   count.append(make('span','',progress.value+' / '+keys.length+' '+t('complete')),make('small','',percent(keys)+'%'));
+   card.append(make('strong','',lessonTitle(i)),make('small','eg-percent',topics.join(' · ')),count,progress);
+   list.append(card)
+ });
+ return list
+}
 function renderMenu(){
   const ids=pages[page];
-  app.className='course-menu';
-  const top=make('div','lesson-heading');
-  const heading=make('h1','lesson-title',lessonTitle(page));
-  const chooser=make("div","lesson-chooser");
-  chooser.append(heading);
-  const nav=make('nav','lesson-tabs');
-  if(page>0)nav.append(button('← '+t('previousLesson'),()=>menu(page-1),'button button-empty'));
-  const selector=make('select','lesson-select');
-  selector.setAttribute('aria-label',t('chooseLesson'));
-  pageTitles.forEach((_,index)=>{
-    const option=make('option','',lessonTitle(index));
-    option.value=String(index);
-    selector.append(option);
-  });
-  selector.value=String(page);
-  selector.onchange=()=>menu(Number(selector.value));
-  chooser.append(selector);
-  nav.append(chooser);
-  if(page+1<pages.length)nav.append(button(t('nextLesson')+' →',()=>menu(page+1),'button button-empty'));
-  for(const control of nav.querySelectorAll('button')){
-    const label=control.textContent;
-    control.setAttribute('aria-label',label);
-    control.title=label;
-    control.dataset.caption=label.replace(/[←→]/g,'').trim();
-    control.textContent=label.startsWith('←')?'←':'→';
-  }
-  top.append(nav);
-  const progress=make('div','lesson-progress');
-  progress.append(make('span','',ids.filter(completed).length+' / '+ids.length+' '+t('complete')+' · '+percent(ids)+'%'));
-  const bar=make('progress');bar.max=100;bar.value=percent(ids);bar.setAttribute('aria-label',lessonTitle(page));progress.append(bar);
-  progress.append(make('span','',t('lessonCount',ids.reduce((sum,id)=>sum+questions[id].length,0))));
-  const contents=make('ol','course-contents');
+  const contents=basicsDirectory(false);
   ids.forEach((id,index)=>{
-    const row=make('li','course-row');
+    const row=make('div','eg-row basic-topic');
     row.dataset.topic=id;
     row.classList.toggle('is-done',completed(id));
     row.classList.toggle('is-started',!!saved.attempts[id]);
     const label=make('div','course-row-label');
     const section=make('span','course-number',(page+1)+'.'+(index+1));
     const details=make('div','course-row-details');
-    const title=button(name(id),()=>topic(id),'course-topic');
+    const title=button(studyName(id),()=>topic(id),'course-topic');
     row.addEventListener('click',event=>{
       if(!event.target.closest('button,a,select'))title.click();
     });
     const titleHeading=make('h2','course-topic-heading');
     titleHeading.append(title);
     details.append(titleHeading);
+    const sample=examples(id)[0];
+    const preview=button('',()=>previewLesson(id),'basic-preview');
+    preview.setAttribute('aria-label',sectionName(id)+' · '+t('part',1));
+    preview.append(make('span','',t('part',1)),make('span','',exampleSummary(sample)||law(id)));
+    details.append(preview);
     const attempt=saved.attempts[id];
+    if(attempt||completed(id)){
+      const bar=make('progress','basic-progress');
+      bar.max=rounds(id).length;
+      bar.value=attempt?attempt.scores.filter(Number.isInteger).length:bar.max;
+      bar.setAttribute('aria-label',sectionName(id));details.append(bar)
+    }
     const summary=[
       attempt?t('question',attempt.number+1,questions[id].length):null,
       Number.isInteger(saved.best[id])?t('best',saved.best[id],saved.bestMax?.[id]??maxScore(id)):saved.migratedComplete?.[id]?t('previouslyCompleted'):null,
@@ -535,14 +632,6 @@ function renderMenu(){
     }
     contents.append(row);
   });
-  const hero=make('section','lesson-hero');
-  const art=make('div','lesson-art');
-  art.setAttribute('aria-hidden','true');
-  art.append(make('i','orbit'),make('i','silhouette'));
-  hero.append(art,top,progress);
-  app.append(hero);
-  if(page===0)app.append(button(coachText('guide'),openCalculationGuide,'button button-empty course-guide-link'));
-  app.append(contents);
   const past=(saved.groupArchive??[]).filter(entry=>pageFor(entry.topic)===page&&
     (Number.isInteger(entry.total)||entry.attempt?.scores?.some(Number.isInteger)));
   if(past.length){
@@ -558,7 +647,7 @@ function renderMenu(){
       records.append(row);
     }
     history.append(records);
-    app.append(history);
+    contents.append(history);
   }
 }
 function result(){
@@ -606,7 +695,7 @@ function renderHub(){
   app.className='training-hub';
   const labels=hubLabels[language]||hubLabels[2];
   const grid=make('div','hub-grid');
-  const actions=[()=>menu(page),Openings.open,Endgames.open];
+  const actions=[openBasics,Openings.open,Endgames.open];
   hubPaths.forEach((d,i)=>{
     const card=button('',actions[i]||null,'hub-card');
     card.disabled=!actions[i];
@@ -653,7 +742,7 @@ function render(){
   if($('promotion').open)$('promotion').close();
   toolbar();
   if(renderedPanelKey?.startsWith('list:'))directoryScroll.set(renderedPanelKey,app.scrollTop);
-  const panelKey=mode==='menu'?'list:lesson:'+page:
+  const panelKey=mode==='basics'?'list:basics':mode==='menu'?'list:lesson:'+page:
     mode==='library'?'list:history:'+reviewFilter:[mode,key,number].join(':');
   const panelScroll=panelKey===renderedPanelKey?app.querySelector('.course-panel')?.scrollTop??0:0;
   renderedPanelKey=panelKey;
@@ -669,6 +758,7 @@ function render(){
   if(mode==='hub'){renderHub();return;}
   if(mode==='opening'){Openings.view();return;}
   if(mode==='endgames'){Endgames.view();return;}
+  if(mode==='basics'){basicsDirectory(true);return;}
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}
   if(mode==='library'){renderReviewLibrary();return;}
@@ -677,7 +767,7 @@ function render(){
   if(mode==='analysis'){renderAnalysis();return;}
   app.className='course-screen';
   const heading=make('div','course-heading');
-  heading.append(make('h1','',name(key)),button(t('back'),()=>menu(),'button button-empty'));
+  heading.append(make('h1','',sectionName(key)),button(t('back'),()=>menu(),'button button-empty'));
   const layout=make('div','course-grid');
   const boardSide=make('section','course-board-side');
   const holder=make('div','course-board-holder');holder.id='course-board';holder.setAttribute('aria-label',t(mode==='rules'?'demoBoard':'board'));
@@ -753,7 +843,16 @@ function render(){
   const controls=make('div','course-controls');
   if(mode==='rules'){
     controls.classList.add('example-actions');
-    controls.append(button(t('play'),replay,'button button-empty'),button(t('start'),start));
+    if(!item.setup&&!item.answer&&!item.illegal&&item.count===undefined&&(item.line?.length>1||item.targets)){
+      const nav=make('div','basic-steps');
+      for(const delta of [-1,1]){
+        const b=button(delta<0?'‹ '+basicLabel('previous'):basicLabel('forward')+' ›',()=>replay($('example-moves').childElementCount+delta),'button button-empty');
+        b.disabled=delta<0;
+        nav.append(b)
+      }
+      side.append(nav)
+    }
+    controls.append(button(t('play'),()=>replay(),'button button-empty'),button(saved.attempts[key]?t('resume'):t('start'),()=>{if(!resume(key))start()}));
     side.append(controls);
   } else {
     controls.id='practice-controls';
@@ -1418,7 +1517,7 @@ async function playSetup(){
   paint(undefined,undefined,['d1','e1']);
   status(t('setupComplete'));
 }
-async function replay(){
+async function replay(limit=Infinity){
   if(mode!=='rules')return;
   prepare();
   const line=$('example-moves');
@@ -1432,27 +1531,73 @@ async function replay(){
   if(item.goal==='setupMissing'){paint(undefined,undefined,[item.answer]);status(t('setupSquare',item.answer));return;}
   if(item.answer){paint(undefined,undefined,item.goal==='state'?[]:[item.answer]);status(item.goal==='state'?t('state'+item.answer[0].toUpperCase()+item.answer.slice(1)):t(item.goal==='lightCorner'?'lightSquare':'setupSquare',item.answer));return;}
   const token=playback;
-  const development=isDevelopment(item.goal)?developmentOptions(board,item.goal):null;
-  const bestMove=development?.options.find(entry=>entry.score===development.best)?.move;
-  const path=bestMove?[lichessPuzzle.uciFor(bestMove)]:item.line??(item.targets?shortestRoute(item):item.moves.slice(0,1));
+  const path=studyPath(item,board);
   const pace=examplePaces[saved.examplePace]??examplePaces.normal;
   paint();
+  const nav=app.querySelector('.basic-steps');
+  function updateStep(i,played,before){
+    if(nav){nav.firstElementChild.disabled=i===0;nav.lastElementChild.disabled=i>=path.length}
+    if(item.targets){
+      status(remaining.size?basicLabel('target')+' · '+[...remaining].join(' · '):basicLabel('arrived'))
+    }else{
+      const info=board.isCheckmate()?'mate':board.isStalemate()?'stale':board.isCheck()?'check':null;
+      const guidance=info?[basicLabel(info)]:[];
+      if(info==='check')guidance.push(basicLabel('replies')+' · '+board.moves().join(' / '));
+      if(played&&info!=='mate'&&info!=='stale'){
+        const rank=played.to[1];
+        if(played.flags.includes('k')||played.flags.includes('q')){
+          const short=played.to[0]==='g';
+          guidance.push(basicLabel('castle')+' · '+played.from+'–'+played.to+' / '+(short?'h':'a')+rank+'–'+(short?'f':'d')+rank)
+        }
+        if(played.flags.includes('e'))guidance.push(basicLabel('ep')+' · '+played.to[0]+played.from[1]);
+        if(before){
+          const uncovered=[];
+          for(const piece of board.board().flat()){
+            if(!piece||piece.color===played.color)continue;
+            for(const sq of board.attackers(piece.square,played.color)){
+              if(sq===played.to||!['q','r','b'].includes(board.get(sq)?.type)||!before.get(sq)||before.attackers(piece.square,played.color).includes(sq))continue;
+              uncovered.push(sq+' → '+piece.square)
+            }
+          }
+          if(uncovered.length)guidance.push(basicLabel('uncovered')+' · '+uncovered.join(' / '))
+        }
+        const targets=board.board().flat().filter(p=>p&&p.color!==played.color&&board.attackers(p.square,played.color).includes(played.to));
+        if(targets.length>1)guidance.push(basicLabel('threats')+' · '+targets.map(p=>p.square).join(' / '));
+        if(played.captured){
+          const replies=board.moves({verbose:true}).filter(m=>m.to===played.to&&m.captured);
+          if(replies.length)guidance.push(basicLabel('recapture')+' · '+replies.map(m=>m.san).join(' / '))
+        }
+      }
+      if(!guidance.length&&i===path.length&&i&&coachingNote(key,true))guidance.push(coachingNote(key,true));
+      status(guidance.join('\n'));
+      if($('task-side'))$('task-side').hidden=info==='mate'||info==='stale'
+    }
+    if($('task-side')&&!item.targets){
+      $('task-side').textContent=turnText(board.turn());
+      $('task-side').className='task-side '+(board.turn()==='w'?'white-side':'black-side')
+    }
+  }
+  updateStep(0);
   for(const [i,uci] of path.entries()){
-    await new Promise(resolve=>setTimeout(resolve,window.__offlineSmoke?25:i?pace:Math.min(pace,700)));
+    if(i>=limit)break;
+    if(limit===Infinity)await new Promise(resolve=>setTimeout(resolve,window.__offlineSmoke?25:i?pace:Math.min(pace,700)));
     if(token!==playback||mode!=='rules')return;
     const from=uci.slice(0,2),to=uci.slice(2,4);
     const step=make('span');
+    let played,before;
     if(item.targets){
       const piece=board.get(from);
       board.remove(from);board.put(piece,to);collector=to;remaining.delete(to);
       step.className='chess-notation';
       step.textContent=from+'–'+to;
     }else{
-      renderNotation(step,playUci(board,uci),i);
+      if(['discovery','discoveredCheck','doubleCheck','interference','xray'].includes(themeFor(key)))before=new Chess(board.fen());
+      played=playUci(board,uci);renderNotation(step,played,i);
     }
     line.lastElementChild?.removeAttribute('aria-current');
     step.setAttribute('aria-current','step');
     line.append(step);
+    updateStep(i+1,played,before);
     line.hidden=false;
     paint(uci);
   }

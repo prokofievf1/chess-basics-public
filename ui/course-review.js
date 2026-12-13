@@ -44,8 +44,10 @@ function recordQuestion(score,mistake){
   queueReviewSave(recordId,record);
 }
 
-function openReviewLibrary(){
-  reviewFilter='all';
+let historyTopics=null;
+function openReviewLibrary(scope,filter='all'){
+  historyTopics=Array.isArray(scope)?new Set(scope):null;
+  reviewFilter=filter;
   historyPage=0;
   if(mode!=='library'&&(mode!=='record'||reviewFrom!=='library'))libraryFrom=mode==='record'?reviewFrom:mode;
   mode='library';
@@ -89,7 +91,7 @@ function archiveAttemptScores(id){
 }
 
 function reviewTopic(record){
-  if(courseLocales.themes[themeFor(record.id)])return name(record.id);
+  if(courseLocales.themes[themeFor(record.id)])return sectionName(record.id);
   const topic=record.id.split('~')[0];
   return courseLocales.themes[topic]?name(topic):coachText('history');
 }
@@ -110,7 +112,7 @@ function renderReviewLibrary(){
     mode=libraryFrom;
     render();
   },'button button-empty'));
-  const records=reviewEntries();
+  const records=reviewEntries().filter(r=>!historyTopics||historyTopics.has(r.id));
   const filters=make('div','example-picker');
   for(const [value,label] of [['all','allQuestions'],['solved','solvedQuestions'],['wrong','wrongQuestions']]){
     const count=value==='all'?records.length:records.filter(r=>value==='wrong'?needsReview(r):r.score>0).length;

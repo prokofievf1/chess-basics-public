@@ -163,3 +163,33 @@ body:has(#course.eg-menu){background:color-mix(in srgb,var(--surface) 94%,#80746
  #course.eg-menu .course-heading{margin-right:276px;min-height:94px}
 }
 .eg-crumb{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:6px 6px 6px 0}@media(max-width:650px){.eg-crumb{display:none}}
+.basics-directory .eg-cover{background-image:url(../piece/cburnett/wN.svg),linear-gradient(115deg,#183f97 50%,#427bc5 50%)}
+#course.basics-directory .eg-book{display:block;padding:0;margin:0;border:0;background:none}
+.basics-directory .eg-chapter .eg-percent{line-height:1.55}
+.basic-tools{margin-top:16px;background:var(--surface);padding:6px 14px;border-radius:7px;display:grid}
+.basic-next{background:transparent;color:var(--accent);text-align:left;text-transform:none;font:inherit;font-size:15px;line-height:1.45;border:0;padding:12px 0;cursor:pointer}
+.basic-next+.basic-next{border-top:1px solid var(--directory-line)}
+.basic-next:hover{text-decoration:underline}
+#course .basic-topic .course-row-label{display:flex;align-items:flex-start;gap:14px}
+#course .basic-topic .course-number{color:var(--accent);min-width:3em;font-size:15px;padding-top:4px}
+#course .basic-topic .course-topic-heading{margin:0;padding:0}
+#course .basic-topic .course-topic{background:none;border:0;padding:0;text-align:left;font-size:18px;font-weight:650;color:inherit;text-transform:none}
+.basic-topic{cursor:pointer}
+.basic-topic:hover{outline:1px solid var(--accent)}
+.basic-lesson{margin:10px 0;line-height:1.65;font-size:15px;color:var(--directory-muted)}
+#course .basic-topic .topic-count,.basic-topic .course-row-actions{display:block;text-align:right;font-size:14px;color:var(--accent)}
+.basic-steps{display:flex;gap:10px;justify-content:space-between}
+.basic-steps .button{font-size:14px;text-transform:none}
+@media(max-width:900px){
+ .basic-tools{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+ .basic-next+.basic-next{border:0}
+ .basic-next{font-size:13px;padding:5px 0}
+ #course .basic-topic .course-row-label{gap:4px}
+ .basics-directory .eg-switch .lesson-select{position:static;opacity:1;height:auto}
+}
+#course .basic-preview{display:flex;align-items:baseline;gap:12px;background:none;color:inherit;text-transform:none;padding:10px 0;border:0;text-align:left;white-space:normal;line-height:1.55;font:inherit;font-size:15px;cursor:pointer}
+#course .basic-preview span:first-child{color:var(--accent);flex:none;font-weight:600}
+#course .basic-preview span:last-child{font-variant-numeric:tabular-nums;line-height:1.6;overflow-wrap:anywhere}
+.basic-preview:hover{text-decoration:underline}
+#course .basic-topic .course-row-details{flex:1;min-width:0}
+#course .basic-topic .basic-progress{width:100%;height:8px;accent-color:#1476d7}#course .example-moves~.feedback{white-space:pre-line}
