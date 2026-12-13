@@ -292,3 +292,5 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 .lesson-alt summary{color:#3074bd;cursor:pointer;font-size:.94em;font-weight:600}
 .study-panel .lesson-reason{line-height:1.65;margin:.4em 0}
 .study-panel .study-question{font-weight:600}
+
+.study-panel .lesson-switch{flex-wrap:wrap}.study-panel .study-clean,.study-panel .study-round{display:block;margin:.5rem 0;color:var(--blue)}

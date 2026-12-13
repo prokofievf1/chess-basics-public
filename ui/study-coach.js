@@ -2,6 +2,8 @@
 const StudyCoach=(()=>{
  const local=s=>s.split('|')[language];
  const terms={
+ retryMoves:'重练关键步|重練關鍵步|Retry key moves|Zopakovat klíčové tahy|Kertaa avainsiirrot|Повторить ключевые ходы|Powtórz kluczowe ruchy|Schlüsselzüge wiederholen|重要手を再練習',
+ recalled:'已独立答对|已獨立答對|Recalled unaided|Vyřešeno bez pomoci|Ratkaistu ilman apua|Решено без подсказки|Rozwiązane samodzielnie|Ohne Hilfe gelöst|自力で正解',
  errorHistory:'错招记录|錯招紀錄|Mistake history|Historie chyb|Virhehistoria|История ошибок|Historia błędów|Fehlerverlauf|間違いの履歴',
  pending:'待重练优先|待重練優先|Pending first|Nejdříve k opravě|Kerrattavat ensin|Сначала на повторение|Najpierw do poprawy|Offene zuerst|要復習順',
  accuracy:'正确率从低到高|正確率從低到高|Lowest accuracy|Nejnižší úspěšnost|Pienin tarkkuus|Сначала низкая точность|Najniższa skuteczność|Geringste Trefferquote|正解率の低い順',
