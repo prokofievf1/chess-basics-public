@@ -223,9 +223,9 @@ const GameSeminars=(()=>{
    const data={main,options,variations};
    cache.set(c,data);return data
  }
- let current,ply,branch,shown,pick,checkpoint,testing;
+ let current,ply,branch,shown,pick,checkpoint,testing,hinted;
  function open(c){current=c;page=c[0]-1;mode='seminar';reset();render()}
- function reset(){ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
+ function reset(){hinted=false;ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
  function insert(list,ids){
    const group=cases.filter(x=>x[0]===page+1);
    if(!group.length)return;
@@ -272,7 +272,7 @@ const GameSeminars=(()=>{
    const word=StudyCoach.t;
    const why=language<3?tr(note):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3];
    const roots=variations.map(v=>main.findIndex(a=>a.fen===v[0].fen));
-   function quiz(p){testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
+   function quiz(p){hinted=false;testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
    function puzzle(){return new Chess(main[checkpoint].fen)}
    function reveal(san){pick=san;
      if(san&&san!==main[checkpoint+1].m.san){paintPanel();return}
@@ -299,7 +299,8 @@ const GameSeminars=(()=>{
      const limit=testing?checkpoint+Number(shown):state().length-1;
      tools[2].disabled=tools[3].disabled=ply>=limit;
      tools[3].onclick=()=>jump(limit,branch);
-     if(!shown)for(const e of panel.querySelectorAll('.study-choices button'))e.disabled=ply!==checkpoint;
+     ground.setAutoShapes(canPlay&&hinted?[{orig:main[checkpoint+1].m.from,brush:'blue'}]:[]);
+     if(!shown)for(const e of panel.querySelectorAll('.study-choices button,.recall-help'))e.disabled=ply!==checkpoint;
      const info=panel.querySelector('.ply-info');
      if(info)info.textContent=StudyCoach.explain(m);
      const back=panel.querySelector('.branch-return');
@@ -341,7 +342,12 @@ const GameSeminars=(()=>{
          for(const san of options)choices.append(button(san,()=>reveal(san),'button'));
          panel.append(choices)
        }
-       panel.append(button(tr(words.show),()=>reveal(''),'button button-empty'))
+       const help=button(hinted?tr(words.show):t('hint'),()=>{
+         if(ply!==checkpoint)return;
+         if(hinted)return reveal('');
+         hinted=true;paintPanel()
+       },'button button-empty recall-help');
+       panel.append(help)
      }else{
        const back=button(word('back'),()=>jump(roots[branch]),'branch-return button button-empty');
        panel.append(make('strong','study-position'),make('p','ply-info'),back);
