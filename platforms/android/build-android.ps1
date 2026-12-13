@@ -19,6 +19,16 @@ try{
  Copy-Item (Join-Path $root 'branding/android.png') (Join-Path $work 'res/drawable/chess_icon.png')
  Copy-Item (Join-Path $root 'ui') (Join-Path $work 'assets') -Recurse
  $assetRoot=Join-Path $work 'assets/ui'
+ # Lower logical assignments for WebView 83 without bundling classic global scripts.
+ $esbuild=Join-Path $cache 'esbuild.exe'
+ foreach($name in 'cloud.js','opening-review.js','openings.js','endgames.js'){
+   $dest=Join-Path $assetRoot $name
+   run $esbuild @((Join-Path $root "ui/$name"),'--target=chrome83','--charset=utf8',"--outfile=$dest")
+ }
+ Copy-Item (Join-Path $PSScriptRoot 'webview-compat.js') $assetRoot
+ $index=Join-Path $assetRoot 'index.html'
+ $html=[IO.File]::ReadAllText($index).Replace('<script defer src="vendor/chessground.js">','<script defer src="webview-compat.js"></script><script defer src="vendor/chessground.js">')
+ [IO.File]::WriteAllText($index,$html,[Text.UTF8Encoding]::new($false))
  # Ship a non-WASM worker for older WebViews without relaxing the content policy.
  $archivePath=Join-Path $cache 'stockfish-18.0.0.tgz'
  if((Get-FileHash $archivePath).Hash -ne '9DB3D26F3212C0F1E81CE4ACFB04D9F7FCE7997B7E396F645E9CB2FA675FA07D'){throw 'Stockfish package checksum mismatch'}
@@ -43,7 +53,7 @@ try{
    if ($archive.Entries | Where-Object { $_.FullName.Contains('\') }) {
      throw 'The Android archive contains invalid asset paths.'
    }
-   foreach ($entry in @('classes.dex','assets/ui/index.html','assets/ui/lesson-rules.js','assets/ui/endgames.js','assets/ui/endgame-data.js','assets/ui/css/endgames.css','assets/ui/vendor/puzzles.js',
+   foreach ($entry in @('classes.dex','assets/ui/index.html','assets/ui/webview-compat.js','assets/ui/lesson-rules.js','assets/ui/endgames.js','assets/ui/endgame-data.js','assets/ui/css/endgames.css','assets/ui/vendor/puzzles.js',
        'assets/ui/engine/stockfish-18-asm.js','assets/ui/engine/stockfish-18-lite-single.js','assets/ui/engine/stockfish-18-lite-single.wasm')) {
      if (!$archive.GetEntry($entry)) { throw "The Android archive is missing $entry." }
    }

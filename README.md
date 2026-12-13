@@ -4,6 +4,14 @@ Chess Basics is an offline chess course for beginners and returning players. Its
 
 [Play in your browser](https://prokofievf1.github.io/chess-basics-public/) · [Download Chess Basics for Windows, Android, or Linux](https://github.com/prokofievf1/chess-basics-public/releases/latest)
 
+## Endgame training
+
+Study **799 positions across 14 topics**. Start with two kings and a pawn, then explore bishop diagonals, rook checks, fortresses and promotion races. Some positions appear twice with the same pieces and the opposite side to move. Play both to discover when one extra tempo changes a win into a draw.
+
+Follow a guided line, then play it twice from memory. Compare the critical move with a line that gives away the win or draw. If another move preserves the result, the lesson acknowledges it and returns to the line being taught. Open the analysis board to explore your own idea.
+
+Scheduled reviews change the board orientation or swap colors. Retry individual missed moves and return to unfinished lessons without starting over.
+
 ## Opening practice
 
 Save the replies you want to remember for each color. Review a small set each day, compare your choices with master games, and revisit positions where you left your preparation. The engine can recognize a sound alternative while still asking you to recall the move you prepared.
