@@ -50,7 +50,7 @@ console.log(bank.length,'positions',plies,'plies across all reflections');
 
 // Exercise the same session transitions as switching between study and a test.
 const sessions=vm.createContext({EndgameData:bank,saved:{},remember(){},render(){}});
-vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,move,hub}','return {start,eligible,schedule,readyMoves}'),sessions);
+vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,move,hub}','return {start,eligible,schedule,readyMoves,reviewForecast,reviewQueue}'),sessions);
 const api=vm.runInContext('Endgames',sessions);
 const [q,next]=bank;
 api.start([q,next],'learn');
@@ -146,3 +146,20 @@ d.suspended={[next.id]:true};
 assert(!api.eligible(next,'review')&&!api.eligible(next,'errors'));
 d.suspended[next.id]=false;
 assert(api.eligible(next,'review')&&api.eligible(next,'errors'));
+
+d.preferences={order:'learned',study:'all',rounds:2};
+d.records[sched.id]={due:1,learned:3,moves:{0:{due:1},2:{due:2},4:{due:3600002}}};
+d.records[next.id].learned=2;
+assert.equal(api.reviewQueue([sched,next],2)[0],next);
+assert.equal(api.reviewForecast([sched],2)[0].moves,2);
+assert.equal(api.reviewForecast([sched],2)[1].moves,3);
+d.suspended[sched.id]=true;
+assert.equal(api.reviewForecast([sched],2)[1].moves,0);
+d.suspended[sched.id]=false;
+const partial=api.schedule(sched,d.records[sched.id],{pending:[2,0],branch:{index:2},errors:[]},2);
+assert.equal(partial.moves[0].due,1);
+assert.equal(partial.moves[2].due,2+24*hour);
+assert.equal(partial.moves[4].due,3600002);
+delete d.records[sched.id];
+api.start([sched],'learn');
+assert.equal(d.session.rounds,2);assert.equal(d.session.study,'all');

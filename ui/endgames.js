@@ -226,20 +226,24 @@ function start(list,kind,keepQueue=false){
  resume();return
  }
  d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:kind==='review'?1+((rec(q).lastK??1)%3):kind==='errors'?(rec(q).lastK??1):1,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
- if(kind==='learn')d.session.preview='intro';
- if(kind==='review'){d.session.pending=readyMoves(q,rec(q),Date.now());d.session.ply=d.session.pending[0]}
+ if(kind==='learn'){d.session.preview='intro';d.session.rounds=preferences().rounds??3;d.session.study=preferences().study??'key'}
+ if(kind==='review'){d.session.pending=readyMoves(q,rec(q),Date.now());if(preferences().order==='moves')shuffle(d.session.pending);d.session.ply=d.session.pending[0]}
  resume()
 }
 const intervals=[4,24,72,168,336,720,2160,4320];
 const plies=q=>q.steps.flatMap((step,i)=>step[1]?[i]:[]);
 const readyMoves=(q,r,now)=>plies(q).filter(i=>(r.moves?.[i]?.due??r.due)<=now);
+function attempted(s,i){
+ if(!s.branch)return true;
+ return s.pending?s.pending.indexOf(i)<=s.pending.indexOf(s.branch.index):i<=s.branch.index
+}
 function schedule(q,r,s,now){
  const moves={...r.moves};
  for(const i of plies(q)){
    const old=moves[i]||{stage:r.stage??0,due:r.due};
    if(old.due>now||s.pending&&!s.pending.includes(i)){moves[i]=old;continue}
    // A winning deviation can end a line before the remaining decisions.
-   if(s.branch&&i>s.branch.index&&old.due){moves[i]={...old,due:now+intervals[0]*3600000};continue}
+   if(!attempted(s,i)&&old.due){moves[i]=old;continue}
    const stage=!old.due||s.errors.includes(i)?0:Math.min(intervals.length-1,(old.stage??0)+1);
    moves[i]={stage,due:now+intervals[stage]*3600000}
  }
@@ -248,10 +252,78 @@ function schedule(q,r,s,now){
 }
 const nextTime=ms=>tr('下次复习|下次複習|Next review|Další opakování|Seuraava kertaus|Следующий повтор|Następna powtórka|Nächste Wiederholung|次の復習')+' · '+new Date(ms).toLocaleString(['zh-CN','zh-TW','en','cs','fi','ru','pl','de','ja'][language],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 let wake;
+const preferences=()=>data().preferences||{};
+function reviewForecast(items,now){
+ const active=items.filter(q=>!suspended(q)&&rec(q).due);
+ return [0,1,4,24,72,168].map(h=>{
+   const limit=now+h*3600000;
+   let lines=0,moves=0;
+   for(const q of active){
+     if(rec(q).due>limit)continue;
+     const n=readyMoves(q,rec(q),limit).length;
+     if(n){lines++;moves+=n}
+   }
+   return {lines,moves}
+ })
+}
+function plan(items){
+ const box=make('details','eg-settings eg-plan');
+ box.append(make('summary','',tr('复习计划|複習計畫|Review forecast|Plán opakování|Kertaussuunnitelma|План повторений|Plan powtórek|Wiederholungsplan|復習予定')));
+ const grid=make('div','eg-forecast');
+ const locale=['zh-CN','zh-TW','en','cs','fi','ru','pl','de','ja'][language];
+ const names=[tr('现在|現在|Now|Nyní|Nyt|Сейчас|Teraz|Jetzt|現在')];
+ for(const h of [1,4,24,72,168])names.push(new Intl.RelativeTimeFormat(locale,{style:'short'}).format(h<24?h:h/24,h<24?'hour':'day'));
+ grid.append(make('span','',tr('截至|截至|By|Do|Aika|Срок|Do|Bis|時点')),make('span','',tr('路线|路線|Lines|Varianty|Linjat|Варианты|Warianty|Varianten|手順')),make('span','',tr('着法|著法|Moves|Tahy|Siirrot|Ходы|Ruchy|Züge|指し手')));
+ reviewForecast(items,Date.now()).forEach(({lines,moves},i)=>grid.append(make('span','',names[i]),make('strong','',String(lines)),make('strong','',String(moves))));
+ box.append(grid);return box
+}
+function studyControls(){
+ const box=make('details','eg-settings');
+ box.append(make('summary','',tr('课程设置|課程設定|Course settings|Nastavení kurzu|Kurssin asetukset|Настройки курса|Ustawienia kursu|Kurseinstellungen|コース設定')));
+ const fields=make('div','eg-fields');
+ function field(key,title,choices,def){
+   const row=make('label','',tr(title)),select=make('select','eg-select');
+   select.name=key;
+   for(const [id,text] of Object.entries(choices)){
+     const option=make('option','',text.includes('|')?tr(text):text);
+     option.value=id;select.append(option)
+   }
+   select.value=String(preferences()[key]??def);
+   select.onchange=()=>{(data().preferences??={})[key]=key==='rounds'?Number(select.value):select.value;remember()};
+   row.append(select);fields.append(row)
+ }
+ field('rounds','学习轮次|學習輪次|Repetitions|Opakování|Toistot|Повторения|Powtórzenia|Wiederholungen|反復回数',{1:'1',2:'2',3:'3'},3);
+ field('study','示范范围|示範範圍|Demonstration|Ukázka|Esimerkki|Показ|Pokaz|Vorführung|手順の表示',{
+   key:'关键着法|關鍵著法|Key moves|Klíčové tahy|Avainsiirrot|Ключевые ходы|Kluczowe ruchy|Schlüsselzüge|重要な手',
+   all:'每一步|每一步|Every move|Každý tah|Kaikki siirrot|Все ходы|Każdy ruch|Jeder Zug|すべての手'
+ },'key');
+ field('order','复习顺序|複習順序|Review order|Pořadí opakování|Kertausjärjestys|Порядок повторения|Kolejność powtórek|Reihenfolge|復習の順序',{
+   learned:'学习先后|學習先後|Learning order|Pořadí učení|Opiskelujärjestys|По времени изучения|Według nauki|Lernreihenfolge|学習順',
+   course:'课程顺序|課程順序|Course order|Pořadí kurzu|Kurssijärjestys|По курсу|Według kursu|Kursreihenfolge|コース順',
+   random:'随机路线|隨機路線|Shuffle lines|Náhodné varianty|Satunnaiset linjat|Случайные варианты|Losowe warianty|Zufällige Varianten|手順をシャッフル',
+   moves:'随机着法|隨機著法|Shuffle moves|Náhodné tahy|Satunnaiset siirrot|Случайные ходы|Losowe ruchy|Zufällige Züge|指し手をシャッフル'
+ },'learned');
+ field('alternative','其他好棋|其他好棋|Other good moves|Jiné dobré tahy|Muut hyvät siirrot|Другие хорошие ходы|Inne dobre ruchy|Andere gute Züge|別の好手',{
+   retry:'重试，不计错|重試，不計錯|Retry without penalty|Opakovat bez postihu|Uudelleen ilman virhettä|Повтор без штрафа|Powtórz bez kary|Ohne Fehler wiederholen|誤答にせず再挑戦',
+   strict:'偏离示范记为错步|偏離示範記為錯步|Count deviations as mistakes|Odchylka je chyba|Poikkeama on virhe|Отклонение — ошибка|Odstępstwo to błąd|Abweichungen als Fehler werten|別手を誤答とする'
+ },'retry');
+ box.append(fields);return box
+}
+function shuffle(list){
+ for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+ return list
+}
+function reviewQueue(items,now){
+ const ready=items.filter(q=>!suspended(q)&&rec(q).due<=now);
+ const order=preferences().order;
+ if(order==='random'||order==='moves')return shuffle(ready);
+ const learned=q=>rec(q).learned??rec(q).reviewed??rec(q).due;
+ return ready.sort((a,b)=>order==='course'?groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group):learned(a)-learned(b))
+}
 function actions(items,box,hub=false){
  const now=Date.now();
  items=items.filter(q=>!suspended(q));
- const fresh=items.filter(q=>!rec(q).due).sort((a,b)=>groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group)),ready=items.filter(q=>rec(q).due<=now).sort((a,b)=>rec(a).due-rec(b).due);
+ const fresh=items.filter(q=>!rec(q).due).sort((a,b)=>groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group)),ready=reviewQueue(items,now);
  const s=data().session;
  const ongoing=[s,...Object.values(data().paused||{})].filter(x=>x&&!x.done).sort((a,b)=>b.updated-a.updated);
  for(const [kind,list] of [['learn',fresh],['review',ready]]){
@@ -287,7 +359,7 @@ function menu(){
  if(old&&!s.done&&eligible(old,s.kind)&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
  const tools=make('div','eg-actions');actions(items,tools);app.append(tools);
  const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(go(label({kind:'errors'})+' · '+retry.length,()=>start(retry,'errors')))
- app.append(bar);
+ app.append(bar,studyControls());if(items.some(q=>rec(q).due))app.append(plan(items));
  const list=make('div','eg-list');
  if(group){
 
@@ -376,11 +448,13 @@ function train(){
  const immediateMate=m.san.endsWith('#');
  const immediatePromotion=q.win&&m.promotion==='q'&&['one','pair'].includes(q.group);
  const completedGoal=immediateMate||immediatePromotion||promotionGoal&&!!m.promotion;
- const guided=u!==expected&&!s.branch&&!immediateMate&&!immediatePromotion&&(mateGoal||q.finish==='technique'||promotionGoal&&!(m.promotion&&at===steps.length-1)||s.round===1&&follow);
+ const strict=preferences().alternative==='strict';
+ const guided=u!==expected&&!s.branch&&!immediateMate&&!immediatePromotion&&(strict||mateGoal||q.finish==='technique'||promotionGoal&&!(m.promotion&&at===steps.length-1)||s.round===1&&follow);
  if(!ok||guided){
- if(!ok)error();
+ if(!ok||strict)error();
  msg=m.san+' · '+tr(ok?(q.win?'也能赢。请沿示范路线继续。|也能贏。請沿示範路線繼續。|Also wins. Follow the model line here.|Také vyhrává. Pokračujte podle ukázky.|Tämäkin voittaa. Jatka mallin mukaan.|Так тоже можно выиграть. Продолжите по образцу.|Ten ruch też wygrywa. Zagraj zgodnie z przykładem.|Gewinnt auch. Folge hier der Beispielvariante.|この手でも勝てます。ここでは模範手順を試しましょう。':'也能守和。请沿示范路线继续。|也能守和。請沿示範路線繼續。|Also draws. Follow the model line here.|Také remizuje. Pokračujte podle ukázky.|Tämäkin pitää tasapelin. Jatka mallin mukaan.|Так тоже можно сделать ничью. Продолжите по образцу.|Ten ruch też remisuje. Zagraj zgodnie z przykładem.|Hält auch remis. Folge hier der Beispielvariante.|この手でも引き分けられます。ここでは模範手順を試しましょう。'):(q.win?'失去胜势，再试一次。|失去勝勢，再試一次。|No longer winning. Try again.|Výhra je pryč. Zkuste to znovu.|Voitto karkasi. Yritä uudelleen.|Выигрыш упущен. Попробуйте ещё раз.|To traci wygraną. Spróbuj ponownie.|Der Gewinn ist vergeben. Versuche es erneut.|勝ちを逃しました。もう一度考えましょう。':'无法守和，再试一次。|無法守和，再試一次。|This loses. Try again.|Tento tah prohrává. Zkuste to znovu.|Tämä siirto häviää. Yritä uudelleen.|Этот ход проигрывает. Попробуйте ещё раз.|Ten ruch przegrywa. Spróbuj ponownie.|Dieser Zug verliert. Versuche es erneut.|この手では負けます。もう一度考えましょう。'));
- hint=ok?2:1;render();return
+ if(ok&&strict)msg+=' '+tr('已记入错步。|已記入錯步。|Marked for retry.|K opakování.|Merkitty uusintaan.|На повторение.|Do powtórki.|Zur Wiederholung markiert.|再練習に追加しました。');
+ hint=0;render();return
  }
  playMoveSound();hint=0;msg='';
  if(s.branch){
@@ -395,17 +469,17 @@ function train(){
  const r=rec(q);r.errors=r.errors.filter(i=>i!==(s.branch?.index??at));
  if(r.errors.length){delete s.branch;s.ply=r.errors[0];update();return}
  }else if(!s.branch&&s.pending){
- const next=s.pending.find(i=>i>at);if(next!=null){s.ply=next;update();return}
+ const next=s.pending[s.pending.indexOf(at)+1];if(next!=null){s.ply=next;update();return}
  }else if(!s.branch&&at+2<steps.length){
    s.ply=at+2;
-   if(s.round===1&&(s.ply===steps.length-1||s.ply===q.contrast?.[0]))s.preview='key';
+   if(s.round===1&&(s.study==='all'||s.ply===steps.length-1||s.ply===q.contrast?.[0]))s.preview='key';
    update();return
  }
- if(s.round<3){delete s.branch;s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
- s.done=true;s.ply=s.branch?attemptSteps(q,s).length:at+1;
+ if(s.kind==='learn'&&s.round<(s.rounds??3)){delete s.branch;s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
+ s.done=true;s.ply=s.pending&&!s.branch?Math.max(...s.pending)+1:s.branch?attemptSteps(q,s).length:at+1;
  if(['learn','review'].includes(s.kind)){
  const r=rec(q),now=Date.now();
- d.records[q.id]={...r,...schedule(q,r,s,now),replay:{k:s.k,ply:s.ply,branch:s.branch||null},lastK:s.k,reviewed:now,errors:[...new Set([...(r.errors||[]),...s.errors])]};
+ d.records[q.id]={...r,...schedule(q,r,s,now),learned:r.learned??r.reviewed??now,replay:{k:s.k,ply:s.ply,branch:s.branch||null},lastK:s.k,reviewed:now,errors:[...new Set([...(r.errors||[]),...s.errors])]};
  }
  update()
  }
@@ -442,7 +516,7 @@ function train(){
  }
 
  const decisions=s.pending||plies(q);
- const completed=decisions.filter(i=>i<at).length;
+ const completed=s.pending&&active?Math.max(0,decisions.indexOf(s.ply)):decisions.filter(i=>i<at).length;
  if(!s.done&&s.kind!=='errors'){
    const progress=make('progress','eg-track');progress.max=decisions.length;progress.value=completed;progress.setAttribute('aria-label',label(s));
    panel.append(progress)
@@ -452,12 +526,12 @@ function train(){
  if(hint===2)shape.dest=expected.slice(2,4);
  ground.setAutoShapes([shape])
  }
- panel.append(make('h2','',s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/3 · '+tr('独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
+ panel.append(make('h2','',s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/'+(s.rounds??3)+' · '+tr('独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
  if(s.done&&!replay&&['review','learn'].includes(s.kind)){
    const pending=catalog().filter(x=>eligible(x,'review'));
    const total=pending.reduce((n,x)=>n+readyMoves(x,rec(x),Date.now()).length,0);
-   const count=decisions.filter(i=>i<s.ply).length;
-   const bad=s.errors.filter(i=>decisions.includes(i)&&i<s.ply).length;
+   const count=decisions.filter(i=>attempted(s,i)).length;
+   const bad=s.errors.filter(i=>decisions.includes(i)&&attempted(s,i)).length;
    const stats=make('div','eg-stats');
    for(const [name,value] of [
     ['无提示且无误|無提示且無誤|Unassisted|Bez pomoci|Ilman apua|Без подсказок|Bez pomocy|Ohne Hilfe|自力正解',Math.max(0,count-bad)+' / '+count],

@@ -53,3 +53,12 @@ button.eg-row:hover,.eg-panel .eg-current{background:var(--wash);color:var(--acc
 .eg-stats strong{display:block;color:var(--directory-text);font-size:19px;font-variant-numeric:tabular-nums}
 .eg-menu .eg-muted strong,.eg-menu .eg-pause{color:var(--directory-muted)}
 .eg-menu .eg-pause[aria-pressed=true]{color:var(--accent)}
+.eg-settings{margin:12px 0;border-block:1px solid var(--directory-line);padding:10px 0}
+.eg-settings summary{color:var(--accent);font-weight:600;cursor:pointer;padding:6px}
+.eg-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;padding:12px 6px}
+.eg-fields label{display:flex;flex-direction:column;gap:6px;font-size:15px;min-width:0}
+.eg-fields select{width:100%;margin:0;color:var(--directory-text);font-size:16px}
+.eg-forecast{display:grid;grid-template-columns:2fr 1fr 1fr;font-variant-numeric:tabular-nums;text-align:right;font-size:15px}
+.eg-forecast>*{padding:7px;border-bottom:1px solid var(--directory-line)}
+.eg-forecast>:nth-child(3n+1){text-align:left}
+.eg-forecast>:nth-child(-n+3){color:var(--directory-muted);background:var(--wash)}
