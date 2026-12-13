@@ -19,7 +19,7 @@ function OpeningCore(Chess){
       }
       function note(s){
         s=s.replace(/\[%mdl\s+\d+\]/gi,'').trim();if(!s||s==='•')return;
-        const id=ids.at(-1);
+        const id=ids[ids.length-1];
         notes[id]=notes[id]?notes[id]+'\n'+s:s;
         const map=branch?branch.notes:comments;
         map[path.length]=map[path.length]?map[path.length]+'\n'+s:s
@@ -70,7 +70,7 @@ function OpeningCore(Chess){
         if(suffix)word=word.slice(0,-suffix.length);
         if(!word){note(suffix);continue}
         if(path.length>=500)throw Error('500');
-        const id=ids.at(-1),key=id+' '+word;
+        const id=ids[ids.length-1],key=id+' '+word;
         let edge=cache.get(key);
         if(!edge){
           const b=new Chess(id+' 0 1');

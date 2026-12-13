@@ -541,7 +541,22 @@ internal sealed class ChessBasics : Form
             app.querySelector('.eg-bar button').click();
             return saved.endgames.session.ply===2&&!!app.querySelector('.eg-panel');
         })()", "Endgame move and resume");
-        File.WriteAllText(smoke, "PASS: endgame move and resume, puzzle regression, saved progress, and automatic advance through the results screen");
+        await Require(view, @"(()=>{
+            window.__pgnTest=false;
+            const worker=new Worker('opening-import-worker.js');
+            worker.onmessage=({data})=>{
+                if(!data.result&&!data.error)return;
+                worker.terminate();
+                const c=data.result?.book?.chapters?.[0];
+                window.__pgnTest=!!c&&c.line.join(' ')==='d4 d5 c4'&&c.notes[2]==='centre'&&c.variations.length===1;
+            };
+            worker.postMessage({text:'1.d4 d5 {centre} (1... Nf6) 2.c4 *',settings:{side:'w',field:'Auto',include:true}});
+            return true;
+        })()", "Start PGN worker");
+        for(int i=0;i<80 && await view.ExecuteScriptAsync("window.__pgnTest")!="true";i++)
+            await Task.Delay(150);
+        await Require(view, "window.__pgnTest", "PGN worker variations and annotations");
+        File.WriteAllText(smoke, "PASS: opening import, endgame move and resume, puzzle regression, saved progress, and automatic advance through the results screen");
     }
 
     private static async Task Require(CoreWebView2 view,string script,string operation)

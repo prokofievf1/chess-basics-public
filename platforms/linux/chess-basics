@@ -118,6 +118,18 @@ def main():
                       Endgames.open();
                       app.querySelector('.eg-bar button').click();
                       if (!app.querySelector('.eg-panel') || saved.endgames.session.id!==puzzle.id) throw Error('Endgame resume');
+                      await new Promise((resolve,reject)=>{
+                        const worker=new Worker('opening-import-worker.js');
+                        worker.onerror=reject;
+                        worker.onmessage=({data})=>{
+                          if (!data.result&&!data.error) return;
+                          worker.terminate();
+                          const c=data.result?.book?.chapters?.[0];
+                          if(c&&c.line.join(' ')==='d4 d5 c4'&&c.notes[2]==='centre'&&c.variations.length===1)resolve();
+                          else reject(Error('Opening course import'));
+                        };
+                        worker.postMessage({text:'1.d4 d5 {centre} (1... Nf6) 2.c4 *',settings:{side:'w',field:'Auto',include:true}});
+                      });
                       const result=await engineSearch('8/8/8/8/4k3/8/8/R3K2R w KQ - 0 1');
                       document.title=result.best && pages.length===28 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
                     })().catch(()=>{document.title='ChessBasics FAIL';});"""
