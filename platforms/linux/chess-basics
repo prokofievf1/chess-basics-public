@@ -105,7 +105,7 @@ def main():
                       Endgames.open();
                       if (EndgameData.length < 820 || app.querySelectorAll('.eg-row').length !== 13 || EndgameData.filter(q=>q.group==='BN').length!==17) throw Error('Endgame catalog');
                       app.querySelectorAll('.eg-row')[4].click();
-                      app.querySelector('.eg-list button').click();
+                      app.querySelector('.eg-list .eg-row button').click();
                       for(let i=0;i<2;i++)app.querySelector('.eg-advance').click();
                       const session=saved.endgames.session;
                       if (!app.querySelector('.eg-panel') || !session) throw Error('Endgame lesson');
