@@ -28,7 +28,7 @@ console.log(bank.length,'positions',plies,'plies across all reflections');
 
 
 // Exercise the same session transitions as switching between study and a test.
-const sessions=vm.createContext({saved:{},remember(){},render(){}});
+const sessions=vm.createContext({EndgameData:bank,saved:{},remember(){},render(){}});
 vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,move}','return {start,eligible}'),sessions);
 const api=vm.runInContext('Endgames',sessions);
 const [q,next]=bank;
@@ -58,3 +58,30 @@ for(const row of strings){
 assert.equal(lessonCount,new Set(bank.map(q=>q.group)).size);
 assert(strings.size>=50);
 console.log(strings.size,'localized rows including',lessonCount,'lessons in nine languages');
+const exposed=vm.createContext({Chess,EndgameData:bank,language:0});
+vm.runInContext(source.replace('return {open,view,transform,move}','return {catalog,partners,pawnPlan}'),exposed);
+const course=vm.runInContext('Endgames',exposed),items=course.catalog();
+assert.equal(items.length,799);
+assert.equal(new Set(items.map(x=>x.id)).size,items.length);
+assert.equal(course.partners.size,18);
+for(const [id,twin] of course.partners){
+ const ix=items.findIndex(x=>x.id===id);
+ assert.equal(Math.abs(ix-items.indexOf(twin)),1);
+ assert.equal(items[ix].fen.split(' ')[0],twin.fen.split(' ')[0]);
+ assert.notEqual(items[ix].fen.split(' ')[1],twin.fen.split(' ')[1]);
+}
+for(const original of items.filter(x=>x.group==='one'))for(const k of [0,2,3]){
+ const q=e.transform(original,k);
+ if(q.id==='894356b510ef'){
+  const pos=new Chess(q.fen);
+  e.move(pos,q.contrast[1][0]);assert(pos.isStalemate());
+  pos.undo();e.move(pos,q.steps[0][0]);assert.equal(pos.moves().length,1);
+  assert(course.pawnPlan(q).text.endsWith(pos.moves({verbose:true})[0].to))
+ }
+ for(let lang=0;lang<9;lang++){
+  exposed.language=lang;
+  const {label,text}=course.pawnPlan(q);
+  assert(label&&text&&!/undefined|NaN|[{}]/.test(label+text))
+ }
+}
+console.log('PASS paired positions, promotion, nine-language pawn plans');
