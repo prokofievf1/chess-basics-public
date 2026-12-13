@@ -205,12 +205,13 @@ function update(){saveSession();render()}
 function open(){replay=null;migrate(data());mode='endgames';group=null;playing=false;render()}
 function resume(){replay=null;playing=true;hint=0;msg='';cursor=null;if(!data().session.updated)saveSession();else remember();render()}
 const slot=s=>s.id+'-'+s.kind;
-const eligible=(q,kind)=>q&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
+const suspended=q=>!!data().suspended?.[q.id];
+const eligible=(q,kind)=>q&&!suspended(q)&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
 const label=s=>tr(({learn:'学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',test:'再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',review:'复习|複習|Review|Opakování|Kertaus|Повторение|Powtórka|Wiederholen|復習',errors:'错步|錯步|Mistakes|Chyby|Virheet|Ошибки|Błędy|Fehler|ミス'})[s.kind]);
 function start(list,kind,keepQueue=false){
  if(!list.length)return;
  const q=list[0],d=data();
- if(kind==='review'&&!due(q))return;
+ if(suspended(q)||kind==='review'&&!due(q))return;
  const prior=d.session;
  d.paused??={};
  for(const [key,value] of Object.entries(d.paused)){
@@ -248,6 +249,7 @@ const nextTime=ms=>tr('下次复习|下次複習|Next review|Další opakování
 let wake;
 function actions(items,box,hub=false){
  const now=Date.now();
+ items=items.filter(q=>!suspended(q));
  const fresh=items.filter(q=>!rec(q).due).sort((a,b)=>groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group)),ready=items.filter(q=>rec(q).due<=now).sort((a,b)=>rec(a).due-rec(b).due);
  const s=data().session;
  const ongoing=[s,...Object.values(data().paused||{})].filter(x=>x&&!x.done).sort((a,b)=>b.updated-a.updated);
@@ -283,7 +285,7 @@ function menu(){
  }
  if(old&&!s.done&&eligible(old,s.kind)&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
  const tools=make('div','eg-actions');actions(items,tools);app.append(tools);
- const retry=items.filter(missed);if(retry.length)bar.append(go(label({kind:'errors'})+' · '+retry.length,()=>start(retry,'errors')))
+ const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(go(label({kind:'errors'})+' · '+retry.length,()=>start(retry,'errors')))
  app.append(bar);
  const list=make('div','eg-list');
  if(group){
@@ -293,7 +295,7 @@ function menu(){
  items.forEach((q,i)=>{
  const row=make('div','eg-row');
  row.append(make('strong','',(i+1)+' · '+caption(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':'') );
- if(!rec(q).due||due(q)){const kind=due(q)?'review':'learn';row.append(button(label({kind}),()=>start([q,...items.slice(i+1).filter(x=>eligible(x,kind))],kind),'button button-empty'))}
+ if(!suspended(q)&&(!rec(q).due||due(q))){const kind=due(q)?'review':'learn';row.append(button(label({kind})+' · '+(due(q)?readyMoves(q,rec(q),Date.now()):plies(q)).length,()=>start([q,...items.slice(i+1).filter(x=>eligible(x,kind))],kind),'button button-empty'))}
  const last=rec(q).replay;
  if(last){
    const review=go('回看|回看|Replay|Přehrát|Toisto|Просмотр|Odtwórz|Nachspielen|再生',()=>{
@@ -302,7 +304,12 @@ function menu(){
    });
    review.classList.add('eg-replay');row.append(review)
  }
- list.append(row)})
+ const pause=go(suspended(q)?'恢复|恢復|Resume|Obnovit|Jatka|Возобновить|Wznów|Fortsetzen|再開':'暂停|暫停|Pause|Pozastavit|Tauko|Пауза|Wstrzymaj|Pausieren|一時停止',()=>{
+   (d.suspended??={})[q.id]=!suspended(q);remember();render()
+ });
+ pause.classList.add('eg-pause');pause.setAttribute('aria-pressed',String(suspended(q)));
+ if(suspended(q)){row.classList.add('eg-muted');row.querySelector('span').textContent=tr('已暂停|已暫停|Paused|Pozastaveno|Tauolla|Приостановлено|Wstrzymano|Pausiert|停止中')}
+ row.append(pause);list.append(row)})
  }else groupOrder.forEach((g,i)=>{
  const set=items.filter(q=>q.group===g),n=set.filter(q=>rec(q).due).length;
  const row=button('',()=>{group=g;render()},'eg-row');
@@ -392,18 +399,37 @@ function train(){
  const dlg=$('promotion');dlg.replaceChildren(...options.map(m=>button(m.san,()=>{dlg.close();answer(m)})));dlg.oncancel=()=>setTimeout(()=>{if(holder.isConnected)render()},0);dlg.showModal()
  }}}});
  const guide=s.round===1;
+ const decisions=s.pending||plies(q);
+ const completed=decisions.filter(i=>i<at).length;
+ if(!s.done&&s.kind!=='errors'){
+   const progress=make('progress','eg-track');progress.max=decisions.length;progress.value=completed;progress.setAttribute('aria-label',label(s));
+   panel.append(progress)
+ }
  if(active&&(guide||hint)){
  const shape={orig:expected.slice(0,2),brush:'green'};
  if(guide||hint===2)shape.dest=expected.slice(2,4);
  ground.setAutoShapes([shape])
  }
- panel.append(make('h2','',s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/3 · '+tr(guide?'跟随示范|跟隨示範|Guided|S nápovědou|Ohjattu harjoitus|С подсказками|Z podpowiedziami|Mit Anleitung|ガイド付き':'独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):goal(q)));
+ panel.append(make('h2','',s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/3 · '+tr(guide?'跟随示范|跟隨示範|Guided|S nápovědou|Ohjattu harjoitus|С подсказками|Z podpowiedziami|Mit Anleitung|ガイド付き':'独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
+ if(s.done&&!replay&&['review','learn'].includes(s.kind)){
+   const pending=catalog().filter(x=>eligible(x,'review'));
+   const total=pending.reduce((n,x)=>n+readyMoves(x,rec(x),Date.now()).length,0);
+   const count=decisions.filter(i=>i<s.ply).length;
+   const bad=s.errors.filter(i=>decisions.includes(i)&&i<s.ply).length;
+   const stats=make('div','eg-stats');
+   for(const [name,value] of [
+    ['无提示且无误|無提示且無誤|Unassisted|Bez pomoci|Ilman apua|Без подсказок|Bez pomocy|Ohne Hilfe|自力正解',Math.max(0,count-bad)+' / '+count],
+    ['待复习路线|待複習路線|Lines due|Varianty k opakování|Kerrattavat linjat|Варианты к повторению|Warianty do powtórki|Fällige Varianten|復習する手順',pending.length],
+    ['待复习着法|待複習著法|Moves due|Tahy k opakování|Kerrattavat siirrot|Ходы к повторению|Ruchy do powtórki|Fällige Züge|復習する手',total]
+   ]){const item=make('div','',tr(name));item.append(make('strong','',String(value)));stats.append(item)}
+   panel.append(stats)
+ }
  if(guide||s.done)panel.append(make('p','eg-theory',q.group==='BN'?bnNote(q,at,s.k^1):q.group==='one'?pawnPlan(q).text:notes[focus[q.id]||themes[q.id]]?tr(notes[focus[q.id]||themes[q.id]]):tr(lessons[q.group],9)));
  if(s.branch&&active)panel.append(make('p','eg-feedback',tr(q.win?
  '这步也能赢。对方已经应招，继续保持胜势。|這步也能贏。對方已經應招，繼續保持勝勢。|This also wins. Find a winning move after the reply.|Tento tah také vyhrává. Udržte výhru po odpovědi.|Tämäkin voittaa. Säilytä voitto vastauksen jälkeen.|Так тоже можно выиграть. Сохраните выигрыш после ответа.|Ten ruch też wygrywa. Utrzymaj wygraną po odpowiedzi.|Auch das gewinnt. Finde nach der Antwort einen Gewinnzug.|この手でも勝てます。相手の応手後も勝ちを保ちましょう。':
  '这步也能守和。对方已经应招，再找一步守和。|這步也能守和。對方已經應招，再找一步守和。|This also draws. Hold the draw after the reply.|Tento tah také remizuje. Udržte remízu po odpovědi.|Tämäkin pitää tasapelin. Pidä se myös vastauksen jälkeen.|Этот ход тоже ведёт к ничьей. Удержите её после ответа.|Ten ruch też remisuje. Utrzymaj remis po odpowiedzi.|Auch das hält remis. Halte die Stellung nach der Antwort.|この手でも引き分けです。相手の応手後も引き分けを保ちましょう。')));
  if(active){
- panel.append(make('p','task-side'+(color==='black'?' black-side':''),tr(color==='white'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番')+' · '+goal(q)));
+ panel.append(make('p','task-side'+(color==='black'?' black-side':''),tr(color==='white'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番')+' · '+goal(q)+(s.kind==='errors'?'':' · '+Math.min(decisions.length,completed+1)+' / '+decisions.length)));
 
  if(msg)panel.append(make('p','eg-feedback',msg));
  if(guide||hint===2)panel.append(make('strong','eg-san',move(new Chess(b.fen()),expected).san));
@@ -419,7 +445,7 @@ function train(){
  if(rec(q).due>Date.now())panel.append(make('p','eg-time',nextTime(rec(q).due)));
  const ids=new Map(catalog().map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
  const twin=partners.get(q.id);
- if(twin&&s.kind==='learn'&&!rec(twin).due){
+ if(twin&&s.kind==='learn'&&eligible(twin,'learn')){
  const swap=button(tr('同一局面，换方先走|同一局面，換方先走|Same board, opposite turn|Stejná pozice, druhý na tahu|Sama asema, toinen aloittaa|Та же позиция, другой ход|Ta sama pozycja, druga strona na ruchu|Gleiche Stellung, anderes Zugrecht|同じ配置で手番を交代'),()=>{
   start([twin,...rest.filter(x=>x.id!==twin.id)],'learn')
  },'button button-empty eg-twin');
@@ -457,9 +483,9 @@ function train(){
  notation.append(button('↤',()=>seek(0),'button button-empty'));
  for(let i=0;i<(s.done?steps.length:s.ply);i++){
  const m=move(p,steps[i][0]);
- notation.append(button((m.color==='w'?Math.floor((i+(q.fen.split(' ')[1]==='b'?1:0))/2)+1+'. ':i===0?'1... ':'')+m.san,()=>seek(i+1),'button button-empty'+(at===i+1?' eg-current':'')))
+ notation.append(button((m.color==='w'?Math.floor((i+(q.fen.split(' ')[1]==='b'?1:0))/2)+Number(q.fen.split(' ')[5])+'. ':i===0?q.fen.split(' ')[5]+'... ':'')+m.san,()=>seek(i+1),'button button-empty'+(at===i+1?' eg-current':'')))
  }
- panel.append(notation)
+ if(s.done)panel.insertBefore(notation,nav);else if(!active||guide)panel.append(notation)
 }
 function view(){if(playing&&data().session)train();else menu()}
 return {open,view,transform,move,hub}

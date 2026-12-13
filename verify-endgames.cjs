@@ -142,3 +142,7 @@ for(const interval of [24,72,168,336,720,2160,4320,4320]){
  assert.equal(r.due,now+interval*hour)
 }
 console.log('PASS per-move review intervals, partial lapses and legacy schedules');
+d.suspended={[next.id]:true};
+assert(!api.eligible(next,'review')&&!api.eligible(next,'errors'));
+d.suspended[next.id]=false;
+assert(api.eligible(next,'review')&&api.eligible(next,'errors'));

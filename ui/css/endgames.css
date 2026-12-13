@@ -47,3 +47,9 @@ button.eg-row:hover,.eg-panel .eg-current{background:var(--wash);color:var(--acc
 }
 .training-hub .eg-shortcuts .button:disabled,.eg-menu .eg-actions .button:disabled{background:var(--wash);color:var(--directory-muted);opacity:1;box-shadow:none}
 .eg-shortcuts .eg-time{width:100%;text-align:center;font-size:13px}
+.eg-panel .eg-track{display:block;width:100%;height:6px;accent-color:var(--accent);margin-bottom:12px}
+.eg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.eg-stats>div{background:var(--wash);padding:10px;border-radius:10px;color:var(--directory-muted);font-size:13px;overflow-wrap:anywhere}
+.eg-stats strong{display:block;color:var(--directory-text);font-size:19px;font-variant-numeric:tabular-nums}
+.eg-menu .eg-muted strong,.eg-menu .eg-pause{color:var(--directory-muted)}
+.eg-menu .eg-pause[aria-pressed=true]{color:var(--accent)}
