@@ -463,7 +463,7 @@ const Openings=(()=>{
    function begin(x,kind,remaining=[],focus){
      const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?(x.notes?.[0]?0:(q[0]??-1)+1):q[0];
      if(kind!=='read'&&!q.length)return;
-     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),tip:0};show()
+     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),tip:0};show()
    }
    function train(list,r){const [x,...others]=queue(list,r);if(x)begin(x,r?'review':'learn',others)}
    const misses=x=>(state(x).errors||[]).filter(p=>x.all.includes(p));
@@ -529,7 +529,7 @@ const Openings=(()=>{
        s.tip=0;s.feedback='';s.idx++;
        if(s.idx>=s.q.length){
          if(s.round<s.total){s.idx=0;s.round++}
-         else if(!s.retry&&s.errors.size){s.q=[...s.errors];s.idx=0;s.retry=true}
+         else if(s.pending.size){s.q=[...s.pending];s.pending.clear();s.idx=0;s.retry=true}
          else{
            if(s.kind==='learn'||s.kind==='review'){
              const r=progress(x);
@@ -537,11 +537,18 @@ const Openings=(()=>{
              r.due=Date.now()+[4,24,72,168,336,720,1440,2880][r.level]*3600000;
              r.last=Date.now()
            }
-           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.errors])];save()
+           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];save()
            s.done=true;s.p=x.line.length;show();return
          }
        }
        s.p=s.q[s.idx];s.guide=!s.retry&&s.kind==='learn'&&s.round===1;show()
+     }
+     // Track first-pass accuracy separately from moves still needing an unaided replay.
+     function markForReplay(){
+       s.errors.add(s.p);s.pending.add(s.p);
+       if(s.kind!=='probe'){
+         progress(x).errors=[...new Set([...misses(x),s.p])];save()
+       }
      }
      function answer(m){
        if(!holder.isConnected||s!==lesson)return;
@@ -549,12 +556,12 @@ const Openings=(()=>{
          if(s.kind==='probe')return;
          const r=progress(x),v=((r.stats??={})[s.p]??={tries:0,wrong:0});
          v.tries++;v.last=Date.now();
-         if(failed){v.wrong++;r.errors=[...new Set([...misses(x),s.p])];save()}
+         if(failed)v.wrong++
        };
        if(m!==expected){
          s.guide=false;
          if(book.tree[C.pos(b)]?.[m])s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
-         else{record(true);s.errors.add(s.p);s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
+         else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
          show();return
        }
        record(false);playMoveSound();s.feedback='';s.tip=0;s.guide=false;s.p++;s.correct=true;show();
@@ -570,7 +577,7 @@ const Openings=(()=>{
        const dlg=$('promotion');dlg.replaceChildren(...options.map(m=>btn(m.san,()=>{dlg.close();answer(m.san)})));dlg.showModal()
      }}}});
      const shapes=[];
-     if(!reading&&target&&(s.guide||s.tip)){
+     if(active&&target&&(s.guide||s.tip)){
        shapes.push({orig:target.from,dest:s.guide||s.tip>1?target.to:undefined,brush:'green'});
        ground.setAutoShapes(shapes)
      }
@@ -589,7 +596,8 @@ const Openings=(()=>{
      if(reading){
        const seek=p=>{s.p=p;show()},next=s.remaining[0];
        if(s.done){
-         body.append(title('✓ '+finish+' · '+(s.initial.length-s.errors.size)+' / '+s.initial.length));
+         body.append(title('✓ '+finish+' · '+s.initial.length+' / '+s.initial.length));
+         if(s.errors.size)body.append(make('p','obsub',StudyCoach.t('replayed')+' · '+s.errors.size));
          if(state(x).due)body.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString()));
        }
        const controls=row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.p-1))),label(s.p+' / '+x.line.length),btn('›',()=>seek(Math.min(x.line.length,s.p+1))),btn('⏭',()=>seek(x.line.length)));
@@ -678,7 +686,7 @@ const Openings=(()=>{
      else{
        body.prepend(div('ac-turn '+colour,make('i'),label(book.side==='w'?T('白方走','白方走','White to move'):T('黑方走','黑方走','Black to move'))));
        if(s.feedback)body.append(make('p','oberr',s.feedback));
-       toolbar.append(btn(s.tip?T('显示走法','顯示走法','Show move'):T('提示','提示','Hint'),()=>{s.errors.add(s.p);s.tip=2===s.tip?2:s.tip+1;show()}));
+       if(s.tip<2)toolbar.append(btn(s.tip?T('显示走法','顯示走法','Show move'):t('hint'),()=>{markForReplay();s.tip=Math.min(2,s.tip+1);show()}));
        if(s.tip===2){body.append(title(expected));note(s.p+1)}
      }
      return

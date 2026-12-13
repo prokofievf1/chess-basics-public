@@ -2,6 +2,7 @@
 const StudyCoach=(()=>{
  const local=s=>s.split('|')[language];
  const terms={
+ replayed:'重练后独立答对|重練後獨立答對|Solved unaided on retry|Vyřešeno bez pomoci při opakování|Ratkaistu uudelleen ilman apua|Решено без подсказки при повторе|Rozwiązane samodzielnie po powtórce|Beim Wiederholen selbst gelöst|再挑戦で自力正解',
  read:'读谱|讀譜|Read|Přehrát|Lue|Разбор|Przegląd|Nachspielen|棋譜',
  recall:'考考自己|自我測驗|Recall|Zkouška|Testaa|Проверка|Sprawdź się|Abfragen|確認問題',
  back:'返回主线|回到主線|Back to main line|Zpět na hlavní variantu|Palaa pääjatkoon|К главному варианту|Wróć do głównej linii|Zur Hauptvariante|本譜に戻る',
