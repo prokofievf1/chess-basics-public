@@ -6,6 +6,18 @@ function isCourseRecord(value){
 
 function createCourseStorage(key,onSaveError){
   const pending=new Map();
+  // Keep the guest checkpoint separate from puzzle history and authenticated data.
+  const checkpointId='@endgames-v1';
+  let previousSnapshot;
+  function checkpoint(current){
+    if(!current.endgames||!database)return;
+    const snapshot=JSON.stringify(current.endgames);
+    if(snapshot===previousSnapshot)return;
+    const tx=database.transaction('records','readwrite');
+    tx.objectStore('records').put({id:checkpointId,endgames:current.endgames});
+    previousSnapshot=snapshot;
+    tx.onabort=()=>{previousSnapshot=undefined};
+  }
   let database, state, flushing=false, scheduled=false, saveError=false;
 
   function read(){
@@ -19,6 +31,7 @@ function createCourseStorage(key,onSaveError){
   }
 
   function save(current=state){
+    try{checkpoint(current)}catch{previousSnapshot=undefined}
     try{
       // Keep new records in the checkpoint until their database write commits.
       const payload=database?{...current,reviewLog:Object.fromEntries(pending)}:current;
@@ -92,6 +105,11 @@ function createCourseStorage(key,onSaveError){
         const rows=transaction.objectStore('records').getAll();
         transaction.oncomplete=()=>{
           if(settled)return;
+          const backup=rows.result.find(row=>row.id===checkpointId)?.endgames;
+          if(isCourseRecord(backup)&&(!state.endgames||
+            (backup.session?.updated||0)>(state.endgames.session?.updated||0))){
+            state.endgames=backup;
+          }
           const local=state.reviewLog;
           const history=Object.fromEntries(rows.result.filter(row=>typeof row.id==='string'&&isCourseRecord(row.record))
             .map(row=>[row.id,row.record]));

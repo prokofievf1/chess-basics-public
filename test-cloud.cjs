@@ -57,5 +57,23 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
  assert.equal(final.session.ply,6);assert.equal(final.records.q2.stage,2);
  assert.equal(final.records.q2.due,500);assert.equal(final.records.q2.errors.join(','),'0,2');
  console.log('PASS independent endgame sessions, concurrent reviews, account isolation');
+ // Simulate one unreadable WebView record without touching other module data.
+ const damaged=new IDBFactory(),prototype=require('fake-indexeddb').IDBObjectStore.prototype;
+ const get=prototype.get;
+ try{
+   prototype.get=function(id){
+     const result=get.call(this,id);
+     if(id==='books')result.addEventListener('success',()=>this.transaction.abort());
+     return result;
+   };
+   const first=await device('damaged',damaged);
+   first.state.endgames={records:{},session:{id:'e6',ply:2,kind:'learn'}};
+   first.save();
+   assert(await first.cloud.sync());
+   const restart=await device('damaged',damaged,async()=>{throw Error('offline')});
+   assert.equal(restart.state.endgames.session.ply,2);
+   assert(!(await device('unrelated',damaged)).state.endgames);
+ }finally{prototype.get=get}
+ console.log('PASS isolated WebView record failure and offline restart');
  console.log('PASS course, books, review history, account isolation, two writers, offline recovery');
 })().catch(e=>{console.error(e);process.exitCode=1});

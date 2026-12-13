@@ -3,6 +3,7 @@ window.ChessCloud=(()=>{
  const origin='https://ahxfkekhuihrjsmoeuve.supabase.co',apikey='sb_publishable_G6vWeOc2Qx4wULnQJ-wWBg_kFeS078y';
  const key='chess-auth:'+origin, read=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
  let session=read(),uid=session?.user.id,db,timer,running,ready=false,notice='',changed=false;
+ const recovered=new Set();
  const sections=['course','history','books'],cache={},shown={},json=JSON.stringify,copy=x=>JSON.parse(json(x));
  if(location.hash.includes('access_token=')&&location.hash.includes('type=signup'))history.replaceState(null,'',location.pathname+location.search);
  const t=(a,b,c)=>[a,b][language]||c;
@@ -80,7 +81,7 @@ window.ChessCloud=(()=>{
  function persist(k){
    return new Promise((ok,no)=>{
      const tx=db.transaction('cache','readwrite');
-     tx.oncomplete=ok;tx.onabort=no;tx.objectStore('cache').put(cache[k],k);
+     tx.oncomplete=ok;tx.onabort=no;tx.objectStore('cache').put(cache[k],recovered.has(k)?k+'.recovered':k);
    });
  }
  function warn(){
@@ -142,14 +143,28 @@ window.ChessCloud=(()=>{
      await new Promise((ok,no)=>{
        const r=indexedDB.open(key+':'+uid,1);
        r.onupgradeneeded=()=>r.result.createObjectStore('cache');r.onerror=no;
-       r.onsuccess=()=>{db=r.result;const tx=db.transaction('cache');
-         for(const k of sections){
-           const q=tx.objectStore('cache').get(k);
-           q.onsuccess=()=>cache[k]=q.result||{rev:0,base:null,value:null};
-         }
-         tx.oncomplete=ok;tx.onabort=no;
-       };
+       r.onsuccess=()=>{db=r.result;ok()};
      });
+     // A damaged record must not abort reads for other training modules.
+     const loadRecord=id=>new Promise((resolve,reject)=>{
+       const tx=db.transaction('cache');
+       const q=tx.objectStore('cache').get(id);
+       tx.oncomplete=()=>resolve(q.result);
+       tx.onabort=()=>reject(tx.error);
+     });
+     await Promise.all(sections.map(async k=>{
+       const fallback=k+'.recovered';
+       let value;
+       try{
+         value=await loadRecord(fallback);
+         if(value)recovered.add(k);
+         else value=await loadRecord(k);
+       }catch{
+         // Keep the original entry untouched. Rehydrate from the server when available.
+         recovered.add(k);
+       }
+       cache[k]=value||{rev:0,base:null,value:null};
+     }));
      await sync();
      for(const k of sections)shown[k]=copy(cache[k].value);
      Object.assign(state,copy(shown.course),{reviewLog:copy(shown.history)||{}});

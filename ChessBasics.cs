@@ -520,7 +520,28 @@ internal sealed class ChessBasics : Form
         })()", "Final question is solved");
         await Task.Delay(2000);
         await Require(view, @"mode==='result'&&document.querySelector('.score-total').textContent==='200 / 200'", "Last answer advances to results");
-        File.WriteAllText(smoke, "PASS: puzzle regression, saved progress, and automatic advance through the results screen");
+        await Require(view, @"(()=>{
+            Endgames.open();
+            if(app.querySelectorAll('.eg-row').length!==14)return false;
+            app.querySelector('.eg-row').click();
+
+            const list=[...app.querySelectorAll('.eg-list .eg-row')];
+            const row=list[3];
+            if(!row)return false;
+            row.querySelector('button').click();
+            return saved.endgames.session.id==='3d8fcb843d5c'&&!!app.querySelector('.eg-theory');
+        })()", "Endgame theory catalog");
+        await Task.Delay(350);
+        await ClickSquare(view,"e6");
+        await ClickSquare(view,"e7");
+        await Task.Delay(450);
+        await Require(view, @"(()=>{
+            if(saved.endgames.session.ply!==2)return false;
+            Endgames.open();
+            app.querySelector('.eg-bar button').click();
+            return saved.endgames.session.ply===2&&!!app.querySelector('.eg-panel');
+        })()", "Endgame move and resume");
+        File.WriteAllText(smoke, "PASS: endgame move and resume, puzzle regression, saved progress, and automatic advance through the results screen");
     }
 
     private static async Task Require(CoreWebView2 view,string script,string operation)
