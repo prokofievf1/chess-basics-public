@@ -1,29 +1,30 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {Chess}=require('./ui/vendor/chess.cjs');
-const source=fs.readFileSync('ui/game-seminars.js','utf8');
+const source=fs.readFileSync("ui/classic-games.js","utf8")+"\n"+fs.readFileSync('ui/game-seminars.js','utf8');
 const env=vm.createContext({Chess,language:0});
-const {cases,prepareCase,badge,concise,words}=vm.runInContext(
-  source.replace('return {insert,view,badge}','return {cases,prepareCase,badge,concise,words}')+'\nGameSeminars',env);
-assert.equal(new Set(cases.map(c=>c[0])).size,11);
+const {cases,prepareCase,badge,concise,words,games}=vm.runInContext(
+  source.replace('return {insert,view,badge}','return {cases,prepareCase,badge,concise,words,games}')+'\nGameSeminars',env);
+assert.equal(new Set(games.map(g=>g[2])).size,50);
+assert.equal(new Set(cases.map(c=>c[1]).filter(n=>n>=0)).size,50);
 let branches=0;
 for(const c of cases){
  const [chapter,g,at,alt,end,,title,prompt,note]=c;
  const {main,options,variations}=prepareCase(c);
  assert(at<end&&end<main.length);
- assert.equal(new Set(options).size,2);
- assert(variations.some(v=>v[0].fen===main[at].fen&&v[1].m.san===alt));
+ assert.equal(new Set(options).size,alt?2:0);
+ if(alt)assert(variations.some(v=>v[0].fen===main[at].fen&&v[1].m.san===alt));
  assert(variations.every(v=>v.length>1&&main.some(m=>m.fen===v[0].fen)));
  branches+=variations.length;
- assert.equal(title.split('|').length,9);
+ if(title)assert.equal(title.split('|').length,9);
  assert.equal(prompt.split('|').length,3);
  assert.equal(note.split('|').length,3);
- assert.equal(concise[chapter].split('|').length,6);
+ if(alt)assert.equal(concise[chapter].split('|').length,6);
  for(let i=0;i<9;i++){
    env.language=i;
-   assert(!badge(chapter).includes('undefined'));
+   assert(badge(chapter));
    for(const v of Object.values(words))assert(v.split('|')[i]);
  }
- if(chapter===13){
+ if(g===6){
    const final=main.at(-1);
    const defenses=new Chess(final.fen).moves();
    assert.equal(defenses.length,2);

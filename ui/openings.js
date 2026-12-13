@@ -461,7 +461,7 @@ const Openings=(()=>{
    const due=x=>state(x).due<=Date.now()&&!state(x).paused,unseen=x=>!state(x).due&&!state(x).paused&&steps(x).length;
    const queue=(list,reviewing)=>{const q=list.filter(reviewing?due:unseen).filter(x=>steps(x).length);return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
    function begin(x,kind,remaining=[],focus){
-     const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?(q[0]??-1)+1:q[0];
+     const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?(x.notes?.[0]?0:(q[0]??-1)+1):q[0];
      if(kind!=='read'&&!q.length)return;
      lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),tip:0};show()
    }
@@ -474,7 +474,24 @@ const Openings=(()=>{
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
      const group=cat.groups.get(x.name)||[],finished=group.filter(y=>state(y).due).length;
      const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+group.length)),meter(finished,group.length),menu);
-     const grid=div('course-grid',holder,panel),layout=div('ac-layout',rail,grid);
+     const stage=div('reader-stage',holder),grid=div('course-grid reader-grid',stage,panel),layout=div('ac-layout',rail,grid);
+     layout.classList.toggle('is-review',s.kind==='review'||s.kind==='mistakes');
+     const tabs=div('reader-tabs');
+     for(const [text,review] of [[learn,false],[daily,true]]){
+       const list=queue(group,review);
+       const choice=btn(text+' · '+list.length,()=>train(group,review));
+       choice.className='reader-tab'+(!reading&&s.kind===(review?'review':'learn')?' selected':'');
+       choice.disabled=!list.length;tabs.append(choice)
+     }
+     rail.prepend(tabs);
+     if(cat.groups.size>1){
+       const chooser=make('select','reader-picker');
+       chooser.setAttribute('aria-label',chapterText);
+       for(const [name,lines] of cat.groups)if(lines.length)chooser.add(new Option(name,name));
+       chooser.value=x.name;
+       chooser.onchange=()=>{shelfGroup=chooser.value;begin(cat.groups.get(shelfGroup)[0],'read')};
+       rail.insertBefore(chooser,rail.querySelector('.ac-category'))
+     }
      wrap.replaceWith(layout);
      const toggleMenu=btn('☰  '+lineText,()=>layout.classList.toggle('ac-open'));
      toggleMenu.classList.add('ac-toggle');header.prepend(toggleMenu);
@@ -503,10 +520,10 @@ const Openings=(()=>{
      listRoutes(Math.floor(Math.max(0,pos)/60)*60);
      const toolbar=div('ac-foot'),top=div('ac-context',label(x.name),make('strong','',pos>=0?(pos+1)+' / '+group.length:''));
      panel.classList.add('ac-panel');panel.append(top,body,toolbar);
-     if(!reading)top.after(meter(s.idx+(s.correct?1:0),s.q.length));
+     if(!reading)stage.append(div('reader-nav training-meter',meter(s.idx+(s.correct?1:0),s.q.length)));
      if(s.kind==='read'){
        const prev=btn('‹ '+T('上一条','上一條','Previous line'),()=>jump(group[pos-1])),nxt=btn(T('下一条','下一條','Next line')+' ›',()=>jump(group[pos+1]));
-       prev.disabled=pos<=0;nxt.disabled=pos<0||pos+1>=group.length;toolbar.append(prev,nxt)
+       prev.disabled=pos<=0;nxt.disabled=pos<0||pos+1>=group.length;if(group.length>1)toolbar.append(prev,nxt)
      }
      function advance(){
        s.tip=0;s.feedback='';s.idx++;
@@ -555,16 +572,16 @@ const Openings=(()=>{
        shapes.push({orig:target.from,dest:s.guide||s.tip>1?target.to:undefined,brush:'green'});
        ground.setAutoShapes(shapes)
      }
-     const note=p=>{
-       const text=(x.notes[p]||'').replace(/\[%(cal|csl)\s+([^\]]+)\]/gi,(_,type,marks)=>{
+     const note=(p,container=body)=>{
+       const text=(x.notes[p]||'').replace(/\[\/course\/[0-9/]+\]/g,'').replace(/\[%(cal|csl)\s+([^\]]+)\]/gi,(_,type,marks)=>{
          for(const mark of marks.split(',')){
            const match=/^([RGBY])([a-h][1-8])([a-h][1-8])?$/.exec(mark.trim());
-           if(match)shapes.push({orig:match[2],dest:match[3],brush:({R:'red',G:'green',B:'blue',Y:'yellow'})[match[1]]})
+           if(match&&(!reading||s.p===p))shapes.push({orig:match[2],dest:match[3],brush:({R:'red',G:'green',B:'blue',Y:'yellow'})[match[1]]})
          }
          return ''
        }).replace(/\[%\w+[^\]]*\]/g,'').trim();
-       if(shapes.length)ground.setAutoShapes(shapes);
-       if(text)body.append(make('p','study-note',text))
+       if(shapes.length&&(!reading||s.p===p))ground.setAutoShapes(shapes);
+       if(text)container.append(make('p','study-note',text))
      };
 
      if(reading){
@@ -574,7 +591,9 @@ const Openings=(()=>{
          if(state(x).due)body.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString()));
        }
        const controls=row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.p-1))),label(s.p+' / '+x.line.length),btn('›',()=>seek(Math.min(x.line.length,s.p+1))),btn('⏭',()=>seek(x.line.length)));
-       controls.classList.add('ac-seek');body.append(controls);
+       controls.classList.add('ac-seek','reader-nav');stage.append(controls);
+       const navButtons=controls.querySelectorAll('button');
+       navButtons.forEach((b,i)=>{b.disabled=i<2?s.p===0:s.p===x.line.length;b.setAttribute('aria-label',[t('startPosition'),basicLabel('previous'),basicLabel('forward'),finish][i])});
        const actions=row();
        if(next)actions.append(btn(T('下一条','下一條','Next line'),()=>begin(next,s.kind,s.remaining.slice(1)),true));
        if(steps(x).length)actions.append(btn(s.done?again:due(x)?daily:state(x).due?again:learn,()=>begin(x,s.done?'extra':due(x)?'review':state(x).due?'extra':'learn'),!next));
@@ -587,9 +606,17 @@ const Openings=(()=>{
          if(!next)actions.append(btn(T('返回课程','返回課程','Back to course'),exit));
          toolbar.append(actions)
        }else body.append(actions);
-       const moves=div('study-moves');body.append(moves);
-       x.line.forEach((m,p)=>{const a=btn(moveText(m,p,x.fen),()=>seek(p+1),s.p===p+1);moves.append(a);if(s.p===p+1)requestAnimationFrame(()=>{moves.scrollTop=a.offsetTop-moves.clientHeight/2})});
-       note(s.p);
+       const moves=div('study-moves annotated-score');body.append(moves);
+       note(0,moves);
+       x.line.forEach((m,p)=>{
+         const a=btn(moveText(m,p,x.fen),()=>seek(p+1),s.p===p+1);
+         moves.append(a);
+         if(s.p===p+1){
+           a.setAttribute('aria-current','step');
+
+         }
+         note(p+1,moves)
+       });
        if(s.p>0){
          const find=btn(T('在课程中查找此局面','在課程中尋找此局面','Find position in course'),()=>{
            const results=div('study-rows'),pos=C.pos(b),extra=cat.edges??=new Map();
@@ -740,9 +767,8 @@ const Openings=(()=>{
          const line=row(make('small','ac-index',String(ordinal).padStart(2,'0')),a);line.classList.add('ac-entry');
          if(!shelfGroup){const n=queue(items,true).length,trainable=items.filter(y=>steps(y).length);line.append(label(trainable.length?trainable.filter(y=>state(y).due).length+' / '+trainable.length:read));if(n)line.append(btn(daily+' '+n,()=>train(items,true)))}
          else{
-           const start=Math.max(0,((steps(x)[0]||0)>>1)*2-4);
-           const sample=x.line.slice(start,start+12).map((m,i)=>moveText(m,start+i,x.fen,i===0)).join(' ');
-           a.append(make('small','',(start?'… ':'')+sample+(x.line.length>start+12?' …':'')));
+           line.classList.add('reader-entry');const sample=x.line.map((m,i)=>moveText(m,i,x.fen,i===0)).join(' ');
+           a.append(make('small','',(book.side==='b'?'● ':'○ ')+sample));
            if(misses(x).length&&!r.paused)line.append(btn(difficult+' · '+misses(x).length,()=>begin(x,'mistakes')));
            if(!r.paused&&steps(x).length)line.append(btn((due(x)?daily:r.due?again:learn)+' · '+steps(x).length,()=>begin(x,due(x)?'review':r.due?'extra':'learn')));
            else if(!steps(x).length)line.append(btn(read,()=>begin(x,'read')));

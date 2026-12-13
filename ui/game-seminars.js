@@ -39,6 +39,7 @@ const GameSeminars=(()=>{
 ];
  const players=['Morphy – Brunswick & Isouard','Lasker – Bauer','Rotlewi – Rubinstein','Winter – Capablanca','Botvinnik – Capablanca','von Scheve – Teichmann','Réti – Tartakower'];
  const words={
+ predict:'在棋盘上走出你认为实战选择的一步。|在棋盤上走出你認為實戰選擇的一步。|Play your prediction on the board.|Zahrajte na šachovnici svůj tip.|Siirrä nappulaa laudalla.|Сделайте ход на доске.|Wykonaj ruch na szachownicy.|Spiele deinen Zug auf dem Brett.|盤上で次の手を指してください。',
  game:'名局解读|名局解讀|Game study|Rozbor partie|Pelianalyysi|Разбор партии|Analiza partii|Partieanalyse|名局解説',
  lab:'计算练习|計算練習|Calculation lab|Výpočet variant|Laskuharjoitus|Расчёт вариантов|Liczenie wariantów|Variantenberechnung|読みの練習',
  ask:'比较候选着，猜猜实战走了哪一步。|比較候選著，猜猜實戰走了哪一步。|Compare the candidates. Which move was played?|Porovnejte tahy. Který se hrál?|Vertaa siirtoja. Mikä pelattiin?|Сравните ходы. Как сыграли в партии?|Porównaj ruchy. Co zagrano?|Welcher Kandidat wurde gespielt?|実戦ではどちらが指されたでしょうか。',
@@ -124,6 +125,14 @@ const GameSeminars=(()=>{
   20:['Qxe6+ fxe6','白后吃到 e6 也能将军，但 f7 兵能回吃，d7 马仍然挡路。|白后吃到 e6 也能將軍，但 f7 兵能回吃，d7 馬仍然擋路。|The f7 pawn takes the queen while the d7 knight still blocks the rook.'],
   25:['Nh5+ gxh5 Qg5+ Kf8 Qxf6+ Qxf6','少了引后这一步，黑后仍在 e7，可以吃掉 f6 的白后。|少了引后這一步，黑后仍在 e7，可以吃掉 f6 的白后。|Without Ba3 the queen is still on e7 and can take the white queen on f6.']
  };
+ for(const [chapter,theme,playersText,year,result,score,at,question,note,lines,root] of classicGames){
+   const g=games.length;
+   games.push([year,result,score]);players.push(playersText);
+   cases.push([chapter,g,at,null,score.split(' ').length,theme,null,question,note,lines,root])
+ }
+ cases.sort((a,b)=>a[0]-b[0]);
+ const shortTitle=c=>localized('themes.'+c[5]+'.0',courseLocales.themes[c[5]][0]);
+ const identity=c=>c[1]<0?tr(words.lab):players[c[1]]+' · '+games[c[1]][0];
  const cache=new Map();
  function line(fen,moves){
    const b=new Chess(fen),states=[{fen:b.fen()}];
@@ -137,46 +146,84 @@ const GameSeminars=(()=>{
    if(cache.has(c))return cache.get(c);
    const [,g,at,alternative,end,,,,,branches=[],root=at]=c;
    const main=g<0?line('4b1k1/3rn1p1/5p2/1B6/8/3R2P1/5P2/6K1 w - - 0 1','Bxd7 Bxd7 Rxd7'):line(undefined,games[g][2]);
-   const options=[main[at+1].m.san,new Chess(main[at].fen).move(alternative).san];
+   const options=alternative?[main[at+1].m.san,new Chess(main[at].fen).move(alternative).san]:[];
    if(c[0]%3===1||c[0]===9)options.reverse();
    const variations=branches.map(s=>line(main[root].fen,s));
-   if(alternatives[c[0]])variations.push(line(main[at].fen,alternatives[c[0]][0]));
+   if(alternative&&alternatives[c[0]])variations.push(line(main[at].fen,alternatives[c[0]][0]));
    const data={main,options,variations};
    cache.set(c,data);return data
  }
  let current,ply,branch,shown,pick;
- function open(c){current=c;mode='seminar';reset();render()}
+ function open(c){current=c;page=c[0]-1;mode='seminar';reset();render()}
  function reset(){ply=current[2];branch=-1;shown=false;pick=''}
  function insert(list,ids){
-   const c=cases.find(x=>x[0]===page+1);
-   if(!c)return;
-   const [,g,at,,,theme,title]=c;
-   const matching=ids.filter(id=>themeFor(id)===theme);
-   const i=matching.length?ids.indexOf(matching[Math.floor(matching.length/2)]):Math.floor(ids.length/2);
-   const entry=button('',()=>open(c),'basic-study');
-   entry.append(make('small','',tr(words[g<0?'lab':'game'])),make('strong','',tr(title)));
-   if(g>=0)entry.append(make('span','',players[g]+' · '+games[g][0]+' · '+turnText(at%2?'b':'w')));
-   list.insertBefore(entry,list.querySelectorAll('.basic-topic')[i]||null);
-   const tools=app.querySelector('.basic-tools');
-   tools.prepend(button(tr(words[g<0?'lab':'game'])+' · '+tr(title),()=>open(c),'basic-next'))
+   const group=cases.filter(x=>x[0]===page+1);
+   if(!group.length)return;
+   const rows=list.querySelectorAll('.basic-topic');
+   group.forEach((c,j)=>{
+     const entry=button('',()=>open(c),'basic-study');
+     entry.append(make('small','',tr(words[c[1]<0?'lab':'game'])),make('strong','',shortTitle(c)),make('span','',identity(c)+' · '+turnText(c[2]%2?'b':'w')));
+     list.insertBefore(entry,rows[Math.floor((j+1)*ids.length/(group.length+1))]||null)
+   });
+   app.querySelector('.basic-tools').prepend(button(tr(words[group[0][1]<0?'lab':'game'])+' · '+group.length,()=>open(group[0]),'basic-next'))
  }
  function view(){
    const [chapter,g,at,,end,theme,title,ask,note,,root=at]=current;
    const {main,options,variations}=prepareCase(current);
    const heading=make('div','course-heading'),grid=make('div','course-grid'),boardBox=make('div','course-board-holder'),panel=make('section','course-panel study-panel');
    app.className='course-screen';
-   heading.append(make('h1','',chapter+' · '+tr(title)),button(t('back'),()=>menu(chapter-1),'button button-empty'));
-   grid.append(boardBox,panel);app.append(heading,grid);
+   heading.append(make('h1','',shortTitle(current)),button(t('back'),()=>menu(chapter-1),'button button-empty'));
+   const rail=make('aside','reader-index'),items=make('div','reader-items'),layout=make('div','reader-layout');
+   const stage=make('div','reader-stage'),nav=make('div','reader-nav');
+   const toggle=button('☰',null,'reader-toggle');
+   toggle.onclick=()=>{layout.classList.toggle('index-open');requestAnimationFrame(()=>{fitBoard();items.scrollTop=active.offsetTop-items.clientHeight*.35})};toggle.setAttribute('aria-label',basicLabel('chapters'));
+   heading.prepend(toggle);
+   const tabs=make('div','reader-tabs');
+   tabs.append(button(basicLabel('learn'),()=>menu(page),'reader-tab'),button(tr(words.game)+' · '+games.length,()=>{items.scrollTop=active.offsetTop-items.clientHeight*.35},'reader-tab selected'));
+   rail.append(tabs,items);
+   let active;
+   for(const c of cases){
+     if(c===cases.find(y=>y[0]===c[0]))items.append(button(lessonTitle(c[0]-1),()=>menu(c[0]-1),'reader-chapter'));
+     const link=button('',()=>open(c),'reader-link');
+     link.append(make('strong','',shortTitle(c)),make('small','',identity(c)));
+     if(c===current){link.setAttribute('aria-current','step');active=link}
+     items.append(link)
+   }
+   requestAnimationFrame(()=>{if(active?.isConnected)items.scrollTop=active.offsetTop-items.clientHeight*.35});
+   stage.append(boardBox,nav);grid.classList.add('reader-grid');grid.append(stage,panel);
+   layout.append(rail,grid);app.append(heading,layout);
+   const pos=cases.indexOf(current);
+   const nextStudy=()=>cases[pos+1]?open(cases[pos+1]):menu(page);
+   const tools=[
+     ['|‹',()=>jump(0),t('startPosition')],['‹',()=>jump(ply-1,branch),basicLabel('previous')],
+     ['›',()=>jump(ply+1,branch),basicLabel('forward')],['›|',()=>jump(state().length-1,branch),tr(words.full)],
+     [t('next'),nextStudy,t('next')]
+   ].map(([txt,fn,tip])=>{const el=button(txt,fn,'reader-control');el.title=tip;el.setAttribute('aria-label',tip);nav.append(el);return el});
+   const puzzle=new Chess(main[at].fen);
+   function reveal(san){pick=san;shown=true;ply=at+1;branch=-1;paintPanel()}
+   function guess(from,to){
+     if(shown||mode!=='seminar'||current!==cases[pos])return;
+     const legal=puzzle.moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
+     const m=legal.find(m=>m.san===main[at+1].m.san)||legal[0];
+     if(m)reveal(m.san)
+   }
    const color=main[at].fen.split(' ')[1];
    const state=()=>branch===-1?main:variations[branch];
-   ground=LocalChessground.Chessground(boardBox,{fen:state()[ply].fen,viewOnly:true,orientation:color==='w'?'white':'black',coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:true,duration:185}});
+   ground=LocalChessground.Chessground(boardBox,{fen:state()[ply].fen,viewOnly:false,premovable:{enabled:false},autoCastle:false,movable:{free:false,events:{after:guess}},orientation:color==='w'?'white':'black',coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:true,duration:185}});
    function jump(index,which=-1){
      branch=which;ply=index;
      const {fen,m}=state()[ply],b=new Chess(fen);
-     ground.set({fen,lastMove:m?[m.from,m.to]:[],check:b.isCheck()?(b.turn()==='w'?'white':'black'):false});
+     const canPlay=!shown&&ply===at&&branch===-1;
+     const side=b.turn()==='w'?'white':'black';
+     ground.set({turnColor:side,movable:{color:canPlay?side:undefined,free:false,dests:canPlay?legalDestinations(b):new Map()},draggable:{enabled:canPlay},selectable:{enabled:canPlay},fen,lastMove:m?[m.from,m.to]:[],check:b.isCheck()?(b.turn()==='w'?'white':'black'):false});
      for(const el of panel.querySelectorAll('[data-step]'))el.setAttribute('aria-current',el.dataset.step===branch+'/'+ply?'step':'false');
-     const prev=panel.querySelector('.study-prev'),next=panel.querySelector('.study-next');
-     if(prev){prev.disabled=ply===0;next.disabled=ply===state().length-1}
+     tools[0].disabled=tools[1].disabled=ply===0;
+     tools[2].disabled=tools[3].disabled=shown?ply===state().length-1:ply===at;
+     if(!shown)tools[3].onclick=()=>jump(at);
+     else tools[3].onclick=()=>jump(state().length-1,branch);
+     if(!shown)for(const e of panel.querySelectorAll('.study-choices button'))e.disabled=ply!==at;
+     const mark=panel.querySelector('.study-full [aria-current=step]');
+     if(mark&&mark.closest('details').open)mark.scrollIntoView({block:'nearest'});
      const position=panel.querySelector('.study-position');
      if(position)position.textContent=m?m.before.split(' ')[5]+(m.color==='b'?'...':'.')+m.san:t('startPosition');
      const turn=panel.querySelector('.task-side');
@@ -192,25 +239,23 @@ const GameSeminars=(()=>{
    }
    function paintPanel(){
      panel.replaceChildren();
-     panel.append(make('h2','',g<0?tr(words.lab):players[g]+' · '+games[g][0]),make('p','task-side'));
+     panel.append(make('h2','',identity(current)),make('p','task-side'));
      if(!shown){
-       if(language<3)panel.append(make('p','',tr(ask)));
-       panel.append(make('strong','',tr(words[g<0?'count':'ask'])));
+       panel.append(make('p','',language<3?tr(ask):law(theme)));
+       panel.append(make('strong','',tr(words[g<0?'count':options.length?'ask':'predict'])));
        const choices=make('div','study-choices');
-       const reveal=s=>{pick=s;shown=true;ply=at+1;paintPanel()};
+
        for(const san of options)choices.append(button(san,()=>reveal(san),'button'));
-       panel.append(choices,button(tr(words.show),()=>reveal(''),'button button-empty'))
+       panel.append(choices,button(tr(words.show),()=>reveal(''),'button button-empty'));if(!options.length)choices.remove()
      }else{
-       const nav=make('div','basic-steps');
-       nav.append(button('‹ '+basicLabel('previous'),()=>jump(ply-1,branch),'button button-empty study-prev'),make('strong','study-position'),button(basicLabel('forward')+' ›',()=>jump(ply+1,branch),'button button-empty study-next'));
-       panel.append(nav);
-       if(pick)panel.append(make('small','',tr(words.chose)+' · '+pick));
-       panel.append(make('h3','',tr(words[g<0?'lab':'actual'])),notation(main,at,end,-1),make('p','',language<3?tr(note):concise[chapter].split('|')[language-3]));
+       panel.append(make('strong','study-position'));
+       if(pick&&pick!==main[at+1].m.san)panel.append(make('small','study-pick',tr(words.chose)+' · '+pick));
+       panel.append(make('h3','',tr(words[g<0?'lab':'actual'])),notation(main,at,end,-1),make('p','',language<3?tr(note):options.length?concise[chapter].split('|')[language-3]:coachingNote(theme,true)||law(theme)));
        if(variations.length){
          panel.append(make('h3','',tr(words.analysis)));
          variations.forEach((v,i)=>{
            panel.append(notation(v,0,v.length-1,i));
-           if(language<3&&i===variations.length-1&&alternatives[chapter])panel.append(make('p','',tr(alternatives[chapter][1])))
+           if(options.length&&language<3&&i===variations.length-1&&alternatives[chapter])panel.append(make('p','',tr(alternatives[chapter][1])))
          })
        }
        if(g>=0){
@@ -233,7 +278,7 @@ const GameSeminars=(()=>{
    const c=cases.find(x=>x[0]===chapter);
    if(!c)return null;
    const g=c[1];
-   return tr(words[g<0?'lab':'game'])+' · '+(g<0?tr(c[6]):players[g])
+   return tr(words[g<0?'lab':'game'])+' · '+cases.filter(x=>x[0]===chapter).length
  }
  return {insert,view,badge}
 })();

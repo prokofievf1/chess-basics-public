@@ -217,6 +217,7 @@ function toolbar(){
     if(active)$(id).setAttribute('aria-current','page');
     else $(id).removeAttribute('aria-current');
   }
+  document.body.classList.toggle('reader-default',!saved.boardStyle&&saved.boardDepth!=='dimensional');
   applyBoardArtwork(appearanceChoices(saved));
   theme();
 }
@@ -258,7 +259,8 @@ function fitBoard(){
   const {height,width}=layout.getBoundingClientRect();
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
   const reserve=Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
-  const size=stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
+  const reader=layout.classList.contains('reader-grid');
+  const size=reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
   const boardSize=Math.max(0,Math.floor(size/8)*8);
   const value=boardSize+'px';
   // Use spare space on the side opposite the instructions. Measure the
@@ -266,6 +268,14 @@ function fitBoard(){
   const gap=parseFloat(getComputedStyle(layout).gap)||0;
   const spare=stacked ? height-boardSize-gap-260 : width-boardSize-gap-Math.min(340,width*.35);
   const inset=Math.floor(Math.max(0,Math.min(spare,stacked?height*.035:width*.065)))+'px';
+  if(reader){
+    const active=layout.querySelector('.annotated-score [aria-current]');
+    const body=active?.closest('.obbody');
+    if(body&&layout.dataset.readerSize!==width+'x'+height){
+      layout.dataset.readerSize=width+'x'+height;
+      requestAnimationFrame(()=>{if(active.isConnected)body.scrollTop+=active.getBoundingClientRect().top-body.getBoundingClientRect().top-32})
+    }
+  }
   if(app.style.getPropertyValue('--board-inset')!==inset)app.style.setProperty('--board-inset',inset);
   if(app.style.getPropertyValue('--board-fit')!==value)app.style.setProperty('--board-fit',value);
 }
