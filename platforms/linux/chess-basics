@@ -103,7 +103,7 @@ def main():
                       $('review-question').click();
                       if(mode!=='record'||reviewEntry.score!==10)throw Error('Review');
                       Endgames.open();
-                      if (EndgameData.length < 820 || app.querySelectorAll('.eg-row').length !== 14) throw Error('Endgame catalog');
+                      if (EndgameData.length < 820 || app.querySelectorAll('.eg-row').length !== 13 || EndgameData.filter(q=>q.group==='BN').length!==17) throw Error('Endgame catalog');
                       app.querySelectorAll('.eg-row')[4].click();
                       app.querySelector('.eg-list button').click();
                       const session=saved.endgames.session;

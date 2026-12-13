@@ -522,7 +522,7 @@ internal sealed class ChessBasics : Form
         await Require(view, @"mode==='result'&&document.querySelector('.score-total').textContent==='200 / 200'", "Last answer advances to results");
         await Require(view, @"(()=>{
             Endgames.open();
-            if(app.querySelectorAll('.eg-row').length!==14)return false;
+            if(app.querySelectorAll('.eg-row').length!==13 || EndgameData.filter(q=>q.group==='BN').length!==17)return false;
             app.querySelector('.eg-row').click();
 
             const list=[...app.querySelectorAll('.eg-list .eg-row')];
