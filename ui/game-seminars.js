@@ -237,9 +237,10 @@ const GameSeminars=(()=>{
    if(n)return ' · ↻ '+n;
    return decisions(c).every(p=>saved.seminarMoves?.[key(c,p)]?.solved)?' · ✓':''
  }
+ let results=new Map(),blindReplay=false;
  let current,ply,branch,shown,pick,checkpoint,testing,hinted,assistedStep,retrying;
  function open(c){current=c;page=c[0]-1;mode='seminar';reset();render()}
- function reset(){retrying=false;assistedStep=false;hinted=false;ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
+ function reset(){results.clear();blindReplay=false;retrying=false;assistedStep=false;hinted=false;ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
  function insert(list,ids){
    const group=cases.filter(x=>x[0]===page+1);
    if(!group.length)return;
@@ -286,9 +287,10 @@ const GameSeminars=(()=>{
    const word=StudyCoach.t;
    const why=language<3?tr(note):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3];
    const roots=variations.map(v=>main.findIndex(a=>a.fen===v[0].fen));
-   function quiz(p,retry=false){retrying=retry;assistedStep=false;hinted=false;testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
+   function quiz(p,retry=false,replay=false){blindReplay=replay;retrying=retry;assistedStep=false;hinted=false;testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
    function puzzle(){return new Chess(main[checkpoint].fen)}
    function markAssisted(){
+     if(!results.has(checkpoint))results.set(checkpoint,false);
      if(!assistedStep)recordDecision(checkpoint,false);
      assistedStep=true
    }
@@ -296,7 +298,10 @@ const GameSeminars=(()=>{
      if(shown||ply!==checkpoint)return;
      pick=san;
      if(san!==main[checkpoint+1].m.san)markAssisted();
-     else if(!assistedStep)recordDecision(checkpoint,true);
+     else if(!assistedStep){
+       if(!results.has(checkpoint))results.set(checkpoint,true);
+       recordDecision(checkpoint,true)
+     }
      if(san&&san!==main[checkpoint+1].m.san){paintPanel();return}
      shown=true;ply=checkpoint+1;branch=-1;paintPanel()}
    function guess(from,to){
@@ -351,7 +356,7 @@ const GameSeminars=(()=>{
 
      const modeBar=make('div','lesson-switch');
      modeBar.append(button(word('read'),()=>{reset();paintPanel()},testing?'button button-empty':'button'),
-        button(word('recall'),()=>quiz(at),testing?'button':'button button-empty'));
+        button(word('recall'),()=>{results.clear();quiz(at)},testing?'button':'button button-empty'));
      const unresolved=pending(current);
      active.querySelector('strong').textContent=shortTitle(current)+status(current);
      if(!testing&&unresolved.length)modeBar.append(button(word('retryMoves')+' · '+unresolved.length,()=>quiz(unresolved[0],true),'button button-empty retry-moves'));
@@ -365,9 +370,9 @@ const GameSeminars=(()=>{
        language<3?tr(ask):askAt(pos);
      panel.append(make('p','study-question',question));
      if(!shown){
-       panel.append(make('strong','',tr(words[g<0&&!retrying?'count':!retrying&&checkpoint===at&&options.length?'ask':'predict'])));
+       panel.append(make('strong','',tr(words[blindReplay?'predict':g<0&&!retrying?'count':!retrying&&checkpoint===at&&options.length?'ask':'predict'])));
        if(pick)panel.append(make('p','study-pick',pick+' · '+word('other')));
-       if(!retrying&&checkpoint===at&&options.length){
+       if(!blindReplay&&!retrying&&checkpoint===at&&options.length){
          const choices=make('div','study-choices');
          for(const san of options)choices.append(button(san,()=>reveal(san),'button'));
          panel.append(choices)
@@ -383,7 +388,9 @@ const GameSeminars=(()=>{
        panel.append(make('strong','study-position'),make('p','ply-info'),back);
        if(testing){
          panel.append(make('h3','',(pick?'✓ ':'')+focus.san));
-         if(!retrying&&checkpoint+2<end){
+         if(!pick){
+           panel.append(button(word('tryAgain'),()=>quiz(checkpoint,retrying,true),'button recall-again'));
+         }else if(!retrying&&checkpoint+2<end){
            const reply=main[checkpoint+2].m;
            panel.append(make('p','lesson-reason',reply.san+' · '+StudyCoach.details(reply).text));
            panel.append(button(t('next'),()=>quiz(checkpoint+2),'button'))
@@ -392,7 +399,11 @@ const GameSeminars=(()=>{
            if(unresolved.length){
              const restart=unresolved.find(p=>p>checkpoint)??unresolved[0];
              panel.append(button(word('retryMoves')+' · '+unresolved.length,()=>quiz(restart,true),'button retry-moves'))
-           }else panel.append(make('strong','study-clean','✓ '+word('recalled')));
+           }else{
+             const correct=[...results.values()].filter(Boolean).length;
+             panel.append(make('strong','study-clean','✓ '+word('recalled')));
+             if(results.size)panel.append(make('p','first-score',word('firstPass')+' · '+correct+' / '+results.size+' · '+Math.round(correct*100/results.size)+'%'))
+           }
            panel.append(button(word('read'),()=>{const p=checkpoint+1;reset();paintPanel();jump(p)},'button button-empty'))
          }
          jump(ply,branch);panel.scrollTop=0;return

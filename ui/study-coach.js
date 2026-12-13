@@ -2,6 +2,9 @@
 const StudyCoach=(()=>{
  const local=s=>s.split('|')[language];
  const terms={
+ tryAgain:'自己再走一次|自己再走一次|Try without help|Zkusit bez pomoci|Yritä ilman apua|Попробовать без подсказки|Spróbuj bez pomocy|Ohne Hilfe versuchen|ヒントなしで再挑戦',
+ firstPass:'首次独立答对|首次獨立答對|Correct on first try|Správně napoprvé|Oikein ensi yrittämällä|Верно с первой попытки|Poprawnie za pierwszym razem|Beim ersten Versuch richtig|初回正解率',
+ revealMove:'显示走法|顯示走法|Show move|Ukázat tah|Näytä siirto|Показать ход|Pokaż ruch|Zug zeigen|指し手を表示',
  twoChecks:'{0} 同时将军，{1} 的王只能亲自应将。|{0} 同時將軍，{1} 的王只能親自應將。|Double check from {0}. Only the king on {1} can respond.|Dvojí šach z {0}. Odpovědět může jen král na {1}.|Kaksoisshakki ruuduista {0}. Vain kuningas ruudussa {1} voi vastata.|Двойной шах с {0}. Ответить может только король на {1}.|Podwójny szach z {0}. Odpowiedzieć może tylko król na {1}.|Doppelschach von {0}. Nur der König auf {1} kann reagieren.|{0} から両王手。{1} のキングを動かすしかありません。',
  uncovered:'让出 {0}，{1} 的棋子沿线将军，直指 {2}。|讓出 {0}，{1} 的棋子沿線將軍，直指 {2}。|Clearing {0} uncovers a check from {1} against {2}.|Uvolnění {0} odkrývá šach z {1} na {2}.|Ruudun {0} vapautuminen avaa shakin ruudusta {1} kohti ruutua {2}.|Освобождение {0} открывает шах с {1} на {2}.|Zwolnienie {0} odsłania szach z {1} na {2}.|Durch das Räumen von {0} entsteht ein Abzugsschach von {1} auf {2}.|{0} を空け、{1} から {2} に開き王手。',
  direct:'从 {0} 向 {1} 将军。|從 {0} 向 {1} 將軍。|Check from {0} against {1}.|Šach z {0} na {1}.|Shakki ruudusta {0} ruutuun {1}.|Шах с {0} на {1}.|Szach z {0} na {1}.|Schach von {0} auf {1}.|{0} から {1} に王手。',

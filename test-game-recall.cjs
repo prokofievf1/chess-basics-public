@@ -20,4 +20,13 @@ await click('.study-panel>button.button:visible');await page.waitForTimeout(300)
 await sq(3,6);await sq(6,3);await page.waitForTimeout(300);assert((await page.locator('.study-panel').innerText()).includes('✓'));assert(await page.locator('.retry-moves').count());await page.reload();await page.waitForFunction(()=>window.__courseReady);await page.evaluate(()=>{menu(12);document.querySelector('.basic-study').click()});await click('.retry-moves');assert.equal(await page.locator('.study-choices').count(),0);
 await sq(3,5);await sq(4,4);await page.waitForTimeout(300);assert(await page.locator('.study-pick').count());
 await sq(3,5);await sq(3,0);await page.waitForTimeout(300);await click('.retry-moves');await sq(3,5);await sq(3,0);await page.waitForTimeout(300);assert(await page.locator('.study-clean').count());assert(!errors.length);console.log('Model game recall survives reload, retries only assisted moves and clears after independent recall')
+await click('.lesson-switch button',1);
+await click('.recall-help');await click('.recall-help');await click('.recall-again');
+assert.equal(await page.locator('.study-choices,.ply-info,.study-score').count(),0);
+await sq(3,5);await sq(3,0);
+await click('.study-panel>button.button:visible');
+await sq(3,6);await sq(6,3);
+await page.waitForSelector('.first-score');
+assert.match(await page.locator('.first-score').innerText(),/1 \/ 2 · 50%/);
+assert(!errors.length);
 }finally{await browser.close()}})()

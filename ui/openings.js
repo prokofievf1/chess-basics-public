@@ -463,7 +463,7 @@ const Openings=(()=>{
    function begin(x,kind,remaining=[],focus){
      const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?(x.notes?.[0]?0:(q[0]??-1)+1):q[0];
      if(kind!=='read'&&!q.length)return;
-     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),tip:0};show()
+     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),firstPass:new Map(),tip:0};show()
    }
    function train(list,r){const [x,...others]=queue(list,r);if(x)begin(x,r?'review':'learn',others)}
    const misses=x=>(state(x).errors||[]).filter(p=>x.all.includes(p));
@@ -545,6 +545,7 @@ const Openings=(()=>{
      }
      // Track first-pass accuracy separately from moves still needing an unaided replay.
      function markForReplay(){
+       if(!s.firstPass.has(s.p))s.firstPass.set(s.p,false);
        s.errors.add(s.p);s.pending.add(s.p);
        if(s.kind!=='probe'){
          progress(x).errors=[...new Set([...misses(x),s.p])];save()
@@ -566,12 +567,13 @@ const Openings=(()=>{
          else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
          show();return
        }
+       if(!s.guide&&!s.firstPass.has(s.p))s.firstPass.set(s.p,true);
        record(false);playMoveSound();s.feedback='';s.tip=0;s.guide=false;s.p++;s.correct=true;show();
        const current=s.p;
        if(s.kind==="learn"||s.kind==="probe"||x.notes[s.p])return;
        setTimeout(()=>{if(lesson===s&&s.correct&&s.p===current&&mode==='opening'&&tab===6){s.correct=false;advance()}},650)
      }
-     const active=!reading&&!s.correct;
+     const active=!reading&&!s.correct&&s.tip!==2;
      const legal=b.moves({verbose:true}),target=legal.find(m=>m.san===expected);
      ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:colour,turnColor:b.turn()==='w'?'white':'black',coordinates:true,lastMove:last?[last.from,last.to]:[],check:b.isCheck(),premovable:{enabled:false},autoCastle:false,movable:{free:false,color:active?colour:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
        const options=legal.filter(m=>m.from===from&&m.to===to);
@@ -599,6 +601,10 @@ const Openings=(()=>{
        const seek=p=>{s.p=p;show()},next=s.remaining[0];
        if(s.done){
          body.append(title('✓ '+finish+' · '+s.initial.length+' / '+s.initial.length));
+         if(s.firstPass.size){
+           const correct=[...s.firstPass.values()].filter(Boolean).length;
+           body.append(make('p','first-score',StudyCoach.t('firstPass')+' · '+correct+' / '+s.firstPass.size+' · '+Math.round(100*correct/s.firstPass.size)+'%'))
+         }
          if(s.errors.size)body.append(make('p','obsub',StudyCoach.t('replayed')+' · '+s.errors.size));
          if(state(x).due)body.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString()));
        }
@@ -684,6 +690,13 @@ const Openings=(()=>{
        if(!s.idx&&s.p)note(0);
        note(s.p);
        toolbar.append(btn(T('隐藏提示','隱藏提示','Hide guidance'),()=>{s.guide=false;show()}))
+     }else if(s.tip===2){
+       const demo=new Chess(b.fen()),m=demo.move(expected),detail=StudyCoach.details(m);
+       ground.set({fen:demo.fen(),lastMove:[m.from,m.to],turnColor:demo.turn()==='w'?'white':'black',check:demo.isCheck()});
+       ground.setAutoShapes(detail.arrows);
+       body.append(title(moveText(expected,s.p,x.fen,true)),make('p','ply-info',detail.text));
+       note(s.p+1);
+       toolbar.append(btn(StudyCoach.t('tryAgain'),()=>{s.tip=0;s.feedback='';s.pending.delete(s.p);show()},true))
      }else if(s.correct){
        const detail=StudyCoach.details(last);
        body.append(title('✓ '+x.line[s.p-1]),make('p','ply-info',detail.text));
@@ -694,8 +707,8 @@ const Openings=(()=>{
      else{
        body.prepend(div('ac-turn '+colour,make('i'),label(book.side==='w'?T('白方走','白方走','White to move'):T('黑方走','黑方走','Black to move'))));
        if(s.feedback)body.append(make('p','oberr',s.feedback));
-       if(s.tip<2)toolbar.append(btn(s.tip?T('显示走法','顯示走法','Show move'):t('hint'),()=>{markForReplay();s.tip=Math.min(2,s.tip+1);show()}));
-       if(s.tip===2){body.append(title(expected));note(s.p+1)}
+       toolbar.append(btn(s.tip?StudyCoach.t('revealMove'):t('hint'),()=>{markForReplay();s.tip=Math.min(2,s.tip+1);show()}));
+
      }
      return
    }
