@@ -729,12 +729,22 @@ function renderHub(){
     app.append(button(t('resume')+' · '+name(last.key)+' →',()=>topic(last.key),'hub-resume'));
   }
 }
+function seminarDirectory(){
+  return mode==='hub'||mode==='basics'||mode==='menu'
+}
 function endgameDirectory(){
   return mode==='hub'||mode==='endgames'&&!Endgames.inTraining();
 }
 if(window.ChessCloud?.active){
-  const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&endgameDirectory())ChessCloud.sync()};
+  const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&(endgameDirectory()||seminarDirectory()))ChessCloud.sync()};
   window.addEventListener('focus',checkProgress);
+  window.addEventListener('seminar-sync',()=>{
+    if(!window.__courseReady||!seminarDirectory())return;
+    if(ChessCloud.takeSeminars(saved)&&mode==='menu'){
+      const scroll=app.scrollTop;
+      render();app.scrollTop=scroll
+    }
+  });
   window.addEventListener('endgame-sync',()=>{
     if(!window.__courseReady||!endgameDirectory()||app.querySelector('.eg-settings:focus-within'))return;
     if(ChessCloud.takeEndgames(saved)){
@@ -745,6 +755,7 @@ if(window.ChessCloud?.active){
   setInterval(checkProgress,20000)
 }
 function render(){
+  if(window.ChessCloud?.active&&seminarDirectory())ChessCloud.takeSeminars(saved);
   if(window.ChessCloud?.active&&endgameDirectory())ChessCloud.takeEndgames(saved);
   playback++;
   busy=false;

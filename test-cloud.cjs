@@ -24,6 +24,30 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
  return {cloud,state,save:()=>cloud.storage.save(state)};
 }
 (async()=>{
+ {
+ const first=await device('seminars');
+ const key='6-16-16';
+ first.state.seminarMoves={[key]:{pending:true,last:10,misses:1,solved:0}};
+ first.save();assert(await first.cloud.sync());
+ const late=await device('seminars'),early=await device('seminars');
+ early.state.seminarMoves[key]={pending:false,last:20,misses:1,solved:1};
+ late.state.seminarMoves[key]={pending:true,last:30,misses:2,solved:0};
+ late.state.seminarMoves['6-16-18']={pending:false,last:29,solved:1,misses:0};
+ early.save();late.save();assert(await late.cloud.sync());assert(await early.cloud.sync());
+ const result=(await device('seminars')).state.seminarMoves;
+ assert.equal(result[key].last,30,'later decision must win despite delayed upload');
+ assert.equal(result[key].pending,true);
+ assert.equal(result['6-16-18'].solved,1);
+ assert(first.state.seminarMoves[key].pending);
+ assert(await first.cloud.sync());assert(first.cloud.takeSeminars(first.state));
+ assert.equal(first.state.seminarMoves[key].last,30);
+ assert(!first.cloud.takeSeminars(first.state));
+ first.state.seminarMoves[key]={pending:false,last:40,solved:1,misses:2};
+ first.save();assert(await first.cloud.sync());assert(await late.cloud.sync());
+ assert(late.cloud.takeSeminars(late.state));assert(!late.state.seminarMoves[key].pending);
+ assert(!(await device('other-reader')).state.seminarMoves);
+ console.log('PASS model game delayed write, separate decisions, live refresh and isolation');
+ }
  const disk=new IDBFactory(),a=await device('a',disk),b=await device('a');
  a.state.best.rook=90;a.state.reviewLog.r={updated:5};a.save();
  a.cloud.saveBooks({active:0,books:[{name:'d4'}]});
