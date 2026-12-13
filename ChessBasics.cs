@@ -529,7 +529,9 @@ internal sealed class ChessBasics : Form
             const row=list[3];
             if(!row)return false;
             row.querySelector('button').click();
-            return saved.endgames.session.id==='3d8fcb843d5c'&&!!app.querySelector('.eg-theory');
+            if(!app.querySelector('.eg-theory'))return false;
+                      for(let i=0;i<2;i++)app.querySelector('.eg-advance').click();
+            return saved.endgames.session.id==='3d8fcb843d5c'&&!app.querySelector('.eg-theory');
         })()", "Endgame theory catalog");
         await Task.Delay(350);
         await ClickSquare(view,"e6");
