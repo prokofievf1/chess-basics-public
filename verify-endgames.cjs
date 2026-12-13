@@ -20,3 +20,21 @@ for(const q of bank)for(const k of [0,2,3]){
 }
 console.log(bank.length,'positions',plies,'plies across all reflections');
 
+
+// Exercise the same session transitions as switching between study and a test.
+const sessions=vm.createContext({saved:{},remember(){},render(){}});
+vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,move}','return {start,eligible}'),sessions);
+const api=vm.runInContext('Endgames',sessions);
+const [q,next]=bank;
+api.start([q,next],'learn');
+const d=sessions.saved.endgames;
+d.session.round=2;
+api.start([q],'test');
+assert.equal(d.session.round,3);
+api.start([q],'learn',true);
+assert.equal(d.session.round,2);
+assert.equal(d.session.queue[0],next.id);
+d.records[next.id]={due:Date.now()+3600000,errors:[]};
+for(const mode of ['learn','review','errors'])assert(!api.eligible(next,mode));
+d.records[next.id]={due:1,errors:[0]};
+assert(api.eligible(next,'review')&&api.eligible(next,'errors'));

@@ -36,16 +36,26 @@ let group=null,playing=false,hint=0,msg='',cursor=null;
 function update(){remember();render()}
 function open(){mode='endgames';group=null;playing=false;render()}
 function resume(){playing=true;hint=0;msg='';cursor=null;update()}
-function start(list,kind){
+const slot=s=>s.id+'-'+s.kind;
+const eligible=(q,kind)=>q&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
+const label=s=>tr(({learn:'学习|學習|Learn',test:'测验|測驗|Test',review:'复习|複習|Review',errors:'错步|錯步|Mistakes'})[s.kind]);
+function start(list,kind,keepQueue=false){
  if(!list.length)return;
  const q=list[0],d=data();
  const prior=d.session;
  d.paused??={};
- if(prior&&!prior.done)d.paused[prior.id]=prior;
- if(d.paused[q.id]?.kind===kind){
- d.session=d.paused[q.id];delete d.paused[q.id];resume();return
+ for(const [key,value] of Object.entries(d.paused)){
+  if(key!==slot(value)){d.paused[slot(value)]=value;delete d.paused[key]}
  }
- delete d.paused[q.id];data().session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:data().mirror,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
+ if(prior&&!prior.done)d.paused[slot(prior)]=prior;
+ const key=slot({id:q.id,kind});
+ if(d.paused[key]){
+ d.session=d.paused[key];delete d.paused[key];
+ if(!keepQueue)d.session.queue=list.slice(1).map(x=>x.id);
+ if(kind==='errors')d.session.ply=rec(q).errors[0];
+ resume();return
+ }
+ d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:data().mirror,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
  resume()
 }
 function menu(){
@@ -55,11 +65,11 @@ function menu(){
  heading.append(make('h1','',group?title(group):hubLabels[language][2]),go('返回|返回|Back',group?open:showHub));app.append(heading);
  const bar=make('div','eg-bar');
  const s=d.session,old=all.find(q=>q.id===s?.id);
- for(const [id,paused] of Object.entries(d.paused||{})){
- const q=all.find(x=>x.id===id);
- if(q&&group===q.group)bar.append(button(tr('继续|繼續|Resume')+' · '+(items.indexOf(q)+1),()=>start([q],paused.kind)));
+ for(const paused of Object.values(d.paused||{})){
+ const q=all.find(x=>x.id===paused.id);
+ if(q&&group===q.group&&(paused.kind!=='errors'||missed(q)))bar.append(button(tr('继续|繼續|Resume')+' · '+(items.indexOf(q)+1)+' · '+label(paused),()=>start([q],paused.kind,true)));
  }
- if(old&&!s.done&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume')+' · '+title(old.group),resume));
+ if(old&&!s.done&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
  const mirror=make('select','eg-select');
  ['左右镜像|左右鏡像|Mirror files','交换黑白|交換黑白|Swap colors','双重镜像|雙重鏡像|Both reflections'].forEach((v,i)=>mirror.add(new Option(tr(v),i+1)));
  mirror.value=d.mirror;mirror.onchange=()=>{d.mirror=+mirror.value;remember()};
@@ -114,8 +124,8 @@ function train(){
  if(s.round<3){s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
  s.done=true;s.ply=at+1;
  if(s.kind!=='errors'){
- const r=rec(q),stage=s.errors.length?0:Math.min(6,(r.stage??-1)+1);
- d.records[q.id]={...r,stage,due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
+ const r=rec(q),early=r.due>Date.now()&&!s.errors.length,stage=s.errors.length?0:early?r.stage:Math.min(6,(r.stage??-1)+1);
+ d.records[q.id]={...r,stage,due:early?r.due:Date.now()+[4,24,72,168,336,720,1440][stage]*3600000,errors:s.errors};
  }
  update()
  }
@@ -146,7 +156,7 @@ function train(){
  if(!s.done&&!active)nav.append(button(tr('继续练习|繼續練習|Return to exercise'),()=>seek(null)));
  nav.append(go('分析局面|分析局面|Analyze',()=>{analysis={fen:b.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:[],ply:0,selected:0};mode='analysis';render()}));panel.append(nav);
  if(s.done){
- const ids=new Map(EndgameData.map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(Boolean);
+ const ids=new Map(EndgameData.map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
  if(rest.length)panel.append(button(tr('下一局|下一局|Next position'),()=>start(rest,s.afterRetry||s.kind)));
  if(missed(q))panel.append(go('错步重练|錯步重練|Retry mistakes',()=>{s.afterRetry=s.kind;s.kind='errors';s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
  panel.append(go('再练一次|再練一次|Repeat',()=>start([q],'test')))
