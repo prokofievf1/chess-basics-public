@@ -358,9 +358,9 @@ const Openings=(()=>{
    catalogCache.set(b,result);return result
  }
  let shelfGroup='',lesson=null,adding=false,term='';
- let reviewTimer;
+ let reviewTimer,historyBoard;
  function library(){
-   clearTimeout(reviewTimer);
+   clearTimeout(reviewTimer);historyBoard?.destroy();historyBoard=null;
    const T=tr,lib=T('我的课程','我的課程','My courses'),learn=T('学习新路线','學習新路線','Learn new lines'),daily=T('到期复习','到期複習','Due review'),again=T('提前复习','提前複習','Practice again'),read=T('读谱','讀譜','Read'),back=T('返回','返回','Back'),nextText=T('下一步','下一步','Next'),finish=T('完成','完成','Done');
    const btn=(s,f,on=false)=>button(s,f,on?'button':'obbtn'),div=(c,...kids)=>{const a=make('div',c);a.append(...kids);return a};
    const row=(...kids)=>div('obrow',...kids),label=x=>make('span','',x),title=x=>make('h3','',x);
@@ -368,7 +368,7 @@ const Openings=(()=>{
    const chapterText=T('章节','章節','Chapters'),lineText=T('路线','路線','Lines');
    const meter=(n,total)=>{const a=make('progress','ac-meter');a.max=total||1;a.value=n;a.setAttribute('aria-label',n+' / '+total);return a};
    const cover=side=>{const el=div('ac-cover'),piece=make('img');piece.alt='';piece.src='images/staunton/piece/Basic/'+(side==='b'?'Black':'White')+'-Knight.webp';el.append(piece);return el};
-   const exit=()=>{lesson=null;adding=false;show()},home=()=>{shelfGroup=term='';exit()};
+   const exit=()=>{if(lesson&&!lesson.done&&!['read','probe'].includes(lesson.kind))save();lesson=null;adding=false;show()},home=()=>{shelfGroup=term='';exit()};
    const header=div('course-heading',title(lesson?.item.title||shelfGroup||lib),btn(lesson||shelfGroup||adding?'‹ '+back:T('高级工具','進階工具','Advanced tools'),()=>lesson?exit():shelfGroup||adding?home():go()));
    header.classList.add('ac-header');
    app.append(header);
@@ -556,6 +556,8 @@ const Openings=(()=>{
          if(s.kind==='probe')return;
          const r=progress(x),v=((r.stats??={})[s.p]??={tries:0,wrong:0});
          v.tries++;v.last=Date.now();
+         const played=v.played??={};
+         played[m]=(played[m]||0)+1;
          if(failed)v.wrong++
        };
        if(m!==expected){
@@ -785,17 +787,59 @@ const Openings=(()=>{
    }
    if(history.length){
      history.sort((a,b)=>Number(b.pending)-Number(a.pending)||(b.stats?.last||0)-(a.stats?.last||0));
-     const errors=make('details','ac-plan');errors.append(make('summary','',T('错招记录','錯招紀錄','Mistake history')));
+     const errors=make('details','ac-plan');errors.append(make('summary','',StudyCoach.t('errorHistory')));
      errors.ontoggle=()=>{
        if(!errors.open||errors.childElementCount>1)return;
-       for(const {y,p,stats,pending} of history){
-         const caption=(pending?'↻ ':'✓ ')+y.title+' · '+T('回合','回合','Move')+' '+(1+(p>>1));
-         const start=btn(caption,()=>begin(y,'mistakes',[],p));
-         start.disabled=!!state(y).paused;
+       const preview=div('mistake-preview'),table=div('mistake-list'),order=make('select');
+       const word=StudyCoach.t;
+       for(const key of ['pending','accuracy','wrongCount','tries','last'])order.add(new Option(word(key),key));
+       const accuracy=a=>a.stats?.tries?1-a.stats.wrong/a.stats.tries:1;
+       const sorts={
+         pending:(a,b)=>Number(b.pending)-Number(a.pending)||(b.stats?.last||0)-(a.stats?.last||0),
+         accuracy:(a,b)=>accuracy(a)-accuracy(b),
+         wrongCount:(a,b)=>(b.stats?.wrong||0)-(a.stats?.wrong||0),
+         tries:(a,b)=>(b.stats?.tries||0)-(a.stats?.tries||0),
+         last:(a,b)=>(b.stats?.last||0)-(a.stats?.last||0)
+       };
+       errors.append(order,preview,table);
+       function drawHistory(){
+       table.replaceChildren();preview.replaceChildren();historyBoard?.destroy();historyBoard=null;
+       for(const {y,p,stats,pending} of history.sort(sorts[order.value])){
+         const caption=(pending?'↻ ':'✓ ')+y.title+' · '+moveText('',p,y.fen,true).trim();
+         const start=btn(caption,()=>{
+           historyBoard?.destroy();preview.replaceChildren();
+           const board=div('mistake-board'),side=div('mistake-side');
+           const position=C.board(y.line.slice(0,p),y.fen);
+           const reset=btn(t('startPosition'),()=>paint());
+           const practice=btn(difficult,()=>begin(y,'mistakes',[],p),true);
+           practice.disabled=!!state(y).paused;
+           side.append(make('strong','',caption),row(reset,practice));
+           const counts=stats?.played||{};
+           const moves=[...new Set([y.line[p],...Object.keys(counts)])];
+           const legal=new Set(position.moves());
+           const paint=m=>{
+             const b=new Chess(position.fen()),played=m?b.move(m):null;
+             historyBoard.set({fen:b.fen(),lastMove:played?[played.from,played.to]:[],turnColor:b.turn()==='w'?'white':'black',check:b.isCheck()});
+           };
+           for(const m of moves){
+             if(!legal.has(m))continue;
+             const option=btn((m===y.line[p]?'✓ ':'× ')+m,()=>paint(m));
+             option.classList.add('mistake-san');
+             side.append(row(option,label(counts[m]?'× '+counts[m]:'—')))
+           }
+           const unknown=(stats?.tries||0)-Object.values(counts).reduce((a,b)=>a+b,0);
+           if(unknown>0)side.append(label(word('prior')+' · '+unknown));
+           preview.append(board,side);
+           historyBoard=LocalChessground.Chessground(board,{fen:position.fen(),orientation:position.turn()==='w'?'white':'black',viewOnly:true,coordinates:true,drawable:{enabled:false}});
+           preview.scrollIntoView({block:'nearest'})
+         });
          start.classList.add('study-name');
-         const stat=stats?T('错误','錯誤','Errors')+' '+stats.wrong+' / '+stats.tries+' · '+Math.round(100*(1-stats.wrong/stats.tries))+'%':'';
-         errors.append(row(start,label(stat),label(stats?new Date(stats.last).toLocaleDateString():'')))
+         const stat=stats?.tries?word('wrongCount')+' '+stats.wrong+' / '+stats.tries+' · '+Math.round(100*(1-stats.wrong/stats.tries))+'%':'';
+         const retry=btn('↻',()=>begin(y,'mistakes',[],p));retry.title=difficult;retry.setAttribute('aria-label',difficult);retry.disabled=!!state(y).paused;
+         table.append(row(start,label(stat),label(stats?new Date(stats.last).toLocaleDateString():''),retry))
        }
+       }
+       order.onchange=drawHistory;drawHistory();
      };
      wrap.append(errors)
    }

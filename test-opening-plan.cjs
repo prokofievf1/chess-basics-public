@@ -18,7 +18,15 @@ const next=async()=>{await move(3);assert((await panel()).includes('testnote'));
 await move(4);assert(!(await panel()).includes('testnote'));
 for(let i=0;i<3;i++)await next();
 assert((await panel()).includes('错招重练'));await move(4);await next();assert((await panel()).includes('错招重练'));await next();console.log(await panel(),errors);assert(!(await panel()).includes('错招重练'));assert(!errors.length)
-await btn('返回课程');await btn('复习计划');const readPlan=()=>page.locator('.ac-forecast strong').allTextContents();console.log(await readPlan());assert.deepEqual(await readPlan(),['0','1','0','0','0','1','1','1','1']);await page.clock.fastForward(4*3600000+500);console.log(await readPlan(),errors);assert(await page.locator('.ac-plan[open]').count());assert.equal((await readPlan())[3],'1');assert(!errors.length)
+await btn('返回课程');
+await btn('错招记录');
+await click('.mistake-list .study-name');
+const preview=page.locator('.mistake-preview');
+assert.match(await preview.innerText(),/✓ d4\s+× 5\s+× e4\s+× 2/);
+await click('.mistake-san',1);
+assert.equal(await preview.locator('square.last-move').count(),2);
+await btn('错招记录');
+await btn('复习计划');const readPlan=()=>page.locator('.ac-forecast strong').allTextContents();console.log(await readPlan());assert.deepEqual(await readPlan(),['0','1','0','0','0','1','1','1','1']);await page.clock.fastForward(4*3600000+500);console.log(await readPlan(),errors);assert(await page.locator('.ac-plan[open]').count());assert.equal((await readPlan())[3],'1');assert(!errors.length)
 for(const w of [360,1280]){await page.setViewportSize({width:w,height:750});for(let i=0;i<9;i++){
 const r=await page.evaluate(i=>{language=i;render();const e=document.querySelector('.ac-plan');e.open=true;return [document.documentElement.lang,e.scrollWidth-e.clientWidth,e.innerText.slice(0,90)]},i);assert(r[1]<3);assert(!r[2].includes('undefined'))}}assert(!errors.length);console.log('Opening retry, four-hour rollover and responsive plan verified')
 }finally{await browser.close()}})()

@@ -2,6 +2,14 @@
 const StudyCoach=(()=>{
  const local=s=>s.split('|')[language];
  const terms={
+ errorHistory:'错招记录|錯招紀錄|Mistake history|Historie chyb|Virhehistoria|История ошибок|Historia błędów|Fehlerverlauf|間違いの履歴',
+ pending:'待重练优先|待重練優先|Pending first|Nejdříve k opravě|Kerrattavat ensin|Сначала на повторение|Najpierw do poprawy|Offene zuerst|要復習順',
+ accuracy:'正确率从低到高|正確率從低到高|Lowest accuracy|Nejnižší úspěšnost|Pienin tarkkuus|Сначала низкая точность|Najniższa skuteczność|Geringste Trefferquote|正解率の低い順',
+ wrongCount:'错误次数|錯誤次數|Mistakes|Chyby|Virheet|Ошибки|Błędy|Fehler|誤答数',
+ tries:'尝试次数|嘗試次數|Attempts|Pokusy|Yritykset|Попытки|Próby|Versuche|試行回数',
+ last:'最近练习|最近練習|Last practiced|Naposledy procvičeno|Viimeksi harjoiteltu|Последняя тренировка|Ostatnia próba|Zuletzt geübt|最終練習日',
+ prior:'未记录具体着法的尝试|未記錄具體著法的嘗試|Attempts without move data|Pokusy bez záznamu tahu|Yritykset ilman siirtotietoa|Попытки без записи хода|Próby bez zapisu ruchu|Versuche ohne Zugdaten|指し手の記録がない試行',
+
  plan:'复习计划|複習計畫|Review schedule|Plán opakování|Kertaussuunnitelma|План повторения|Plan powtórek|Wiederholungsplan|復習予定',
  now:'现在|現在|Now|Nyní|Nyt|Сейчас|Teraz|Jetzt|現在',
  fresh:'未学习|未學習|New|Nové|Uudet|Новые|Nowe|Neu|未学習',

@@ -323,3 +323,9 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .academy .ac-import [hidden],.academy .ac-import-result [hidden]{display:none}
 
 .academy .ac-plan .ac-forecast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.academy .ac-plan .ac-stat{overflow-wrap:anywhere;align-content:space-between}
+
+.mistake-preview:not(:empty){display:flex;flex-wrap:wrap;gap:16px;margin:12px auto;align-items:flex-start}
+.mistake-board{width:min(100%,300px);aspect-ratio:1;flex:none}
+.mistake-side{display:grid;flex:1 1 200px;gap:5px;min-width:0;overflow-wrap:anywhere}
+.academy .mistake-san{text-transform:none;font-variant-numeric:tabular-nums;min-width:90px}
+.mistake-list{max-height:40vh;overflow:auto}
