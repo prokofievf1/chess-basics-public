@@ -282,3 +282,13 @@ body.light:has(.reader-grid){background:#f4f4f5}
 #course .study-panel .study-score .button{display:inline-flex;align-items:baseline}
 @media(max-height:500px){#course .reader-control{min-height:28px;padding:2px 6px;font-size:14px}}
 body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!important}body.course-app.light:has(.reader-grid) #top .course-nav-button{color:white}body.course-app.light:has(.reader-grid) #top .course-nav-button[aria-current]{background:#163da0}
+
+.lesson-switch{display:flex;gap:.45rem;margin:.5rem 0}
+.study-panel .lesson-switch button,.study-panel .branch-return{font-size:.92em;padding:.5rem .85rem;text-transform:none}
+.study-panel .branch-return[hidden]{display:none}
+.study-panel .ply-info,.ac-panel .ply-info{font-size:.94em;line-height:1.55;border-inline-start:3px solid #26988a;padding:.4em .8em;margin:.4em 0;overflow-wrap:anywhere}
+.study-panel>.study-score{display:inline-flex;margin:.15em 0}
+.study-panel .lesson-alt,.ac-panel .lesson-alt{border-inline-start:2px solid #80a9d8;padding:.35rem .7rem;margin:.4rem 0;background:#5283cd0b}
+.lesson-alt summary{color:#3074bd;cursor:pointer;font-size:.94em;font-weight:600}
+.study-panel .lesson-reason{line-height:1.65;margin:.4em 0}
+.study-panel .study-question{font-weight:600}

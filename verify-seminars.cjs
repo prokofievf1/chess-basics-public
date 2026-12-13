@@ -1,9 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {Chess}=require('./ui/vendor/chess.cjs');
-const source=fs.readFileSync("ui/classic-games.js","utf8")+"\n"+fs.readFileSync('ui/game-seminars.js','utf8');
+const source=fs.readFileSync("ui/study-coach.js","utf8")+"\n"+fs.readFileSync("ui/classic-games.js","utf8")+"\n"+fs.readFileSync('ui/game-seminars.js','utf8');
 const env=vm.createContext({Chess,language:0});
-const {cases,prepareCase,badge,concise,words,games}=vm.runInContext(
-  source.replace('return {insert,view,badge}','return {cases,prepareCase,badge,concise,words,games}')+'\nGameSeminars',env);
+const {cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}=vm.runInContext(
+  source.replace('return {insert,view,badge}','return {cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}')+'\nGameSeminars',env);
 assert.equal(new Set(games.map(g=>g[2])).size,50);
 assert.equal(new Set(cases.map(c=>c[1]).filter(n=>n>=0)).size,50);
 let branches=0;
@@ -22,6 +22,11 @@ for(const c of cases){
  for(let i=0;i<9;i++){
    env.language=i;
    assert(badge(chapter));
+   assert(askAt(cases.indexOf(c)));
+   assert(variations.length);
+   if(g>=7)assert(commentary[g-7].split('|')[i-3]||i<3);
+   for(const v of Object.values(StudyCoach.terms))assert(v.split('|')[i]);
+   for(const step of main.slice(at+1,end+1))assert(!/undefined/.test(StudyCoach.explain(step.m)));
    for(const v of Object.values(words))assert(v.split('|')[i]);
  }
  if(g===6){

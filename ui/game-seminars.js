@@ -114,6 +114,17 @@ const GameSeminars=(()=>{
  20:'Jezdec opustí d7. Střelec g5 kryje věž na d8.|Ratsu poistuu d7:stä. Lähetti g5 suojaa tornia d8:ssa.|Конь покидает d7. Слон g5 защищает ладью d8.|Skoczek opuszcza d7. Goniec g5 chroni wieżę na d8.|Der Springer räumt d7. Der Läufer g5 schützt den Turm auf d8.|ナイトが d7 から離れ、g5 のビショップが d8 のルークを守ります。',
  25:'Střelec odláká dámu z e7. Po sérii šachů pěšec postupuje.|Lähetti houkuttelee daamin pois e7:stä. Shakkien jälkeen sotilas etenee.|Слон отвлекает ферзя с e7. После серии шахов пешка идёт вперёд.|Goniec odciąga hetmana z e7. Po serii szachów pion rusza naprzód.|Der Läufer lenkt die Dame von e7 ab. Nach mehreren Schachs rückt der Bauer vor.|ビショップがクイーンを e7 からそらし、連続チェックの後にポーンが進みます。'
  };
+ const alternateNotes={
+ "9": "Pěšec f7 bere dámu.|Sotilas f7 lyö daamin.|Пешка f7 берёт ферзя.|Pion f7 bije hetmana.|Der Bauer f7 schlägt die Dame.|f7 のポーンがクイーンを取ります。",
+ "10": "Jezdec d7 je nyní vázán dámou.|Nyt daami kiinnittää ratsun d7.|Теперь коня d7 связывает ферзь.|Teraz skoczka d7 wiąże hetman.|Jetzt fesselt die Dame den Springer d7.|今度はクイーンが d7 のナイトをピンします。",
+ "13": "Bez šachu může dáma e5 ihned dobrat.|Ilman shakkia daami e5 voi lyödä takaisin.|Шаха нет, ферзь e5 сразу берёт в ответ.|Bez szacha hetman e5 może od razu odbić.|Ohne Schach kann die Dame e5 sofort zurückschlagen.|王手でないので e5 のクイーンが取り返せます。",
+ "14": "Dáma stále kryje e4.|Daami suojaa yhä e4:ää.|Ферзь всё ещё защищает e4.|Hetman nadal broni e4.|Die Dame deckt noch e4.|クイーンがまだ e4 を守っています。",
+ "16": "Pěšec g2 stále chrání krále.|Sotilas g2 suojaa yhä kuningasta.|Пешка g2 по-прежнему прикрывает короля.|Pion g2 nadal osłania króla.|Der Bauer g2 schützt weiter den König.|g2 のポーンがまだキングを守ります。",
+ "17": "Střelec d6 může dobrat na e5.|Lähetti d6 voi lyödä takaisin e5:een.|Слон d6 берёт в ответ на e5.|Goniec d6 może odbić na e5.|Der Läufer d6 schlägt auf e5 zurück.|d6 のビショップが e5 で取り返せます。",
+ "19": "Po dvou šachách stejná pozice. Věž zůstává na f1.|Kaksi shakkia palauttaa alkuaseman. Torni on yhä f1:ssä.|Два шаха повторяют позицию. Ладья осталась на f1.|Dwa szachy powtarzają pozycję. Wieża nadal stoi na f1.|Zwei Schachs wiederholen die Stellung. Der Turm bleibt auf f1.|2回王手しても元の局面で、ルークは f1 のままです。",
+ "20": "Jezdec d7 stále blokuje věž.|Ratsu d7 estää edelleen tornin etenemisen.|Конь d7 всё ещё мешает ладье.|Skoczek d7 nadal blokuje wieżę.|Der Springer d7 blockiert weiter den Turm.|d7 のナイトがまだルークの道を塞ぎます。",
+ "25": "Dáma e7 může dobrat na f6.|Daami e7 voi lyödä takaisin f6:een.|Ферзь e7 берёт в ответ на f6.|Hetman e7 może odbić na f6.|Die Dame e7 schlägt auf f6 zurück.|e7 のクイーンが f6 で取り返せます。"
+};
  const alternatives={
   9:['Qe6+ fxe6','只看将军容易漏掉 f7 兵。它可以直接吃掉白后。|只看將軍容易漏掉 f7 兵。它可以直接吃掉白后。|The f7 pawn can simply capture the checking queen.'],
   10:['Bxb5 cxb5 Qxb5+ Nbd7','改用象吃，白后也能将军，但 b5 的象不在了。对照实战，谁能继续压住 d7？|改用象吃，白后也能將軍，但 b5 的象不在了。對照實戰，誰能繼續壓住 d7？|The queen can also check on b5. Compare which piece now has to keep the d7 knight pinned.'],
@@ -142,6 +153,64 @@ const GameSeminars=(()=>{
    }
    return states
  }
+ const commentary=[
+ "Po výměně na d1 tři pěšci přetíží věž.|Vaihto d1:ssä jättää tornin kolmea sotilasta vastaan.|После размена на d1 ладья не удержит три пешки.|Po wymianie na d1 wieża nie zatrzyma trzech pionów.|Nach dem Tausch auf d1 überfordern drei Bauern den Turm.|d1 で交換するとルークだけでは3つのポーンを止められません。",
+ "Bd6 kryje e7 a e5 přeruší diagonálu dámy.|Bd6 hallitsee e7:ää ja e5 katkaisee daamin viistolinjan.|Bd6 берёт под контроль e7, а e5 перекрывает диагональ ферзя.|Bd6 kontroluje e7, a e5 zamyka przekątną hetmana.|Bd6 kontrolliert e7, e5 sperrt die Diagonale der Dame.|Bd6 で e7 を押さえ、e5 でクイーンの対角線を遮ります。",
+ "Střelec šachuje a otvírá sloupec d pro věž.|Lähetti shakkaa ja avaa d-linjan tornille.|Слон даёт шах и открывает линию d для ладьи.|Goniec szachuje i otwiera wieży linię d.|Der Läufer gibt Schach und öffnet die d-Linie für den Turm.|ビショップが王手し、ルークの d 筋を開きます。",
+ "Věž pronásleduje krále po sedmé řadě. Jezdec g5 kryje h7.|Torni ajaa kuningasta seitsemännellä rivillä. Ratsu g5 suojaa h7:ää.|Ладья гонит короля по седьмому ряду. Конь g5 защищает h7.|Wieża ściga króla po siódmej linii. Skoczek g5 broni h7.|Der Turm jagt den König auf der siebten Reihe. Der Springer g5 deckt h7.|ルークで7段目を追います。g5 のナイトが h7 を守ります。",
+ "Dáma napadá c3. Po Qxb2 vnikne věž po sloupci d.|Daami uhkaa c3:a. Siirron Qxb2 jälkeen torni tunkeutuu d-linjaa pitkin.|Ферзь атакует c3. На Qxb2 ладья вторгается по линии d.|Hetman atakuje c3. Po Qxb2 wieża wdziera się linią d.|Die Dame greift c3 an. Nach Qxb2 dringt der Turm auf der d-Linie ein.|c3 を狙い、Qxb2 ならルークが d 筋から侵入します。",
+ "Šachy na h2 a e8 ženou krále na diagonálu b5–d7.|Shakit h2:ssa ja e8:ssa ajavat kuninkaan viistolinjalle b5–d7.|Шахи на h2 и e8 загоняют короля на диагональ b5–d7.|Szachy na h2 i e8 kierują króla na przekątną b5–d7.|Schachs auf h2 und e8 treiben den König auf die Diagonale b5–d7.|h2 と e8 の王手でキングを b5–d7 の対角線に追います。",
+ "a4 a Re4 získají dvě tempa útokem na dámu. Padne b7.|a4 ja Re4 voittavat kaksi tempoa uhkaamalla daamia. b7 putoaa.|a4 и Re4 дважды нападают на ферзя с темпом. Падает b7.|a4 i Re4 zyskują dwa tempa atakiem na hetmana. Pada b7.|a4 und Re4 greifen die Dame mit Tempo an. Dann fällt b7.|a4 と Re4 でクイーンを追い、b7 を取る時間を作ります。",
+ "h6 předává tah. Střelec d3 a věž f2 svírají bílé figury.|h6 siirtää vuoron valkealle. Lähetti d3 ja torni f2 sitovat valkean nappulat.|h6 передаёт ход. Слон d3 и ладья f2 сковали белых.|h6 oddaje ruch. Goniec d3 i wieża f2 krępują białe figury.|h6 gibt den Zug ab. Läufer d3 und Turm f2 lähmen Weiß.|h6 で手番を渡します。d3 のビショップと f2 のルークが白の駒を縛ります。",
+ "Po šachu střelec na e8 přeruší spojení d8–f8.|Shakin jälkeen lähetti e8 katkaisee yhteyden d8–f8.|После шаха слон на e8 перекрывает путь d8–f8.|Po szachu goniec na e8 odcina drogę d8–f8.|Nach dem Schach unterbricht der Läufer auf e8 die Verbindung d8–f8.|王手の後、ビショップを e8 に置き d8–f8 の連絡を断ちます。",
+ "Střelec b7 kryje g2. Dáma míří přes b3 na f3.|Lähetti b7 suojaa g2:ta. Daami kiertää b3:n kautta f3:een.|Слон b7 защищает g2. Ферзь идёт через b3 на f3.|Goniec b7 broni g2. Hetman idzie przez b3 na f3.|Der Läufer b7 deckt g2. Die Dame gelangt über b3 nach f3.|b7 のビショップが g2 を守り、クイーンが b3 経由で f3 に向かいます。",
+ "Oběť na g7 láká krále do šachu z f6. Bg6 bere f7.|Uhri g7:ssä houkuttelee kuninkaan shakkiin f6:sta. Bg6 peittää f7:n.|Жертва на g7 завлекает короля под шах с f6. Bg6 отнимает f7.|Ofiara na g7 wciąga króla pod szach z f6. Bg6 odbiera f7.|Das Opfer auf g7 lockt den König ins Schach von f6. Bg6 nimmt f7.|g7 で捨てて f6 から王手。Bg6 で f7 を封じます。",
+ "Odchod jezdce z f7 otvírá šach po diagonále b3–g8.|Ratsu väistyy f7:stä ja avaa shakin viistolla b3–g8.|Конь уходит с f7 и открывает шах по диагонали b3–g8.|Skoczek opuszcza f7 i odsłania szach na przekątnej b3–g8.|Der Springer räumt f7 und öffnet das Schach auf b3–g8.|ナイトが f7 を空け、b3–g8 の対角線から開き王手です。",
+ "d4 uvolní d5 pro šach střelcem z b7.|d4 vapauttaa d5:n lähetin shakille b7:stä.|d4 освобождает d5 для шаха слоном с b7.|d4 zwalnia d5 dla szacha gońcem z b7.|d4 räumt d5 für das Läuferschach von b7.|d4 で d5 を空け、b7 からビショップで王手します。",
+ "Jezdec uvolní g6. Po blokádě zde střelec bere se šachem.|Ratsu vapauttaa g6:n. Lähetti lyö väliin tulleen sotilaan shakilla.|Конь освобождает g6. Слон берёт перекрывшую линию пешку с шахом.|Skoczek zwalnia g6. Goniec bije zasłaniającego piona z szachem.|Der Springer räumt g6. Der Läufer schlägt den dazwischengezogenen Bauern mit Schach.|ナイトが g6 を空け、合駒のポーンをビショップで取り王手を続けます。",
+ "Qh4+ odláká krále z e1 před proměnou na f1.|Qh4+ ajaa kuninkaan pois e1:stä ennen korotusta f1:ssä.|Qh4+ прогоняет короля с e1 до превращения на f1.|Qh4+ wypędza króla z e1 przed promocją na f1.|Qh4+ vertreibt den König von e1 vor der Umwandlung auf f1.|f1 で昇格する前に Qh4+ でキングを e1 から追います。",
+ "Věž h1 podporuje dámu po celém sloupci h.|Torni h1 tukee daamia koko h-linjalla.|Ладья h1 поддерживает ферзя по всей линии h.|Wieża h1 wspiera hetmana wzdłuż całej linii h.|Der Turm h1 stützt die Dame auf der ganzen h-Linie.|h1 のルークが h 筋の奥までクイーンを支えます。",
+ "Po výměně věží obsadí d3 střelec krytý pěšcem c2.|Tornien vaihdon jälkeen lähetti tulee d3:een c2-sotilaan suojaan.|После размена ладей слон занимает d3 под защитой пешки c2.|Po wymianie wież goniec zajmuje d3 pod ochroną piona c2.|Nach dem Turmtausch besetzt der Läufer d3, gedeckt vom Bauern c2.|ルーク交換後、c2 のポーンが守る d3 にビショップを置きます。",
+ "Po exf7 Kxf7 šachuje dáma z d7 po řadě.|Jatkon exf7 Kxf7 jälkeen daami shakkaa d7:stä vaakasuoraan.|После exf7 Kxf7 ферзь шахует с d7 по горизонтали.|Po exf7 Kxf7 hetman szachuje z d7 wzdłuż rzędu.|Nach exf7 Kxf7 gibt die Dame von d7 aus Schach auf der Reihe.|exf7 Kxf7 の後、d7 から横に王手します。",
+ "Jezdec g4 kryje e3. Odtud střelec bere králi g1.|Ratsu g4 suojaa e3:a. Sieltä lähetti sulkee g1:n.|Конь g4 защищает e3. Оттуда слон отнимает g1.|Skoczek g4 broni e3. Stamtąd goniec odbiera g1.|Der Springer g4 deckt e3. Von dort nimmt der Läufer g1.|g4 のナイトが守る e3 からビショップが g1 を封じます。",
+ "Jezdec na d5 šachuje a kryje matové pole c7.|Ratsu d5 shakkaa ja suojaa mattiruudun c7.|Конь d5 шахует и защищает поле мата c7.|Skoczek d5 szachuje i broni pola matowego c7.|Der Springer d5 gibt Schach und deckt das Mattfeld c7.|d5 のナイトは王手しながら詰みの地点 c7 を守ります。",
+ "Vazba na dámu dovoluje Nxe5. Po Bxd1 přijde mat ve dvou.|Daamiin kiinnitetty ratsu voi siirtyä. Bxd1 sallii matin kahdella.|Связка с ферзём не запрещает Nxe5. На Bxd1 мат в два хода.|Związanie z hetmanem pozwala na Nxe5. Po Bxd1 mat w dwóch.|Die Fesselung an die Dame erlaubt Nxe5. Nach Bxd1 folgt Matt in zwei.|クイーンへのピンなので Nxe5 は合法。Bxd1 なら2手で詰みます。",
+ "Šach jezdce na f3 nelze zakrýt.|Ratsun shakkia f3:sta ei voi torjua väliin siirtymällä.|От шаха конём с f3 нельзя закрыться.|Szacha skoczkiem z f3 nie można zasłonić.|Das Springerschach von f3 lässt sich nicht verstellen.|f3 からのナイトの王手は合駒で防げません。",
+ "Věž opustí šestou řadu a nemůže vzít na g6.|Torni poistuu kuudennelta riviltä eikä voi lyödä g6:een.|Ладья уходит с шестого ряда и не может взять на g6.|Wieża opuszcza szósty rząd i nie może bić na g6.|Der Turm verlässt die sechste Reihe und kann auf g6 nicht schlagen.|ルークが6段目を離れると g6 で取れません。",
+ "Pěšec c2 brání dámě v návratu na c1.|Sotilas c2 estää daamin paluun c1:een.|Пешка c2 мешает ферзю вернуться на c1.|Pion c2 blokuje powrót hetmana na c1.|Der Bauer c2 versperrt der Dame den Rückweg nach c1.|c2 のポーンがクイーンの c1 への帰路を塞ぎます。",
+ "Střelec opustí g2 a přestane krýt f3.|Lähetti lähtee g2:sta eikä enää suojaa f3:a.|Слон покидает g2 и больше не защищает f3.|Goniec opuszcza g2 i przestaje bronić f3.|Der Läufer verlässt g2 und deckt f3 nicht mehr.|ビショップが g2 を離れ、f3 の守りが消えます。",
+ "Pěšec e4 kryje dámu na d3.|Sotilas e4 suojaa daamia d3:ssa.|Пешка e4 защищает ферзя на d3.|Pion e4 broni hetmana na d3.|Der Bauer e4 deckt die Dame auf d3.|e4 のポーンが d3 のクイーンを守ります。",
+ "Dvojí šach z f3 a e7. Král nemá ústup.|Kaksoisshakki f3:sta ja e7:stä. Kuningas ei pääse pakoon.|Двойной шах с f3 и e7. Королю некуда идти.|Podwójny szach z f3 i e7. Król nie ma ucieczki.|Doppelschach von f3 und e7. Der König hat kein Fluchtfeld.|f3 と e7 からの両王手。キングに逃げ場がありません。",
+ "Po oběti dámy kryje pěšce f7 jezdec g5.|Daamiuhrin jälkeen ratsu g5 suojaa f7-sotilasta.|После жертвы ферзя конь g5 защищает пешку f7.|Po ofierze hetmana skoczek g5 broni piona f7.|Nach dem Damenopfer deckt der Springer g5 den Bauern f7.|クイーンを捨てた後、g5 のナイトが f7 のポーンを守ります。",
+ "Pěšec uvolní diagonálu c8–g4. Matuje i d5.|Sotilas avaa viiston c8–g4. Myös d5 on matti.|Пешка открывает диагональ c8–g4. Ход d5 тоже ставит мат.|Pion otwiera przekątną c8–g4. Także d5 matuje.|Der Bauer öffnet die Diagonale c8–g4. Auch d5 setzt matt.|ポーンが c8–g4 を開きます。d5 でも詰みます。",
+ "Střelec na b4 šachuje a otvírá šach dámy e8.|Lähetti b4 shakkaa ja avaa samalla daamin shakin e8:sta.|Слон b4 шахует и открывает шах ферзя e8.|Goniec b4 szachuje i odsłania szach hetmana e8.|Der Läufer b4 gibt Schach und öffnet das Schach der Dame e8.|b4 のビショップが王手し、同時に e8 のクイーンの王手を開きます。",
+ "Jezdec c6 žene krále na d3, druhý matuje z c5.|Ratsu c6 ajaa kuninkaan d3:een, toinen matittaa c5:stä.|Конь c6 гонит короля на d3, второй матует с c5.|Skoczek c6 goni króla na d3, drugi matuje z c5.|Der Springer c6 treibt den König nach d3, der andere setzt von c5 matt.|c6 のナイトで d3 に追い、もう一方が c5 から詰めます。",
+ "Jezdec c6 kryje e7 a d8. Druhý matuje z c7.|Ratsu c6 suojaa e7:n ja d8:n. Toinen matittaa c7:stä.|Конь c6 контролирует e7 и d8. Второй матует с c7.|Skoczek c6 kontroluje e7 i d8. Drugi matuje z c7.|Der Springer c6 kontrolliert e7 und d8. Der andere setzt von c7 matt.|c6 のナイトで e7 と d8 を押さえ、もう一方が c7 から詰めます。",
+ "Dáma odlákána z b4 již nemůže vzít střelce c5.|Daami houkutellaan pois b4:stä, joten se ei voi lyödä lähettiä c5:ssä.|Ферзь отвлечён с b4 и не может взять слона c5.|Hetman odciągnięty z b4 nie może zbić gońca c5.|Die Dame wird von b4 abgelenkt und kann den Läufer c5 nicht schlagen.|クイーンを b4 からそらすと c5 のビショップを取れません。",
+ "Oběť na h7 vyláká krále. Střelec f6 kryje h8.|Uhri h7:ssä houkuttelee kuninkaan esiin. Lähetti f6 suojaa h8:n.|Жертва на h7 выманивает короля. Слон f6 защищает h8.|Ofiara na h7 wyciąga króla. Goniec f6 broni h8.|Das Opfer auf h7 lockt den König heraus. Der Läufer f6 deckt h8.|h7 で捨ててキングを誘い出します。f6 のビショップが h8 を守ります。",
+ "Po hxg5 bere střelec z c1. Lze i obrátit pořadí obětí.|Siirron hxg5 jälkeen lähetti lyö c1:stä. Myös päinvastainen järjestys toimii.|После hxg5 бьёт слон с c1. Можно поменять порядок жертв.|Po hxg5 bije goniec z c1. Można też odwrócić kolejność ofiar.|Nach hxg5 schlägt der Läufer von c1. Auch die umgekehrte Reihenfolge gewinnt.|hxg5 の後 c1 のビショップで取ります。逆の順でも詰みます。",
+ "Pěšec g2 je odlákán na f3, které kryje jezdec e5.|Sotilas g2 houkutellaan f3:een, jota ratsu e5 suojaa.|Пешка g2 завлечена на f3 под удар коня e5.|Pion g2 trafia na f3 kontrolowane przez skoczka e5.|Der Bauer g2 wird nach f3 gelenkt, das der Springer e5 deckt.|g2 のポーンを e5 のナイトが利く f3 に誘います。",
+ "Pěšec f2 bere e1 i g1. Střelec matuje z h3.|Sotilas f2 sulkee e1:n ja g1:n. Lähetti matittaa h3:sta.|Пешка f2 отнимает e1 и g1. Слон матует с h3.|Pion f2 odbiera e1 i g1. Goniec matuje z h3.|Der Bauer f2 nimmt e1 und g1. Der Läufer setzt von h3 matt.|f2 のポーンが e1 と g1 を封じ、h3 のビショップで詰めます。",
+ "Po hxg6 se střelec dostane z d3 na g6 s matem.|Siirron hxg6 jälkeen lähetti matittaa d3:sta g6:een.|После hxg6 слон с d3 матует на g6.|Po hxg6 goniec z d3 matuje na g6.|Nach hxg6 setzt der Läufer von d3 auf g6 matt.|hxg6 の後 d3 のビショップが g6 で取って詰みます。",
+ "Dvojí šach na g6 připraví braní věže na h8.|Kaksoisshakki g6:ssa valmistelee tornin lyöntiä h8:ssa.|Двойной шах с ходом на g6 готовит взятие ладьи h8.|Podwójny szach po Ng6 przygotowuje zbicie wieży h8.|Das Doppelschach nach Ng6 bereitet den Schlag auf h8 vor.|Ng6 の両王手で h8 のルークを取る準備をします。",
+ "Dáma láká krále na e8. Jezdci šachují postupně z f6 a f7.|Daami houkuttelee kuninkaan e8:aan. Ratsut shakkaavat vuorotellen f6:sta ja f7:stä.|Ферзь завлекает короля на e8. Кони по очереди шахуют с f6 и f7.|Hetman wciąga króla na e8. Skoczki kolejno szachują z f6 i f7.|Die Dame lockt den König nach e8. Die Springer geben nacheinander Schach von f6 und f7.|クイーンで e8 に誘い、2頭のナイトが f6、f7 の順に王手します。",
+ "Oběť na h7 odstraní obránce g6. Qf7 matuje ihned.|Uhri h7:ssä poistaa g6:n puolustajan. Qf7 matittaa heti.|Жертва на h7 устраняет защитника g6. Qf7 сразу ставит мат.|Ofiara na h7 usuwa obrońcę g6. Qf7 matuje od razu.|Das Opfer auf h7 beseitigt den Verteidiger von g6. Qf7 setzt sofort matt.|h7 で捨てて g6 の守りを外します。Qf7 なら即詰みです。",
+ "Jezdec g3 šachuje a kryje h1 pro věž.|Ratsu g3 shakkaa ja suojaa h1:n tornille.|Конь g3 шахует и защищает h1 для ладьи.|Skoczek g3 szachuje i broni h1 dla wieży.|Der Springer g3 gibt Schach und deckt h1 für den Turm.|g3 のナイトが王手しながらルークの着地点 h1 を守ります。",
+ "Po Nxe2 jezdec z c3 již nekryje e1.|Siirron Nxe2 jälkeen c3-ratsu ei enää suojaa e1:tä.|После Nxe2 конь с c3 уже не защищает e1.|Po Nxe2 skoczek z c3 nie broni już e1.|Nach Nxe2 deckt der Springer von c3 e1 nicht mehr.|Nxe2 で c3 のナイトが移動し、e1 の守りが消えます。"
+];
+ const comparisons={"27": "Be2 Nxf3+ Bxf3 Bxf3", "35": "d5#", "33": "gxf6 Qe2 Qb4+ c3", "36": "Qf7 Nxa8 Bd6 Be2", "45": "Nc6+", "48": "f5 Nh2 dxc5 g3", "15": "Qe6+ Kh8", "30": "Qxa1 Bxa1 Bxd2+ Kxd2", "39": "Nd5+ Ke8 Nxb4 Bxf3", "42": "Nxf3 Qxg3 Nxg1+ Ke1", "14": "a5 a3 Qd8 axb4", "17": "a3 Red8 Rxg7 Kxg7", "31": "Nxe5 d4 Nxf1 Bf4", "41": "Bg5+ hxg5 Qxg5#", "47": "Qf7#", "7": "Bh4", "16": "Rb2 Kf1 Rxg2 Qh7", "34": "e7 Qxe7 Bxe7 Bd7", "40": "Qh5 Rd8 Qh6 Nf5", "28": "d5 d3 Bg4 f3", "29": "exf4 g4 Bh4 Bg7", "32": "Qf6 Qxf6", "37": "Bxh4", "38": "O-O-O f5 Nc6+ Ke8", "43": "Bg4 h3 fxe2 Nxe2", "44": "Qxf3 Qa5+ Bd2 Qd5", "46": "Qf6 Qxe5 Qxe5 Rg8", "49": "Nf5 Bxf7+ Ke7 Qb4+"};
+ const questions=[
+ '哪一步可以腾出 @，让后面的棋子加入？|哪一步可以騰出 @，讓後面的棋子加入？|How can you clear @ to bring another piece into play?|Jak uvolnit @ a zapojit další figuru?|Miten vapautat ruudun @ toiselle nappulalle?|Как освободить @ и ввести в игру другую фигуру?|Jak zwolnić @ i włączyć do gry kolejną figurę?|Wie räumst du @, um eine weitere Figur ins Spiel zu bringen?|@ を空けて別の駒を働かせるには？',
+ '谁在守 @？怎样引开它？|誰在守 @？怎樣引開它？|Who guards @? How could you draw that defender away?|Kdo kryje @? Jak ho odlákat?|Kuka suojaa ruutua @? Miten houkuttelet sen pois?|Кто защищает @? Как отвлечь защитника?|Kto broni @? Jak odciągnąć obrońcę?|Wer deckt @? Wie lenkst du den Verteidiger ab?|@ を守る駒はどれですか？どうそらしますか？',
+ '如果王走到 @，下一将从哪里来？|如果王走到 @，下一將從哪裡來？|If the king reaches @, where can the next check come from?|Pokud král přijde na @, odkud přijde další šach?|Jos kuningas päätyy ruutuun @, mistä seuraava shakki tulee?|Если король попадёт на @, откуда дать следующий шах?|Jeśli król trafi na @, skąd dać następnego szacha?|Wenn der König nach @ gelangt, woher kommt das nächste Schach?|キングが @ に来たら、次はどこから王手しますか？',
+ '哪枚棋子能支援 @ 上的进攻？|哪枚棋子能支援 @ 上的進攻？|Which piece can support the attack on @?|Která figura podpoří útok na @?|Mikä nappula voi tukea hyökkäystä ruutuun @?|Какая фигура поддержит атаку на @?|Która figura wesprze atak na @?|Welche Figur unterstützt den Angriff auf @?|@ への攻撃を支える駒はどれですか？',
+ '比较 @ 的两种吃法。全部回吃后还剩什么？|比較 @ 的兩種吃法。全部回吃後還剩什麼？|Compare the captures on @. What remains after all recaptures?|Porovnejte braní na @. Co zůstane po výměnách?|Vertaa lyöntejä ruutuun @. Mitä vaihtojen jälkeen jää?|Сравните взятия на @. Что останется после разменов?|Porównaj bicia na @. Co zostanie po wymianach?|Vergleiche die Schlagzüge auf @. Was bleibt nach dem Abtausch?|@ での取り方を比較しましょう。交換の後に何が残りますか？',
+ '怎样限制 @ 上棋子的活动？|怎樣限制 @ 上棋子的活動？|How can you restrict the piece on @?|Jak omezit figuru na @?|Miten rajoitat ruudun @ nappulaa?|Как ограничить фигуру на @?|Jak ograniczyć figurę na @?|Wie schränkst du die Figur auf @ ein?|@ の駒の動きをどう制限しますか？',
+ '哪一步同时威胁 @？|哪一步同時威脅 @？|Which move threatens both @?|Který tah napadne současně @?|Mikä siirto uhkaa molempia ruutuja @?|Как одновременно напасть на @?|Jak jednocześnie zaatakować @?|Welcher Zug greift beide Ziele an (@)?|@ を同時に狙う手は？',
+ '怎样让 @ 的兵更接近升变？|怎樣讓 @ 的兵更接近升變？|How can you bring the @ pawn closer to promotion?|Jak přiblížit pěšce @ k proměně?|Miten saat sotilaan @ lähemmäs korotusta?|Как приблизить пешку @ к превращению?|Jak zbliżyć piona @ do promocji?|Wie bringst du den Bauern @ näher an die Umwandlung?|@ のポーンを昇格に近づけるには？'
+ ];
+ const cues='0b1 4d7 6b7/e7 4b5 0f3 0d5 0d7 2d8 0d3 0f7 0g6 0e5 0e7 0e5 3h1 1e4 3c3 3f8 3c1 1c5 3f3 0g2 5g3 5b5 5h1 2g7 1f3 3g5 1g6 7e4 7g3 7e6 3h3 3h7 2e6 3g2 3h7 3e3 2e7 3f7 2h7 1d8 3f3 1g6 2e2 2d3 2e8 3h3 3g6 2e8 1e7 3e7 3d3 1e1'.split(' ');
+ function askAt(i){const [kind,...sq]=cues[i];return tr(questions[kind]).replace('@',sq.join(''))}
  function prepareCase(c){
    if(cache.has(c))return cache.get(c);
    const [,g,at,alternative,end,,,,,branches=[],root=at]=c;
@@ -150,12 +219,13 @@ const GameSeminars=(()=>{
    if(c[0]%3===1||c[0]===9)options.reverse();
    const variations=branches.map(s=>line(main[root].fen,s));
    if(alternative&&alternatives[c[0]])variations.push(line(main[at].fen,alternatives[c[0]][0]));
+   if(!variations.length&&comparisons[g])variations.push(line(main[at].fen,comparisons[g]));
    const data={main,options,variations};
    cache.set(c,data);return data
  }
- let current,ply,branch,shown,pick;
+ let current,ply,branch,shown,pick,checkpoint,testing;
  function open(c){current=c;page=c[0]-1;mode='seminar';reset();render()}
- function reset(){ply=current[2];branch=-1;shown=false;pick=''}
+ function reset(){ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
  function insert(list,ids){
    const group=cases.filter(x=>x[0]===page+1);
    if(!group.length)return;
@@ -199,29 +269,43 @@ const GameSeminars=(()=>{
      ['›',()=>jump(ply+1,branch),basicLabel('forward')],['›|',()=>jump(state().length-1,branch),tr(words.full)],
      [t('next'),nextStudy,t('next')]
    ].map(([txt,fn,tip])=>{const el=button(txt,fn,'reader-control');el.title=tip;el.setAttribute('aria-label',tip);nav.append(el);return el});
-   const puzzle=new Chess(main[at].fen);
-   function reveal(san){pick=san;shown=true;ply=at+1;branch=-1;paintPanel()}
+   const word=StudyCoach.t;
+   const why=language<3?tr(note):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3];
+   const roots=variations.map(v=>main.findIndex(a=>a.fen===v[0].fen));
+   function quiz(p){testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
+   function puzzle(){return new Chess(main[checkpoint].fen)}
+   function reveal(san){pick=san;
+     if(san&&san!==main[checkpoint+1].m.san){paintPanel();return}
+     shown=true;ply=checkpoint+1;branch=-1;paintPanel()}
    function guess(from,to){
-     if(shown||mode!=='seminar'||current!==cases[pos])return;
-     const legal=puzzle.moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
-     const m=legal.find(m=>m.san===main[at+1].m.san)||legal[0];
-     if(m)reveal(m.san)
+     if(shown||ply!==checkpoint||mode!=='seminar'||current!==cases[pos])return;
+     const legal=puzzle().moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
+     if(legal.length===1)return reveal(legal[0].san);
+     const dlg=$('promotion');
+     dlg.replaceChildren(...legal.map(m=>button(m.san,()=>{dlg.close();reveal(m.san)},'button')));
+     dlg.oncancel=()=>jump(checkpoint);dlg.showModal()
    }
    const color=main[at].fen.split(' ')[1];
    const state=()=>branch===-1?main:variations[branch];
    ground=LocalChessground.Chessground(boardBox,{fen:state()[ply].fen,viewOnly:false,premovable:{enabled:false},autoCastle:false,movable:{free:false,events:{after:guess}},orientation:color==='w'?'white':'black',coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:true,duration:185}});
    function jump(index,which=-1){
-     branch=which;ply=index;
+     branch=which;ply=Math.min(index,testing?(shown?checkpoint+1:checkpoint):Infinity);
      const {fen,m}=state()[ply],b=new Chess(fen);
-     const canPlay=!shown&&ply===at&&branch===-1;
+     const canPlay=!shown&&ply===checkpoint&&branch===-1;
      const side=b.turn()==='w'?'white':'black';
      ground.set({turnColor:side,movable:{color:canPlay?side:undefined,free:false,dests:canPlay?legalDestinations(b):new Map()},draggable:{enabled:canPlay},selectable:{enabled:canPlay},fen,lastMove:m?[m.from,m.to]:[],check:b.isCheck()?(b.turn()==='w'?'white':'black'):false});
      for(const el of panel.querySelectorAll('[data-step]'))el.setAttribute('aria-current',el.dataset.step===branch+'/'+ply?'step':'false');
      tools[0].disabled=tools[1].disabled=ply===0;
-     tools[2].disabled=tools[3].disabled=shown?ply===state().length-1:ply===at;
-     if(!shown)tools[3].onclick=()=>jump(at);
-     else tools[3].onclick=()=>jump(state().length-1,branch);
-     if(!shown)for(const e of panel.querySelectorAll('.study-choices button'))e.disabled=ply!==at;
+     const limit=testing?checkpoint+Number(shown):state().length-1;
+     tools[2].disabled=tools[3].disabled=ply>=limit;
+     tools[3].onclick=()=>jump(limit,branch);
+     if(!shown)for(const e of panel.querySelectorAll('.study-choices button'))e.disabled=ply!==checkpoint;
+     const info=panel.querySelector('.ply-info');
+     if(info)info.textContent=StudyCoach.explain(m);
+     const back=panel.querySelector('.branch-return');
+     if(back)back.hidden=branch<0;
+     const activeStep=panel.querySelector('[aria-current=step]');
+     if(activeStep&&!activeStep.closest('details'))activeStep.scrollIntoView({block:'nearest'});
      const mark=panel.querySelector('.study-full [aria-current=step]');
      if(mark&&mark.closest('details').open)mark.scrollIntoView({block:'nearest'});
      const position=panel.querySelector('.study-position');
@@ -232,7 +316,7 @@ const GameSeminars=(()=>{
    function notation(seq,from,to,which){
      const bar=make('div','study-score');
      for(let i=from+1;i<=to;i++){
-       const b=renderNotation(button('',()=>jump(i,which),'button button-empty'),seq[i].m,i-from-1);
+       const b=renderNotation(button('',()=>jump(i,which),'button button-empty'),seq[i].m,i-1);
        b.dataset.step=which+'/'+i;bar.append(b)
      }
      return bar
@@ -240,23 +324,53 @@ const GameSeminars=(()=>{
    function paintPanel(){
      panel.replaceChildren();
      panel.append(make('h2','',identity(current)),make('p','task-side'));
-     if(!shown){
-       panel.append(make('p','',language<3?tr(ask):law(theme)));
-       panel.append(make('strong','',tr(words[g<0?'count':options.length?'ask':'predict'])));
-       const choices=make('div','study-choices');
 
-       for(const san of options)choices.append(button(san,()=>reveal(san),'button'));
-       panel.append(choices,button(tr(words.show),()=>reveal(''),'button button-empty'));if(!options.length)choices.remove()
+     const modeBar=make('div','lesson-switch');
+     modeBar.append(button(word('read'),()=>{reset();paintPanel()},testing?'button button-empty':'button'),
+        button(word('recall'),()=>quiz(at),testing?'button':'button button-empty'));
+     panel.append(modeBar);
+     const focus=main[checkpoint+1].m;
+     const question=checkpoint!==at?word('next').replace('@',main[checkpoint].m.san):
+       language<3?tr(ask):askAt(pos);
+     panel.append(make('p','study-question',question));
+     if(!shown){
+       panel.append(make('strong','',tr(words[g<0?'count':checkpoint===at&&options.length?'ask':'predict'])));
+       if(pick)panel.append(make('p','study-pick',pick+' · '+word('other')));
+       if(checkpoint===at&&options.length){
+         const choices=make('div','study-choices');
+         for(const san of options)choices.append(button(san,()=>reveal(san),'button'));
+         panel.append(choices)
+       }
+       panel.append(button(tr(words.show),()=>reveal(''),'button button-empty'))
      }else{
-       panel.append(make('strong','study-position'));
-       if(pick&&pick!==main[at+1].m.san)panel.append(make('small','study-pick',tr(words.chose)+' · '+pick));
-       panel.append(make('h3','',tr(words[g<0?'lab':'actual'])),notation(main,at,end,-1),make('p','',language<3?tr(note):options.length?concise[chapter].split('|')[language-3]:coachingNote(theme,true)||law(theme)));
-       if(variations.length){
-         panel.append(make('h3','',tr(words.analysis)));
+       const back=button(word('back'),()=>jump(roots[branch]),'branch-return button button-empty');
+       panel.append(make('strong','study-position'),make('p','ply-info'),back);
+       if(testing){
+         panel.append(make('h3','',(pick?'✓ ':'')+focus.san));
+         if(checkpoint+2<end){
+           const reply=main[checkpoint+2].m;
+           panel.append(make('p','lesson-reason',reply.san+' · '+StudyCoach.explain(reply)));
+           panel.append(button(t('next'),()=>quiz(checkpoint+2),'button'))
+         }else panel.append(make('p','',why),button(word('read'),()=>{reset();paintPanel();jump(end)},'button'));
+         jump(ply,branch);panel.scrollTop=0;return
+       }
+       panel.append(make('h3','',tr(words[g<0?'lab':'actual'])));
+       const first=Math.min(at,...roots);
+       for(let p=first;p<=end;p++){
+         if(p>first)panel.append(notation(main,p-1,p,-1));
+         if(p===at+1)panel.append(make('p','lesson-reason',why));
+         if(p>at&&p<end&&((p-at)%2===0))panel.append(make('p','lesson-reason',word('next').replace('@',main[p].m.san)));
+         if(p>at+1&&(p-at)%2===1)panel.append(make('p','lesson-reason',StudyCoach.explain(main[p].m)));
          variations.forEach((v,i)=>{
-           panel.append(notation(v,0,v.length-1,i));
-           if(options.length&&language<3&&i===variations.length-1&&alternatives[chapter])panel.append(make('p','',tr(alternatives[chapter][1])))
-         })
+           if(roots[i]!==p)return;
+           const group=make('details','lesson-alt');
+           group.open=branch===i;
+           group.append(make('summary','',word('compare')+' · '+v[1].m.san),notation(v,0,v.length-1,i));
+           if(options.length&&i===variations.length-1&&alternatives[chapter])group.append(make('p','',language<3?tr(alternatives[chapter][1]):alternateNotes[chapter].split('|')[language-3]));
+           else group.append(make('p','',v.at(-1).m.san+' · '+StudyCoach.explain(v.at(-1).m)));
+           group.append(button(word('back'),()=>{group.open=false;jump(p)},'button button-empty'));
+           panel.append(group)
+         });
        }
        if(g>=0){
          const full=make('details','study-full');
