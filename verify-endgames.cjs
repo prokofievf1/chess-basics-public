@@ -38,3 +38,17 @@ d.records[next.id]={due:Date.now()+3600000,errors:[]};
 for(const mode of ['learn','review','errors'])assert(!api.eligible(next,mode));
 d.records[next.id]={due:1,errors:[0]};
 assert(api.eligible(next,'review')&&api.eligible(next,'errors'));
+
+// Every endgame label has nine translations. Lesson rows also have nine explanations.
+const source=fs.readFileSync('ui/endgames.js','utf8');
+const strings=new Set([...source.matchAll(/'([^'\n]*[\u4e00-\u9fff][^'\n]*)'/g)].map(m=>m[1]));
+let lessonCount=0;
+for(const row of strings){
+ const fields=row.split('|');
+ assert([9,18].includes(fields.length),fields[0]);
+ assert(fields.every(v=>v.trim().length>0),fields[0]);
+ if(fields.length===18)lessonCount++;
+}
+assert.equal(lessonCount,new Set(bank.map(q=>q.group)).size);
+assert(strings.size>=50);
+console.log(strings.size,'localized rows including',lessonCount,'lessons in nine languages');
