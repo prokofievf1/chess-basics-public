@@ -2,6 +2,11 @@
 const StudyCoach=(()=>{
  const local=s=>s.split('|')[language];
  const terms={
+ plan:'复习计划|複習計畫|Review schedule|Plán opakování|Kertaussuunnitelma|План повторения|Plan powtórek|Wiederholungsplan|復習予定',
+ now:'现在|現在|Now|Nyní|Nyt|Сейчас|Teraz|Jetzt|現在',
+ fresh:'未学习|未學習|New|Nové|Uudet|Новые|Nowe|Neu|未学習',
+ learned:'已学（未暂停）|已學（未暫停）|Learned (active)|Naučené (aktivní)|Opitut (aktiiviset)|Изучено (активные)|Poznane (aktywne)|Gelernt (aktiv)|学習済み（有効）',
+ paused:'已暂停|已暫停|Paused|Pozastavené|Tauolla|Приостановлено|Wstrzymane|Pausiert|一時停止中',
  replayed:'重练后独立答对|重練後獨立答對|Solved unaided on retry|Vyřešeno bez pomoci při opakování|Ratkaistu uudelleen ilman apua|Решено без подсказки при повторе|Rozwiązane samodzielnie po powtórce|Beim Wiederholen selbst gelöst|再挑戦で自力正解',
  read:'读谱|讀譜|Read|Přehrát|Lue|Разбор|Przegląd|Nachspielen|棋譜',
  recall:'考考自己|自我測驗|Recall|Zkouška|Testaa|Проверка|Sprawdź się|Abfragen|確認問題',

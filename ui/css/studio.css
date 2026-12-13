@@ -321,3 +321,5 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .academy .ac-import-result{padding:10px 14px;background:var(--wash);border-radius:10px}
 .academy .ac-import pre,.academy .ac-import-result pre{white-space:pre-wrap;max-height:24vh;overflow:auto;overflow-wrap:anywhere;font:inherit;font-size:.88em}
 .academy .ac-import [hidden],.academy .ac-import-result [hidden]{display:none}
+
+.academy .ac-plan .ac-forecast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.academy .ac-plan .ac-stat{overflow-wrap:anywhere;align-content:space-between}

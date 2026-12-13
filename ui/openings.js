@@ -740,20 +740,42 @@ const Openings=(()=>{
    const eligible=list.filter(y=>steps(y).length),studied=eligible.filter(y=>state(y).due).length;
    controls.classList.add('ac-actions');
    wrap.append(div('ac-summary',div('ac-brand',cover(book.side),div('ac-course',shelfGroup?title(book.name):select,label(lineText+'   '+studied+' / '+eligible.length),meter(studied,eligible.length))),controls));
-   if(learned.length&&!ready.length){
-     const dueAt=state(learned[0]).due;
-     const update=()=>{if(review.isConnected&&Date.now()>=dueAt){show()}};
-     const line=make('p','ac-schedule',T('下次复习','下次複習','Next review')+' · '+new Date(dueAt).toLocaleString());
-     wrap.append(line);reviewTimer=setTimeout(update,Math.min(2147483647,Math.max(0,dueAt-Date.now()+50)))
-   }
    const planner=make('details','ac-plan');
-   planner.append(make('summary','',T('复习计划','複習計畫','Review schedule')));
-   const now=Date.now();
-   const forecast=div('ac-forecast');
-   for(const [text,h] of [[T('现在','現在','Now'),0],['4 h',4],['24 h',24],[T('7 天','7 天','7 days'),168]]){
-     forecast.append(div('ac-stat',label(text),make('strong','',String(learned.filter(y=>state(y).due<=now+h*3600000).length))))
+   planner.append(make('summary','',StudyCoach.t('plan')));
+   const forecast=div('ac-forecast'),status=div('ac-forecast');
+   const hours=[0,1,4,24,72,168];
+   const counts=hours.map(h=>{
+     const count=make('strong');
+     forecast.append(div('ac-stat',label(h?new Intl.NumberFormat(document.documentElement.lang||undefined,{style:'unit',unit:h<24?'hour':'day',unitDisplay:'short'}).format(h<24?h:h/24):StudyCoach.t('now')),count));
+     return count
+   });
+   const pausedCount=eligible.filter(y=>state(y).paused).length;
+   for(const [key,n] of [['fresh',freshLines.length],['learned',learned.length],['paused',pausedCount]]){
+     status.append(div('ac-stat',label(StudyCoach.t(key)),make('strong','',String(n))))
    }
-   planner.append(forecast);if(learned.length)wrap.append(planner);
+   planner.append(status,forecast);
+   if(eligible.length)wrap.append(planner);
+   const nextDue=learned[ready.length];
+   if(nextDue&&!ready.length)wrap.append(make('p','ac-schedule',T('下次复习','下次複習','Next review')+' · '+new Date(state(nextDue).due).toLocaleString()));
+   function refreshPlan(){
+     const now=Date.now();
+     let next=Infinity;
+     hours.forEach((h,i)=>{
+       const delta=h*3600000;
+       const idx=learned.findIndex(y=>state(y).due>now+delta);
+       counts[i].textContent=String(idx<0?learned.length:idx);
+       if(idx>=0)next=Math.min(next,state(learned[idx]).due-delta)
+     });
+     if(Number.isFinite(next)||Number(counts[0].textContent)!==ready.length)
+       reviewTimer=setTimeout(()=>{
+         if(!review.isConnected)return;
+         if(learned[ready.length]&&state(learned[ready.length]).due<=Date.now()){
+           const reopen=planner.open;show();
+           if(reopen){const plan=app.querySelector('.ac-plan');if(plan)plan.open=true}
+         }else refreshPlan()
+       },Math.max(50,Math.min(2147483647,next-now+50)))
+   }
+   refreshPlan();
    const history=[];
    for(const y of list){
      const active=new Set(misses(y)),stats=state(y).stats||{};
