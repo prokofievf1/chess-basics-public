@@ -26,7 +26,15 @@ for(const c of cases){
    assert(variations.length);
    if(g>=7)assert(commentary[g-7].split('|')[i-3]||i<3);
    for(const v of Object.values(StudyCoach.terms))assert(v.split('|')[i]);
-   for(const step of main.slice(at+1,end+1))assert(!/undefined/.test(StudyCoach.explain(step.m)));
+   for(const seq of [main.slice(at+1,end+1),...variations.map(v=>v.slice(1))]){
+     for(const {m} of seq){
+       const {text,arrows}=StudyCoach.details(m);
+       assert(text&&!/undefined|\{\d\}/.test(text));
+       const b=new Chess(m.after);
+       for(const a of arrows)assert(b.attackers(a.dest,m.color).includes(a.orig));
+       if(b.isCheck())assert.equal(arrows.length,b.attackers(b.findPiece({type:'k',color:b.turn()})[0],m.color).length)
+     }
+   }
    for(const v of Object.values(words))assert(v.split('|')[i]);
  }
  if(g===6){

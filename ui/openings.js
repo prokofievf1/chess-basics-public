@@ -611,7 +611,11 @@ const Openings=(()=>{
        if(steps(x).length)actions.append(btn(s.done?again:due(x)?daily:state(x).due?again:learn,()=>begin(x,s.done?'extra':due(x)?'review':state(x).due?'extra':'learn'),!next));
        const goBack=()=>{lesson=s.parent;show()};
        if(s.parent)toolbar.prepend(btn(StudyCoach.t('back'),goBack,true));
-       if(last)body.append(make('p','ply-info',StudyCoach.explain(last)));
+       if(last){
+         const detail=StudyCoach.details(last);
+         body.append(make('p','ply-info',detail.text));
+         if(detail.arrows.length)ground.setAutoShapes(detail.arrows)
+       }
        if(expected&&b.turn()===book.side)actions.prepend(btn(StudyCoach.t('recall'),()=>{
          begin(x,'probe',[],s.p);lesson.parent=s;show()
        }));
@@ -681,7 +685,9 @@ const Openings=(()=>{
        note(s.p);
        toolbar.append(btn(T('隐藏提示','隱藏提示','Hide guidance'),()=>{s.guide=false;show()}))
      }else if(s.correct){
-       body.append(title('✓ '+x.line[s.p-1]),make('p','ply-info',StudyCoach.explain(last)));
+       const detail=StudyCoach.details(last);
+       body.append(title('✓ '+x.line[s.p-1]),make('p','ply-info',detail.text));
+       if(detail.arrows.length)ground.setAutoShapes(detail.arrows);
        note(s.p);
        if(s.kind!=='probe')toolbar.append(btn(t('next'),()=>{if(s.correct){s.correct=false;advance()}},true))
      }

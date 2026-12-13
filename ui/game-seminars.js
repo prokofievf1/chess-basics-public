@@ -321,10 +321,11 @@ const GameSeminars=(()=>{
      const limit=testing?checkpoint+Number(shown):state().length-1;
      tools[2].disabled=tools[3].disabled=ply>=limit;
      tools[3].onclick=()=>jump(limit,branch);
-     ground.setAutoShapes(canPlay&&hinted?[{orig:main[checkpoint+1].m.from,brush:'blue'}]:[]);
+     const detail=shown?StudyCoach.details(m):null;
+     ground.setAutoShapes(canPlay&&hinted?[{orig:main[checkpoint+1].m.from,brush:'blue'}]:detail?.arrows||[]);
      if(!shown)for(const e of panel.querySelectorAll('.study-choices button,.recall-help'))e.disabled=ply!==checkpoint;
      const info=panel.querySelector('.ply-info');
-     if(info)info.textContent=StudyCoach.explain(m);
+     if(info)info.textContent=detail?.text||'';
      const back=panel.querySelector('.branch-return');
      if(back)back.hidden=branch<0;
      const activeStep=panel.querySelector('[aria-current=step]');
@@ -384,7 +385,7 @@ const GameSeminars=(()=>{
          panel.append(make('h3','',(pick?'✓ ':'')+focus.san));
          if(!retrying&&checkpoint+2<end){
            const reply=main[checkpoint+2].m;
-           panel.append(make('p','lesson-reason',reply.san+' · '+StudyCoach.explain(reply)));
+           panel.append(make('p','lesson-reason',reply.san+' · '+StudyCoach.details(reply).text));
            panel.append(button(t('next'),()=>quiz(checkpoint+2),'button'))
          }else{
            if(!retrying||(!unresolved.length&&decisions(current).every(p=>saved.seminarMoves?.[key(current,p)]?.solved)))panel.append(make('p','',why));
@@ -400,16 +401,16 @@ const GameSeminars=(()=>{
        const first=Math.min(at,...roots);
        for(let p=first;p<=end;p++){
          if(p>first)panel.append(notation(main,p-1,p,-1));
-         if(p===at+1)panel.append(make('p','lesson-reason',why));
+         if(p>at)panel.append(make('p','lesson-reason',StudyCoach.details(main[p].m).text));
          if(p>at&&p<end&&((p-at)%2===0))panel.append(make('p','lesson-reason',word('next').replace('@',main[p].m.san)));
-         if(p>at+1&&(p-at)%2===1)panel.append(make('p','lesson-reason',StudyCoach.explain(main[p].m)));
+         if(p===end)panel.append(make('p','lesson-reason study-summary',why));
          variations.forEach((v,i)=>{
            if(roots[i]!==p)return;
            const group=make('details','lesson-alt');
            group.open=branch===i;
            group.append(make('summary','',word('compare')+' · '+v[1].m.san),notation(v,0,v.length-1,i));
            if(options.length&&i===variations.length-1&&alternatives[chapter])group.append(make('p','',language<3?tr(alternatives[chapter][1]):alternateNotes[chapter].split('|')[language-3]));
-           else group.append(make('p','',v.at(-1).m.san+' · '+StudyCoach.explain(v.at(-1).m)));
+           else group.append(make('p','',v.at(-1).m.san+' · '+StudyCoach.details(v.at(-1).m).text));
            group.append(button(word('back'),()=>{group.open=false;jump(p)},'button button-empty'));
            panel.append(group)
          });
