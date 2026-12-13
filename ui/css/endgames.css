@@ -162,3 +162,4 @@ body:has(#course.eg-menu){background:color-mix(in srgb,var(--surface) 94%,#80746
  .eg-menu .eg-rail{margin-top:-118px;max-height:calc(100dvh - 98px)}
  #course.eg-menu .course-heading{margin-right:276px;min-height:94px}
 }
+.eg-crumb{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:6px 6px 6px 0}@media(max-width:650px){.eg-crumb{display:none}}
