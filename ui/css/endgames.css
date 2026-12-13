@@ -62,3 +62,16 @@ button.eg-row:hover,.eg-panel .eg-current{background:var(--wash);color:var(--acc
 .eg-forecast>*{padding:7px;border-bottom:1px solid var(--directory-line)}
 .eg-forecast>:nth-child(3n+1){text-align:left}
 .eg-forecast>:nth-child(-n+3){color:var(--directory-muted);background:var(--wash)}
+.eg-intro{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+.eg-intro p{margin:0;line-height:1.55}
+.eg-intro .eg-read{flex:none;padding:10px;color:var(--accent);background:var(--wash);border-radius:8px;font-weight:600}
+.eg-row .eg-read{color:inherit;display:block;padding-block:6px}
+.eg-row .eg-read:hover,.eg-row .eg-read:focus-visible{color:var(--accent);text-decoration:underline}
+.eg-read-nav+.eg-line{max-height:clamp(78px,17vh,180px);overflow-y:auto;position:relative}
+.eg-reading{border-top:1px solid var(--directory-line);padding-top:10px}
+.eg-read-nav .eg-advance{background:var(--wash);color:var(--accent)}
+@media(max-width:600px){.eg-intro{flex-direction:column;align-items:start}.eg-read-nav{gap:2px}}
+.eg-delays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:10px 0}
+.eg-delays label{font-size:14px;min-width:0}
+.eg-delays input{display:block;width:100%;margin-top:5px;font:inherit;font-size:16px;box-sizing:border-box}
+@media(max-width:520px){.eg-delays{grid-template-columns:repeat(2,minmax(0,1fr))}}

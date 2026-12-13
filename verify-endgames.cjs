@@ -163,3 +163,7 @@ assert.equal(partial.moves[4].due,3600002);
 delete d.records[sched.id];
 api.start([sched],'learn');
 assert.equal(d.session.rounds,2);assert.equal(d.session.study,'all');
+d.preferences.intervals=[1,24,48,72,96,120,144,168];
+assert.equal(api.schedule(sched,{}, {errors:[]},100).due,100+hour);
+d.preferences.intervals=[4,3,2,1];
+assert.equal(api.schedule(sched,{}, {errors:[]},100).due,100+4*hour);

@@ -237,7 +237,15 @@ function attempted(s,i){
  if(!s.branch)return true;
  return s.pending?s.pending.indexOf(i)<=s.pending.indexOf(s.branch.index):i<=s.branch.index
 }
+function validIntervals(values){
+ return Array.isArray(values)&&values.length===intervals.length&&values.every((v,i)=>Number.isInteger(v)&&v>0&&v<=24*3650&&(!i||v>values[i-1]))
+}
+function studyIntervals(){
+ const custom=preferences().intervals;
+ return validIntervals(custom)?custom:intervals
+}
 function schedule(q,r,s,now){
+ const delays=studyIntervals();
  const moves={...r.moves};
  for(const i of plies(q)){
    const old=moves[i]||{stage:r.stage??0,due:r.due};
@@ -245,7 +253,7 @@ function schedule(q,r,s,now){
    // A winning deviation can end a line before the remaining decisions.
    if(!attempted(s,i)&&old.due){moves[i]=old;continue}
    const stage=!old.due||s.errors.includes(i)?0:Math.min(intervals.length-1,(old.stage??0)+1);
-   moves[i]={stage,due:now+intervals[stage]*3600000}
+   moves[i]={stage,due:now+delays[stage]*3600000}
  }
  const first=plies(q).map(i=>moves[i]).sort((a,b)=>a.due-b.due)[0];
  return {...first,moves}
@@ -307,7 +315,35 @@ function studyControls(){
    retry:'重试，不计错|重試，不計錯|Retry without penalty|Opakovat bez postihu|Uudelleen ilman virhettä|Повтор без штрафа|Powtórz bez kary|Ohne Fehler wiederholen|誤答にせず再挑戦',
    strict:'偏离示范记为错步|偏離示範記為錯步|Count deviations as mistakes|Odchylka je chyba|Poikkeama on virhe|Отклонение — ошибка|Odstępstwo to błąd|Abweichungen als Fehler werten|別手を誤答とする'
  },'retry');
- box.append(fields);return box
+ const editor=make('details','eg-intervals');
+ editor.append(make('summary','',tr('复习间隔|複習間隔|Review intervals|Intervaly opakování|Kertausvälit|Интервалы повторений|Odstępy powtórek|Wiederholungsintervalle|復習間隔')));
+ const form=make('form','eg-delay-form'),inputs=[];
+ const grid=make('div','eg-delays');
+ const units=[tr('小时|小時|Hours|Hodiny|Tunnit|Часы|Godziny|Stunden|時間'),tr('天|天|Days|Dny|Päivät|Дни|Dni|Tage|日')];
+ studyIntervals().forEach((v,i)=>{
+   const label=make('label','',(i+1)+' · '+units[i?1:0]);
+   const input=make('input','eg-select');
+   input.type='number';input.required=true;input.min='1';input.max=i?'3650':'87600';input.step='1';
+   input.value=v/(i?24:1);
+   label.append(input);grid.append(label);inputs.push(input)
+ });
+ const status=make('p','eg-time');status.setAttribute('role','status');
+ const save=button(tr('保存|儲存|Save|Uložit|Tallenna|Сохранить|Zapisz|Speichern|保存'),null);save.type='submit';
+ const reset=go('恢复默认|恢復預設|Restore defaults|Obnovit výchozí|Palauta oletukset|По умолчанию|Przywróć domyślne|Zurücksetzen|初期設定に戻す',()=>{
+   intervals.forEach((v,i)=>inputs[i].value=v/(i?24:1));apply()
+ });
+ function apply(){
+   const values=inputs.map((input,i)=>Number(input.value)*(i?24:1));
+   if(!validIntervals(values)){
+     status.textContent=tr('每一级间隔都要比前一级长。|每一級間隔都要比前一級長。|Each interval must be longer than the previous one.|Intervaly musí růst.|Välien on pidennyttävä.|Интервалы должны возрастать.|Odstępy muszą rosnąć.|Die Intervalle müssen ansteigen.|間隔は段階ごとに長くしてください。');return
+   }
+   (data().preferences??={}).intervals=values;remember();
+   status.textContent=tr('已保存。已排定的复习时间保持不变。|已儲存。已排定的複習時間保持不變。|Saved. Existing due dates are unchanged.|Uloženo. Stávající termíny platí.|Tallennettu. Aiemmat ajat säilyvät.|Сохранено. Назначенные сроки не изменены.|Zapisano. Ustalone terminy bez zmian.|Gespeichert. Bestehende Termine bleiben gleich.|保存しました。設定済みの復習日時は変わりません。')
+ }
+ form.onsubmit=e=>{e.preventDefault();apply()};
+ form.oninput=()=>status.textContent='';
+ form.append(grid,save,reset,status);editor.append(form);
+ box.append(fields,editor);return box
 }
 function shuffle(list){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
@@ -345,6 +381,17 @@ function actions(items,box,hub=false){
  }
 }
 function hub(box){actions(catalog(),box,true)}
+const readingLabel='图解|圖解|Illustrated guide|Průvodce|Kuvaopas|Разбор|Objaśnienia|Erklärung|図解';
+function readLine(q){
+ replay={id:q.id,kind:'read',done:true,round:3,k:1,ply:q.steps.length};
+ playing=true;cursor=0;hint=0;msg='';render()
+}
+function readingLink(q,text){
+ const a=make('a','eg-read',text);
+ a.href='#'+q.id;a.title=tr(readingLabel);
+ a.onclick=e=>{e.preventDefault();readLine(q)};
+ return a
+}
 function menu(){
  app.className='eg-menu';
  const d=data(),all=catalog(),items=group?all.filter(q=>q.group===group):all;
@@ -363,11 +410,11 @@ function menu(){
  const list=make('div','eg-list');
  if(group){
 
- list.append(make('p','',tr(lessons[group],9)));
+ const intro=make('div','eg-intro');intro.append(make('p','',tr(lessons[group],9)),readingLink(items[0],tr(readingLabel)+' →'));list.append(intro);
 
  items.forEach((q,i)=>{
  const row=make('div','eg-row');
- row.append(make('strong','',(i+1)+' · '+caption(q)),make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':'') );
+ const heading=make('strong','');heading.append(readingLink(q,(i+1)+' · '+caption(q)));row.append(heading,make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':'') );
  if(!suspended(q)&&(!rec(q).due||due(q))){const kind=due(q)?'review':'learn';row.append(button(label({kind})+' · '+(due(q)?readyMoves(q,rec(q),Date.now()):plies(q)).length,()=>start([q,...items.slice(i+1).filter(x=>eligible(x,kind))],kind),'button button-empty'))}
  const last=rec(q).replay;
  if(last){
@@ -414,6 +461,12 @@ function theory(q,at,k){
 }
 function previewKey(event){
  if(mode!=='endgames'||!playing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;
+ if(replay&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)&&!event.target.closest('input,textarea,select,[contenteditable]')){
+   event.preventDefault();
+   const limit=app.querySelectorAll('.eg-line button').length-1;
+   cursor=event.key==='Home'?0:event.key==='End'?limit:Math.max(0,Math.min(limit,cursor+(event.key==='ArrowRight'?1:-1)));
+   render();return
+ }
  if(event.code!=='Space'&&event.key.toLowerCase()!=='n')return;
  if(event.target.closest('input,textarea,select,button,[contenteditable]'))return;
  const next=app.querySelector('.eg-advance');
@@ -422,6 +475,7 @@ function previewKey(event){
 if(typeof document!=='undefined')document.addEventListener('keydown',previewKey);
 function train(){
  const d=data(),s=replay||d.session,q=transform(EndgameData.find(x=>x.id===s.id),s.k^1),steps=attemptSteps(q,s);
+ const reading=s.kind==='read';
  const preview=!s.done&&s.kind==='learn'&&s.round===1&&s.preview;
  const b=new Chess(q.fen),history=[],at=preview==='intro'?0:preview?s.ply+1:cursor??s.ply,active=!preview&&!s.done&&cursor===null;
  for(let i=0;i<at;i++)history.push(move(b,steps[i][0]));
@@ -531,7 +585,7 @@ function train(){
  if(hint===2)shape.dest=expected.slice(2,4);
  ground.setAutoShapes([shape])
  }
- panel.append(make('h2','',s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/'+(s.rounds??3)+' · '+tr('独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
+ panel.append(make('h2','',reading?tr(readingLabel)+' · '+at+' / '+steps.length:s.kind==='replay'?tr('回看|回看|Replay|Přehrát|Toisto|Просмотр|Odtwórz|Nachspielen|再生'):s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/'+(s.rounds??3)+' · '+tr('独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
  if(s.done&&!replay&&['review','learn'].includes(s.kind)){
    const pending=catalog().filter(x=>eligible(x,'review'));
    const total=pending.reduce((n,x)=>n+readyMoves(x,rec(x),Date.now()).length,0);
@@ -546,6 +600,25 @@ function train(){
    panel.append(stats)
  }
  if(s.done)panel.append(make('p','eg-theory',theory(q,at,s.k^1)));
+ if(reading){
+   const marks=[];
+   if(expected)marks.push({orig:expected.slice(0,2),dest:expected.slice(2,4),brush:'green'});
+   if(q.group==='BN'){
+     const bishop=b.board().flat().find(x=>x?.type==='b');
+     if(bishop)for(const orig of ['a1','a8','h1','h8'])if(b.squareColor(orig)===b.squareColor(bishop.square))marks.push({orig,brush:'blue'});
+   }
+   if(q.contrast?.[0]===at){
+     const bad=q.contrast[1][0];marks.push({orig:bad.slice(0,2),dest:bad.slice(2,4),brush:'red'})
+   }
+   ground.setAutoShapes(marks);
+   const actions=make('div','eg-bar eg-reading');
+   const lines=catalog().filter(line=>line.group===q.group),index=lines.findIndex(line=>line.id===q.id);
+   if(index>0)actions.append(go('上一局|上一局|Previous position|Předchozí pozice|Edellinen asema|Предыдущая позиция|Poprzednia pozycja|Vorige Stellung|前の局面',()=>readLine(lines[index-1])));
+   if(index+1<lines.length)actions.append(go('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面',()=>readLine(lines[index+1])));
+   const kind=due(q)?'review':'learn';
+   if(eligible(q,kind))actions.append(button(label({kind}),()=>start([lines[index]],kind)));
+   panel.append(actions)
+ }
  if(s.branch&&active)panel.append(make('p','eg-feedback',tr(q.win?
  '这步也能赢。对方已经应招，继续保持胜势。|這步也能贏。對方已經應招，繼續保持勝勢。|This also wins. Find a winning move after the reply.|Tento tah také vyhrává. Udržte výhru po odpovědi.|Tämäkin voittaa. Säilytä voitto vastauksen jälkeen.|Так тоже можно выиграть. Сохраните выигрыш после ответа.|Ten ruch też wygrywa. Utrzymaj wygraną po odpowiedzi.|Auch das gewinnt. Finde nach der Antwort einen Gewinnzug.|この手でも勝てます。相手の応手後も勝ちを保ちましょう。':
  '这步也能守和。对方已经应招，再找一步守和。|這步也能守和。對方已經應招，再找一步守和。|This also draws. Hold the draw after the reply.|Tento tah také remizuje. Udržte remízu po odpovědi.|Tämäkin pitää tasapelin. Pidä se myös vastauksen jälkeen.|Этот ход тоже ведёт к ничьей. Удержите её после ответа.|Ten ruch też remisuje. Utrzymaj remis po odpowiedzi.|Auch das hält remis. Halte die Stellung nach der Antwort.|この手でも引き分けです。相手の応手後も引き分けを保ちましょう。')));
@@ -606,8 +679,15 @@ function train(){
  const m=move(p,steps[i][0]);
  notation.append(button((m.color==='w'?Math.floor((i+(q.fen.split(' ')[1]==='b'?1:0))/2)+Number(q.fen.split(' ')[5])+'. ':i===0?q.fen.split(' ')[5]+'... ':'')+m.san,()=>seek(i+1),'button button-empty'+(at===i+1?' eg-current':'')))
  }
- if(s.done)panel.insertBefore(notation,nav);else if(!active)panel.append(notation)
+ if(replay){
+   nav.classList.add('eg-read-nav');
+   panel.insertBefore(nav,panel.querySelector('.eg-theory'));
+   panel.insertBefore(notation,panel.querySelector('.eg-theory'));
+   if(at<steps.length)nav.querySelectorAll('button')[at?1:0].classList.add('eg-advance');
+   const selected=notation.querySelector('.eg-current');
+   if(selected)notation.scrollTop=Math.max(0,selected.offsetTop-notation.offsetTop-25)
+ }else if(s.done)panel.insertBefore(notation,nav);else if(!active)panel.append(notation)
 }
-function view(){if(playing&&data().session)train();else menu()}
+function view(){if(playing&&(replay||data().session))train();else menu()}
 return {open,view,transform,move,hub}
 })();
