@@ -634,7 +634,7 @@ if(window.ChessCloud?.active){
   const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&endgameDirectory())ChessCloud.sync()};
   window.addEventListener('focus',checkProgress);
   window.addEventListener('endgame-sync',()=>{
-    if(!window.__courseReady||!endgameDirectory()||app.querySelector('.eg-settings[open]'))return;
+    if(!window.__courseReady||!endgameDirectory()||app.querySelector('.eg-settings:focus-within'))return;
     if(ChessCloud.takeEndgames(saved)){
       const scroll=app.scrollTop;
       render();app.scrollTop=scroll

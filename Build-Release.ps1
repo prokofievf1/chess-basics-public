@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.20.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.20.1',
     [string]$OutputDirectory,
     [string]$Compiler,
     [string]$RuntimeInstaller,

@@ -398,21 +398,26 @@ function readingLink(q,text){
 }
 let filter='all',filterGroup=null;
 const directoryOffsets=new Map();
-function miniature(q){
- const board=make('div','eg-mini');board.setAttribute('aria-hidden','true');
- const ranks=q.fen.split(' ')[0].split('/');
- ranks.forEach((rank,y)=>{
-   let x=0;
-   for(const c of rank){
-     if(/[1-8]/.test(c)){x+=Number(c);continue}
-     const img=make('img','');img.alt='';img.loading='lazy';img.draggable=false;
-     img.src='piece/cburnett/'+(c===c.toUpperCase()?'w':'b')+c.toUpperCase()+'.svg';
-     img.style.left=(q.side==='b'?7-x:x)*12.5+'%';
-     img.style.top=(q.side==='b'?7-y:y)*12.5+'%';
-     board.append(img);x++
-   }
- });
- return board
+const scores=new Map();
+let observer;
+const wideDirectory=globalThis.matchMedia?.('(min-width:901px)');
+wideDirectory?.addEventListener?.('change',e=>{
+ const panel=app.querySelector('.eg-rail > .eg-settings');
+ if(panel)panel.open=e.matches
+});
+function score(q){
+ if(scores.has(q.id))return scores.get(q.id);
+ const board=new Chess(q.fen),result=[];
+ let number=Number(q.fen.split(' ')[5])||1;
+ for(const [uci] of q.steps){
+   const white=board.turn()==='w';
+   const prefix=white?number+'.':result.length?'':number+'...';
+   result.push(prefix+move(board,uci).san);
+   if(!white)number++
+ }
+ const text=result.join(' ');
+ scores.set(q.id,text);
+ return text
 }
 const filterNames={
  all:'全部|全部|All|Vše|Kaikki|Все|Wszystkie|Alle|すべて',
@@ -454,6 +459,12 @@ function directoryStats(items){
 }
 function menu(){
  app.className='eg-menu';
+ observer?.disconnect();
+ observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+   for(const e of entries)if(e.isIntersecting&&e.target.isConnected){
+     e.target.textContent=score(e.target.line);observer.unobserve(e.target)
+   }
+ },{root:app,rootMargin:'500px'}):null;
  const d=data(),all=catalog(),items=group?all.filter(q=>q.group===group):all;
  if(group!==filterGroup||!items.some(q=>matches(q,filter))){filter='all';filterGroup=group}
  const heading=make('div','course-heading');
@@ -476,6 +487,11 @@ function menu(){
    }
    heading.replaceChild(controls,heading.firstElementChild)
  }
+ const book=make('div','eg-book');
+ book.append(make('h1','',hubLabels[language][2]));
+ if(group)book.append(heading.firstElementChild);
+ else{heading.firstElementChild.remove();book.append(make('div','',tr('章节|章節|Chapters|Kapitoly|Luvut|Главы|Rozdziały|Kapitel|章')))}
+ heading.prepend(make('div','eg-cover'),book);
  const bar=make('div','eg-bar');
  const s=d.session,old=all.find(q=>q.id===s?.id);
  for(const paused of Object.values(d.paused||{})){
@@ -483,10 +499,11 @@ function menu(){
  if(q&&group===q.group&&eligible(q,paused.kind))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+(items.indexOf(q)+1)+' · '+label(paused),()=>start([q],paused.kind,true)));
  }
  if(old&&!s.done&&eligible(old,s.kind)&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
- const tools=make('div','eg-actions');actions(items,tools);const rail=make('aside','eg-rail');rail.append(directoryStats(items),tools);
+ const tools=make('div','eg-actions');actions(items,tools);const rail=make('aside','eg-rail');rail.append(tools);
  const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(button(tr('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習')+' · '+retry.length,()=>start(retry,'errors'),'button button-empty eg-retry'))
- rail.append(bar,studyControls());if(items.some(q=>rec(q).due))rail.append(plan(items));
- const list=make('div','eg-list');
+ const settings=studyControls();settings.open=!!wideDirectory?.matches;rail.append(bar,settings);if(items.some(q=>rec(q).due))rail.append(plan(items));
+ const list=make('div',group?'eg-list':'eg-list eg-grid');
+ list.append(directoryStats(items));
  if(group){
 
  const intro=make('div','eg-intro');intro.append(make('p','',tr(lessons[group],9)),readingLink(items[0],tr(readingLabel)+' →'));list.append(intro);
@@ -497,11 +514,18 @@ function menu(){
  const row=make('div','eg-row');
  row.dataset.line=q.id;
  const heading=make('strong','');const link=readingLink(q,(i+1)+' · '+caption(q));
- const side=tr(q.side==='w'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番');
- const detail=make('small','eg-detail',rec(q).due&&!due(q)?nextTime(rec(q).due):side+' · '+goal(q));
- heading.append(link,detail);
- const diagram=readingLink(q,'');diagram.tabIndex=-1;diagram.className='eg-diagram';diagram.setAttribute('aria-label',caption(q));diagram.append(miniature(q));row.append(diagram);row.append(heading,make('span','',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':'') );
- if(!suspended(q)&&(!rec(q).due||due(q))){const kind=due(q)?'review':'learn';row.append(button(label({kind})+' · '+(due(q)?readyMoves(q,rec(q),Date.now()):plies(q)).length,()=>start(lineQueue(items,q,kind),kind),'button button-empty'))}
+ const side=tr(q.fen.split(' ')[1]==='w'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番');
+ heading.append(link);
+ const notation=readingLink(q,scores.get(q.id)||'…');
+ notation.classList.add('eg-score');
+ notation.dataset.turn=q.fen.split(' ')[1];notation.title=side+' · '+tr(readingLabel);
+ notation.line=q;
+ if(!scores.has(q.id)){
+   if(observer)observer.observe(notation);else notation.textContent=score(q)
+ }
+ row.append(heading,notation,make('span','eg-state',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':'') );
+ if(!suspended(q)&&(!rec(q).due||due(q))){const kind=due(q)?'review':'learn';const action=button(label({kind}),()=>start(lineQueue(items,q,kind),kind),'button button-empty eg-enroll eg-'+kind);
+ action.append(make('span','eg-badge',String((due(q)?readyMoves(q,rec(q),Date.now()):plies(q)).length)));row.append(action)}
  if(!suspended(q)&&rec(q).due&&!due(q)){
    row.append(go('提前练习|提前練習|Practise early|Procvičit dříve|Harjoittele nyt|Повторить заранее|Ćwicz wcześniej|Vorab üben|先取り練習',()=>practiseEarly(q)))
  }
@@ -518,6 +542,7 @@ function menu(){
  });
  pause.classList.add('eg-pause');pause.setAttribute('aria-pressed',String(suspended(q)));
  if(suspended(q)){row.classList.add('eg-muted');row.querySelector('span').textContent=tr('已暂停|已暫停|Paused|Pozastaveno|Tauolla|Приостановлено|Wstrzymano|Pausiert|停止中')}
+ pause.title=pause.textContent;pause.setAttribute('aria-label',pause.title);pause.textContent=suspended(q)?'▶':'Ⅱ';
  row.append(pause);
  const controls=make('div','eg-line-actions');
  controls.append(...row.querySelectorAll('button'));row.append(controls);list.append(row)})
@@ -525,10 +550,12 @@ function menu(){
  const set=items.filter(q=>q.group===g),n=set.filter(q=>rec(q).due).length;
  const row=button('',()=>{group=g;render()},'eg-row');
  const meter=make('progress');meter.max=set.length;meter.value=n;
- row.classList.add('eg-chapter');row.append(miniature(set[0]));
+ row.classList.add('eg-chapter');
  const ready=set.filter(x=>eligible(x,'review')).length;
- if(ready)row.append(make('small','eg-due',tr(filterNames.review)+' '+ready));
- row.append(make('strong','',(i+1)+'. '+title(g)),meter,make('span','',n+' / '+set.length+'   ›'));list.append(row)
+ const stats=make('div','eg-count');
+ const clock=make('small','eg-due',String(ready));clock.title=tr(filterNames.review);
+ stats.append(make('span','',(n===set.length?'✓ ':'')+n+'/'+set.length+' '+tr('路线|路線|variations|variant|muunnelmaa|вариантов|wariantów|Varianten|変化')),clock);
+ row.append(make('strong','',(i+1)+'. '+title(g)),make('small','eg-percent',Math.round(100*n/set.length)+'%'),stats,meter);list.append(row)
  });
  const layout=make('div','eg-directory');layout.append(list,rail);app.append(layout);
  const key=group||'root';
