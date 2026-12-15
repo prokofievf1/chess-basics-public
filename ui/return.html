@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Chess Basics · Lichess</title>
+<style>body{font:18px/1.6 system-ui;margin:12vh auto;padding:1rem;max-width:32rem;color:#203044}input,button{padding:.8rem;border:1px solid #cad6df;border-radius:.6rem;font:inherit}input{width:90%}button{background:#086a5f;color:white;margin-top:1rem}</style>
+<h1>Chess Basics · Lichess</h1><p id="msg"></p><input readonly hidden aria-label="Code"><button hidden></button>
+<script>
+const params=new URLSearchParams(location.search);
+history.replaceState(null,'',location.pathname);
+const state=params.get('state'), code=params.get('code'), zh=navigator.language.startsWith('zh');
+const field=document.querySelector('input'), copy=document.querySelector('button'), msg=document.querySelector('p');
+if(code&&/^[a-zA-Z0-9_-]{32}$/.test(state)&&!params.has('error')){
+ msg.textContent=zh?'返回发起授权的应用并粘贴此码。请勿分享。':'Return to the app that started this request and paste this code. Keep it private.';
+ field.hidden=copy.hidden=false;
+ field.value=state+'.'+code;
+ copy.textContent=zh?'复制授权码':'Copy code';
+ copy.onclick=async()=>{field.select();try{await navigator.clipboard.writeText(field.value);copy.textContent=zh?'已复制':'Copied'}catch{field.focus();field.select()}};
+}else msg.textContent=zh?'授权未完成，请返回应用重试。':'Authorization incomplete. Return to the app to retry.';
+</script></html>

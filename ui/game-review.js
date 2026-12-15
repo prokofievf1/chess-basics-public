@@ -255,8 +255,29 @@ const GameReview=(()=>{
    }
    await Openings.restoreAuth()
  }
- function authorize(){
-   if(!openingAuth.available){open();const addr=make('input');addr.value=site+'?review=1';addr.readOnly=true;addr.style.width='100%';report.replaceChildren(document.createTextNode(T('请在浏览器打开以下地址，在网页版授权和复盘。安装版可直接输入公开用户名。','請在瀏覽器開啟以下網址，在網頁版授權和復盤。安裝版可直接輸入公開使用者名稱。','Open this address in a browser to authorize and review online. Enter a public username for local review.')),addr);addr.select();return}
+ async function authorize(){
+   if(!openingAuth.available){
+     open();
+     const box=make('div'),owner=prefix(),addr=make('input'),code=make('input'),status=make('div');
+     report.after(box);
+     addr.readOnly=true;addr.style.width='100%';addr.onclick=()=>addr.select();
+     code.placeholder=T('一次性授权码','一次性授權碼','One-time code');code.autocomplete='off';
+     const submit=btn(T('连接','連接','Connect'),async()=>{
+       if(owner!==prefix()||submit.disabled)return;
+       submit.disabled=true;
+       try{
+         await openingAuth.finish(code.value.trim());
+         code.value='';
+         if(owner!==prefix()){openingAuth.logout();return}
+         const account=await get('https://lichess.org/api/account');
+         if(owner===prefix())await connect('lichess',account.username)
+       }catch(e){status.textContent=fail(e);submit.disabled=false}
+     },true);
+     submit.type='button';
+     box.append(document.createTextNode(T('复制链接到浏览器授权，返回这里粘贴一次性授权码。','複製連結到瀏覽器授權，回來貼上一次性授權碼。','Open this link in your browser, then paste the one-time code here.')),addr,code,submit,status);
+     try{addr.value=await openingAuth.login(true);addr.select()}catch(e){status.textContent=fail(e)}
+     return
+   }
    sessionStorage.setItem('reviewOAuth','1');openingAuth.login()
  }
  const btn=(s,fn,primary=false)=>button(s,fn,primary?'button':'button button-empty');
