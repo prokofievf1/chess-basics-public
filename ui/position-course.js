@@ -66,7 +66,7 @@ const StrategyCourse=(()=>{
  function format(q,key){
    const g=details(q);
    const fields={x:g.x,y:g.y,a:g.line[0].slice(0,2),z:g.line[0].slice(2,4)};
-   return text(d[key]).replace(/\{([axyz])\}/g,(_,name)=>fields[name])
+   return text(positionBook.topics[q.strategy][key]).replace(/\{([axyz])\}/g,(_,name)=>fields[name])
  }
  function explain(q){return format(q,'why')+(q.idx===0?' '+format(q,'model'):'')}
  function title(id){
