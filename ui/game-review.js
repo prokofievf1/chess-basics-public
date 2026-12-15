@@ -358,6 +358,7 @@ const GameReview=(()=>{
  function accountButtons(parent,close){
    const row=make('div','match-connect');
    row.append(btn(T('授权 Lichess','授權 Lichess','Authorize Lichess')+(openingAuth.available?'':' ↗'),()=>{close();authorize()}),btn('Chess.com',()=>{close();open()}));
+   row.append(btn('Lichess · '+hubLabels[language][3],()=>{close();LichessTraining.open()}));
    parent.append(row)
  }
  function showList(box){

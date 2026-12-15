@@ -69,7 +69,7 @@ public final class MainActivity extends Activity {
         String defaultAgent = web.getSettings().getUserAgentString();
         java.util.regex.Matcher version = java.util.regex.Pattern.compile("Chrome/([0-9]+)").matcher(defaultAgent);
         String webVersion = version.find() ? version.group(1) : "83";
-        web.getSettings().setUserAgentString("ChessBasics/1.22.4 (+https://github.com/prokofievf1/chess-basics-public) AndroidWebView/" + webVersion);
+        web.getSettings().setUserAgentString("ChessBasics/1.22.5 (+https://github.com/prokofievf1/chess-basics-public) AndroidWebView/" + webVersion);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
@@ -100,7 +100,7 @@ public final class MainActivity extends Activity {
                     conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(30000);
-                    conn.setRequestProperty("User-Agent","ChessBasics/1.22.4 (+https://github.com/prokofievf1/chess-basics-public)");
+                    conn.setRequestProperty("User-Agent","ChessBasics/1.22.5 (+https://github.com/prokofievf1/chess-basics-public)");
                     conn.setRequestProperty("Accept","application/json");
                     status = conn.getResponseCode();
                     if (status == 200 && conn.getContentType() != null && conn.getContentType().contains("json")) {
@@ -120,7 +120,18 @@ public final class MainActivity extends Activity {
                     status == 200 ? "OK" : "Archive unavailable",java.util.Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(result));
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !request.getUrl().toString().startsWith(BASE);
+                Uri url = request.getUrl();
+                if (request.isForMainFrame() && request.hasGesture() && view.getUrl() != null
+                        && view.getUrl().startsWith(BASE) && "https".equals(url.getScheme())
+                        && "lichess.org".equals(url.getEncodedAuthority()) && "/oauth".equals(url.getEncodedPath())
+                        && "chess-basics-public".equals(url.getQueryParameter("client_id"))
+                        && "https://prokofievf1.github.io/chess-basics-public/return.html".equals(url.getQueryParameter("redirect_uri"))
+                        && "puzzle:read puzzle:write".equals(url.getQueryParameter("scope"))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)); }
+                    catch (android.content.ActivityNotFoundException ignored) { /* Link remains selectable. */ }
+                    return true;
+                }
+                return !url.toString().startsWith(BASE);
             }
         });
         setContentView(web);
@@ -229,6 +240,8 @@ public final class MainActivity extends Activity {
             + "const dialogs = document.querySelectorAll('dialog[open]');"
             + "const dialog = dialogs[dialogs.length - 1];"
             + "if (dialog) { if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close(); return true; }"
+            + "if (typeof mode !== 'undefined' && mode === 'lichess-training') { showHub(); return true; }"
+            + "if (typeof mode !== 'undefined' && mode === 'analysis' && analysis?.returnMode === 'lichess-training') { mode='lichess-training'; render(); return true; }"
             + "if (typeof mode !== 'undefined' && mode === 'match-review') { GameReview.back(); return true; }"
             + "if (typeof mode !== 'undefined' && mode === 'hub') return false;"
             + "if (typeof mode !== 'undefined' && mode !== 'menu') { menu(); return true; }"

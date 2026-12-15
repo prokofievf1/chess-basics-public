@@ -1,0 +1,231 @@
+'use strict';
+const LichessTraining=(()=>{
+ const key='cb-puzzle-login',api='https://lichess.org/api/';
+ const L=(a,b,c)=>[a,b][language]||c;
+ const btn=(label,fn,primary=false)=>button(label,fn,primary?'button':'button button-empty');
+ let player='',rating,session,status='',link='',waiting=false,angle='mix',level='normal',rated=false;
+ const active=()=>mode==='lichess-training';
+ const redraw=()=>{if(active())render()};
+ const login=()=>L('使用 Lichess 登录','使用 Lichess 登入','Sign in with Lichess');
+ const label=()=>hubLabels[language][3];
+ const connected=()=>!!player&&openingAuth.puzzles;
+ const error=e=>e.status===429?L('请求过多，请稍后再试','請求過多，請稍後再試','Rate limited. Try later.'):L('连接失败','連線失敗','Connection failed')+(e.status?' · HTTP '+e.status:'');
+ async function request(path,auth,body){
+   const headers={Accept:'application/json'},ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),24000);
+   try{
+     if(auth){
+       if(!openingAuth.puzzles)throw Object.assign(Error(),{status:401});
+       headers.Authorization='Bearer '+openingAuth.token
+     }
+     if(body)headers['Content-Type']='application/json';
+     const r=await fetch(api+path,{headers,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});
+     if(!r.ok)throw Object.assign(Error(),{status:r.status});
+     return await r.json()
+   }finally{clearTimeout(timeout)}
+ }
+ function open(){mode='lichess-training';render()}
+ async function authorize(){
+   if(waiting)return;
+   try{
+     status='';
+     if(openingAuth.available){sessionStorage.removeItem('reviewOAuth');sessionStorage.setItem(key,'1')}
+     link=await openingAuth.login(!openingAuth.available,true);redraw()
+   }catch(e){sessionStorage.removeItem(key);status=error(e);redraw()}
+ }
+ async function finish(code){
+   waiting=true;status='';redraw();
+   try{
+     if(!await openingAuth.finish(code)||!openingAuth.puzzles)throw Error();
+     const account=await request('account',true);
+     player=account.username;rating=account.perfs?.puzzle?.rating;link='';session=null;rated=false
+   }catch(e){player='';status=L('授权失败，请重新登录','授權失敗，請重新登入','Authorization failed. Sign in again.')}
+   finally{waiting=false;redraw()}
+ }
+ function restore(){
+   if(!sessionStorage.getItem(key))return false;
+   sessionStorage.removeItem(key);
+   const p=new URLSearchParams(location.search);
+   if(!p.has('state')||!(p.has('code')||p.has('error')))return false;
+   mode='lichess-training';finish();return true
+ }
+ function prepare({game,puzzle}){
+   const b=new Chess();
+   let last;
+   for(const san of game.pgn.trim().split(/\s+/))last=b.move(san);
+   const fen=b.fen(),side=b.turn(),moves=puzzle.solution;
+   if(!last||!moves.length||!puzzle.id)throw Error();
+   for(const u of moves)playUci(b,u);
+   return {fen,side,last:[last.from,last.to],moves,id:puzzle.id,rating:puzzle.rating}
+ }
+ async function start(auth){
+   if(waiting)return;
+   waiting=true;status='';redraw();
+   try{
+     const path='puzzle/batch/'+angle;
+     const data=await request(path+'?nb=10&difficulty='+level,auth);
+     const queue=[];
+     for(const entry of data.puzzles){
+       try{const q=prepare(entry);if(!queue.some(x=>x.id===q.id))queue.push(q)}catch{}
+     }
+     if(!queue.length)throw Error();
+     if(auth)rating=data.glicko?.rating??rating;
+     session={path,auth,rated:auth&&rated,owner:auth?player:'',queue,i:0,results:[],cursor:0,phase:'play'}
+   }catch(e){status=error(e);if(auth&&[401,403].includes(e.status)){player='';openingAuth.logout()}}
+   finally{waiting=false;redraw()}
+ }
+ function record(s,win){
+   if(s.results[s.i])return;
+   const q=s.queue[s.i],item={win,id:q.id,pending:s.auth};
+   s.results.push(item);
+   if(!s.auth)return;
+   if(!connected()||s.owner!==player){item.pending=false;item.failed=true;return}
+   request(s.path+'?nb=0',true,{solutions:[{id:q.id,win,rated:s.rated&&!q.hinted}]}).then(data=>{
+     const result=data.rounds?.find(r=>r.id===q.id);
+     if(!result||result.win!==win)throw Error();
+     item.diff=result.ratingDiff;
+     if(s.owner===player)rating=data.glicko?.rating??rating
+   }).catch(()=>{item.failed=true}).finally(()=>{
+     item.pending=false;
+     if(s===session&&s.phase==='review'){redraw();auto(s)}
+   })
+ }
+ function next(s){
+   if(s!==session||s.phase!=='review'||s.results[s.i].pending)return;
+   s.i++;s.line=null;s.wrong='';s.cursor=0;s.phase=s.i===s.queue.length?'end':'play';redraw()
+ }
+ function auto(s){
+   if(!saved.autoAdvance||!s.results[s.i]?.win||s.results[s.i].pending)return;
+   const token=playback;
+   setTimeout(()=>{if(active()&&playback===token&&saved.autoAdvance&&!document.querySelector('dialog[open]'))next(s)},1000)
+ }
+ let dailyCache;
+ function daily(wrap){
+   const today=new Date().toISOString().slice(0,10);
+   if(dailyCache?.day!==today)dailyCache={day:today,promise:request('puzzle/daily',false).then(prepare)};
+   dailyCache.promise.then(q=>{
+     if(!wrap.isConnected||waiting||link)return;
+     const tile=btn('',()=>{session={queue:[{...q}],i:0,results:[],cursor:0,phase:'play',auth:false,rated:false};render()});
+     tile.className='lp-daily';
+     const thumb=make('div','lp-thumb'),caption=make('div');
+     caption.append(make('strong','',L('每日一题','每日一題','Puzzle of the day')),make('p','',turnText(q.side)));
+     tile.append(thumb,caption);wrap.append(tile);
+     ground=LocalChessground.Chessground(thumb,{fen:q.fen,viewOnly:true,coordinates:false,orientation:q.side==='w'?'white':'black',lastMove:q.last,drawable:{enabled:false}})
+   }).catch(()=>{dailyCache=null})
+ }
+ function lobby(){
+   app.className='match-page';
+   const wrap=make('section','match-wrap lp-lobby');
+   wrap.append(make('h1','','Lichess · '+label()));
+   if(connected()){
+     wrap.append(make('strong','',player+'  '+(rating??'')),btn(L('断开连接','中斷連線','Disconnect'),()=>{openingAuth.logout();player='';rating=null;rated=false;redraw()}))
+   }else{
+     wrap.append(btn(login(),authorize,true));
+     if(link){
+       const address=make('input'),input=make('input');
+       address.value=link;address.readOnly=true;address.onclick=()=>address.select();
+       input.placeholder=L('一次性授权码','一次性授權碼','One-time code');input.autocomplete='off';
+       wrap.append(make('p','',L('在浏览器打开链接，授权后将一次性授权码粘贴到这里。','在瀏覽器開啟連結，授權後將一次性授權碼貼到這裡。','Open the link in your browser and paste the one-time code here.')),address);
+       if(location.port==='39735'){
+         const launch=make('a','button',L('打开浏览器','開啟瀏覽器','Open browser'));launch.href=link;wrap.append(launch)
+       }
+       wrap.append(input,btn(L('连接','連接','Connect'),()=>finish(input.value.trim())))
+     }
+   }
+   function picker(names,values,current,change){
+     const el=make('select');
+     values.forEach((v,i)=>el.add(new Option(names[i],v)));el.value=current;el.onchange=()=>change(el.value);wrap.append(el)
+   }
+   picker(L('综合 一步杀 两步杀 捉双 牵制 串击 残局','綜合 一步殺 兩步殺 捉雙 牽制 串擊 殘局','Mixed Mate-in-1 Mate-in-2 Fork Pin Skewer Endgame').split(' '),['mix','mateIn1','mateIn2','fork','pin','skewer','endgame'],angle,v=>angle=v);
+   picker(L('最简单 较简单 标准 较难 最难','最簡單 較簡單 標準 較難 最難','Easiest Easier Normal Harder Hardest').split(' '),['easiest','easier','normal','harder','hardest'],level,v=>level=v);
+   if(connected()){
+     const row=make('label'),check=make('input');check.type='checkbox';check.checked=rated;check.onchange=()=>rated=check.checked;
+     row.append(check,document.createTextNode(L('计分 · 影响 Lichess 战术积分','計分 · 影響 Lichess 戰術積分','Rated · affects your Lichess puzzle rating')));
+     wrap.append(row,make('small','',L('首次答错或查看答案会提交为未通过。','首次答錯或查看答案會提交為未通過。','A wrong move or revealing the solution submits a loss.')),btn(hubLabels[language][11],()=>start(true),true))
+   }else wrap.append(btn(L('游客练习','訪客練習','Practice as guest'),()=>start(false)));
+   wrap.append(make('p','',waiting?'…':status));wrap.inert=waiting;app.append(wrap);if(!link&&!waiting)daily(wrap)
+ }
+ function view(){
+   const s=session;
+   if(!s)return lobby();
+   const close=()=>{session=null;open()};
+   if(s.phase==='end'){
+     app.className='match-page';
+     const box=make('section','match-wrap round-summary'),dots=make('div','round-dots');
+     s.results.forEach((v,i)=>dots.append(make('span',v.win?'clean':'again',(i+1)+(v.win?' ✓':' ×'))));
+     box.append(make('h1','',L('本轮结束','本輪結束','Session complete')),make('strong','round-score',s.results.filter(v=>v.win).length+' / '+s.results.length),dots);
+     if(s.results.some(v=>v.failed))box.append(make('p','',L('部分结果未确认','部分結果未確認','Some submissions were not confirmed.')));
+     box.append(btn(t('back'),close,true));app.append(box);return
+   }
+   const q=s.queue[s.i],b=new Chess(q.fen),line=s.line||q.moves,review=s.phase==='review',result=s.results[s.i];
+   let last=q.last;
+   for(const u of line.slice(0,s.cursor)){const m=playUci(b,u);last=[m.from,m.to]}
+   app.className='course-screen engine-studio lp-play';
+   const header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel lp-panel');
+   header.append(make('h1','',label()+' · '+(s.i+1)+' / '+s.queue.length),btn('← Lichess',close));
+   const turn=make('div','lp-turn'),symbol=make('span','',q.side==='w'?'♔':'♚');
+   const message=review?(result.win?L('正确','正確','Correct'):L('解答','解答','Solution')):s.wrong?s.wrong+' · '+L('再试一次','再試一次','Try again'):s.phase==='reply'?'✓':turnText(q.side);
+   turn.append(symbol,make('strong',s.wrong&&!review?'lp-wrong':'',message));
+   if(!review&&s.phase==='play')turn.append(make('span','',L('找到最佳走法','找到最佳走法','Find the best move')));
+   header.append(turn);
+   grid.append(holder,panel);app.append(header,grid);
+   const color=q.side==='w'?'white':'black';
+   function choose(move){
+     if(!holder.isConnected||s.phase!=='play')return;
+     const u=move.from+move.to+(move.promotion||'');
+     const expected=q.moves[s.cursor];
+     const test=new Chess(b.fen());playUci(test,u);
+     const mate=test.isCheckmate();
+     if(!mate&&u!==expected){
+       record(s,false);s.wrong=move.san;redraw();return
+     }
+     s.wrong='';s.cursor++;
+     if(mate||s.cursor===q.moves.length){
+       if(u!==expected)s.line=q.moves.slice(0,s.cursor-1).concat(u);
+       record(s,true);s.phase='review';redraw();auto(s);return
+     }
+     s.phase='reply';redraw();
+     setTimeout(()=>{if(s!==session||s.phase!=='reply')return;
+       s.cursor++;s.phase=s.cursor===q.moves.length?'review':'play';
+       if(s.phase==='review'){record(s,true);auto(s)}
+       redraw()
+     },440)
+   }
+   const playing=s.phase==='play';
+   ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:color,turnColor:b.turn()==='w'?'white':'black',lastMove:last,check:b.isCheck(),coordinates:saved.coordinates!=='hide',autoCastle:false,premovable:{enabled:false},movable:{free:false,color:playing?color:undefined,dests:playing?legalDestinations(b):new Map(),events:{after:(from,to)=>{
+     const choices=b.moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
+     if(choices.length===1)return choose(choices[0]);
+     const dlg=$('promotion');dlg.replaceChildren(...choices.map(m=>btn(t(m.promotion),()=>{dlg.close();choose(m)})));dlg.oncancel=render;dlg.showModal()
+   }}}});
+   const info=make('div','lp-info');
+   info.append(make('span','',s.owner||'Lichess'),make('strong','',s.auth?String(rating??''):'♟'),make('span','','#'+q.id));
+   if(s.rated&&q.hinted)info.lastChild.textContent=L('本题不计分','本題不計分','Unrated');
+   const trail=make('div','lp-trail');
+   s.queue.forEach((v,i)=>trail.append(make('span',s.results[i]?(s.results[i].win?'win':'loss'):i===s.i?'now':'')));
+   panel.append(trail,info);
+   if(!review){
+
+
+     if(playing)panel.append(
+       btn(t('hint'),()=>{
+         q.hinted=true;
+         ground.setAutoShapes([{orig:q.moves[s.cursor].slice(0,2),brush:'blue'}]);
+         if(s.rated)info.lastChild.textContent=L('本题不计分','本題不計分','Unrated')
+       }),btn(StudyCoach.t('revealMove'),()=>{record(s,false);s.phase='review';s.cursor=1;redraw()}))
+   }else{
+
+     info.firstChild.textContent+=' · '+q.rating+(s.rated&&!q.hinted&&Number.isFinite(result.diff)?' ('+(result.diff>0?'+':'')+result.diff+')':'');
+     if(result.failed)panel.append(make('p','lp-wrong',L('提交未确认','提交未確認','Submission unconfirmed')));
+     const go=btn(result.pending?'…':s.i+1===s.queue.length?L('完成','完成','Finish'):t('next'),()=>{s.line=null;s.wrong='';next(s)},true);
+     go.disabled=!!result.pending;panel.append(go);
+     const moves=make('div','match-line'),probe=new Chess(q.fen);
+     line.forEach((u,i)=>{const m=playUci(probe,u);moves.append(btn(m.san,()=>{s.cursor=i+1;render()},s.cursor===i+1))});
+     const nav=make('div','review-nav');
+     for(const [icon,index] of [['⏮',0],['‹',s.cursor-1],['›',s.cursor+1],['⏭',line.length]]){
+       const el=btn(icon,()=>{s.cursor=index;render()});el.disabled=index<0||index>line.length||index===s.cursor;nav.append(el)
+     }
+     panel.append(moves,btn(t('analyze'),()=>{analysis={standalone:true,returnMode:'lichess-training',fen:q.fen,orientation:q.side,engineOn:true,lines:[{label:'bestLine',moves:line.slice()}],selected:0,ply:s.cursor};mode='analysis';render()}),nav)
+   }
+ }
+ return {open,view,restore}
+})();
+

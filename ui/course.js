@@ -258,7 +258,7 @@ function fitBoard(){
   if(!layout)return;
   const {height,width}=layout.getBoundingClientRect();
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
-  const reserve=Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
+  const reserve=mode==='lichess-training'&&stacked?Math.min(148,height*.32):Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
   const reader=layout.classList.contains('reader-grid');
   const size=reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
   const boardSize=Math.max(0,Math.floor(size/8)*8);
@@ -708,14 +708,14 @@ function renderHub(){
   app.className='training-hub';
   const labels=hubLabels[language]||hubLabels[2];
   const grid=make('div','hub-grid');
-  const actions=[openBasics,Openings.open,Endgames.open,null,()=>GameReview.open(true)];
+  const actions=[openBasics,Openings.open,Endgames.open,LichessTraining.open,()=>GameReview.open(true)];
   hubPaths.forEach((d,i)=>{
     const card=button('',actions[i]||null,'hub-card');
     card.disabled=!actions[i];
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
     const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
-    card.append(svg,make('strong','',i===4?GameReview.title():labels[i]),make('span','hub-summary',labels[5+i]),make('span','hub-action',labels[i===2||i===4?11:10+Math.min(i,2)]));
+    card.append(svg,make('strong','',i===4?GameReview.title():labels[i]),make('span','hub-summary',i===3?'Lichess · '+labels[8]:labels[5+i]),make('span','hub-action',labels[i>=2?11:10+Math.min(i,2)]));
     if(i===2){
       const wrap=make('div','eg-hub'),shortcuts=make('div','eg-shortcuts');
       card.lastElementChild.remove();
@@ -783,6 +783,7 @@ function render(){
     else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;
   });
   if(mode==='hub'){renderHub();return;}
+  if(mode==='lichess-training'){LichessTraining.view();return;}
   if(mode==='match-review'){GameReview.view();return;}
   if(mode==='opening'){Openings.view();return;}
   if(mode==='endgames'){Endgames.view();return;}
@@ -1432,7 +1433,7 @@ function renderAnalysis() {
       analysis.orientation=analysis.orientation==='w'?'b':'w';
       render();
     },'button button-empty'),
-    button(t('reset'),()=>{if(analysis.returnMode==='endgames'||analysis.returnMode==='match-review'){analysis.lines=[];analysis.ply=analysis.selected=0;render()}else openAnalysisBoard(true)},'button button-empty'));
+    button(t('reset'),()=>{if(['endgames','match-review','lichess-training'].includes(analysis.returnMode)){analysis.lines=[];analysis.ply=analysis.selected=0;render()}else openAnalysisBoard(true)},'button button-empty'));
   panel.append(controls);
   const moves=make('div','analysis-moves');
   function drawMoves(){
@@ -1701,5 +1702,5 @@ courseStorage.initialize(saved).then(()=>{
   migrateGroups();
   restoreLanding();
   window.__courseReady=true;
-  GameReview.restore();
+  if(!LichessTraining.restore())GameReview.restore();
 });
