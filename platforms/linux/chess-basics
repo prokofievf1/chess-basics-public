@@ -82,7 +82,7 @@ def main():
             context = WebKit2.WebContext.new_with_website_data_manager(manager)
         web = WebKit2.WebView.new_with_context(context)
         settings = web.get_settings()
-        settings.set_user_agent((settings.get_user_agent() or "") + " ChessBasics/1.22.6 (+https://github.com/prokofievf1/chess-basics-public)")
+        settings.set_user_agent((settings.get_user_agent() or "") + " ChessBasics/1.22.7 (+https://github.com/prokofievf1/chess-basics-public)")
         def restrict(_, decision, kind):
             if kind in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION, WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
                 if not decision.get_navigation_action().get_request().get_uri().startswith(base):

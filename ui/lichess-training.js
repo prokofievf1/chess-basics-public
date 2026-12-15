@@ -39,7 +39,7 @@ const LichessTraining=(()=>{
      const identity=openingAuth.token;
      const account=await request('account',true);
      if(!account.username||identity!==openingAuth.token)throw Error();
-     player=account.username;rating=account.perfs?.puzzle?.rating;link='';session=null;rated=false
+     player=account.username;rating=account.perfs?.puzzle?.rating;link='';session=null;rated=true
    }catch(e){player='';status=L('授权失败，请重新登录','授權失敗，請重新登入','Authorization failed. Sign in again.')}
    finally{waiting=false;redraw()}
  }
@@ -117,11 +117,13 @@ const LichessTraining=(()=>{
    }).catch(()=>{dailyCache=null})
  }
  function lobby(){
-   app.className='match-page';
-   const wrap=make('section','match-wrap lp-lobby');
-   wrap.append(make('h1','','Lichess · '+label()));
+   app.className='match-page lp-space';
+   const shell=make('div','lp-shell'),hero=make('header','lp-hero'),wrap=make('section','match-wrap lp-lobby');
+   hero.append(make('span','lp-brand','Lichess'),make('h1','',label()));
+   shell.append(hero,wrap);
    if(connected()){
-     wrap.append(make('strong','',player+'  '+(rating??'')),btn(L('断开连接','中斷連線','Disconnect'),()=>{openingAuth.logout();player='';rating=null;rated=false;redraw()}))
+     const account=make('div','lp-account');
+     account.append(make('strong','',player),make('b','',String(rating??'')),btn(L('断开连接','中斷連線','Disconnect'),()=>{openingAuth.logout();player='';rating=null;rated=false;redraw()}));wrap.append(account)
    }else{
      wrap.append(btn(login(),authorize,true));
      if(link){
@@ -133,25 +135,31 @@ const LichessTraining=(()=>{
        wrap.append(input,btn(L('连接','連接','Connect'),()=>finish(input.value.trim())))
      }
    }
-   function picker(names,values,current,change){
+   const fields=make('div','lp-fields');wrap.append(fields);
+   function picker(name,names,values,current,change){
      const el=make('select');
-     values.forEach((v,i)=>el.add(new Option(names[i],v)));el.value=current;el.onchange=()=>change(el.value);wrap.append(el)
+     values.forEach((v,i)=>el.add(new Option(names[i],v)));el.value=current;el.onchange=()=>change(el.value);const group=make('div');el.setAttribute('aria-label',name);group.append(make('small','',name),el);fields.append(group)
    }
-   picker(L('综合 一步杀 两步杀 捉双 牵制 串击 残局','綜合 一步殺 兩步殺 捉雙 牽制 串擊 殘局','Mixed Mate-in-1 Mate-in-2 Fork Pin Skewer Endgame').split(' '),['mix','mateIn1','mateIn2','fork','pin','skewer','endgame'],angle,v=>angle=v);
-   picker(L('最简单 较简单 标准 较难 最难','最簡單 較簡單 標準 較難 最難','Easiest Easier Normal Harder Hardest').split(' '),['easiest','easier','normal','harder','hardest'],level,v=>level=v);
+   picker(L('主题','主題','Theme'),L('综合 一步杀 两步杀 捉双 牵制 串击 残局','綜合 一步殺 兩步殺 捉雙 牽制 串擊 殘局','Mixed Mate-in-1 Mate-in-2 Fork Pin Skewer Endgame').split(' '),['mix','mateIn1','mateIn2','fork','pin','skewer','endgame'],angle,v=>angle=v);
+   picker(L('难度','難度','Difficulty'),L('最简单 较简单 标准 较难 最难','最簡單 較簡單 標準 較難 最難','Easiest Easier Normal Harder Hardest').split(' '),['easiest','easier','normal','harder','hardest'],level,v=>level=v);
    if(connected()){
-     const row=make('label'),check=make('input');check.type='checkbox';check.checked=rated;check.onchange=()=>rated=check.checked;
-     row.append(check,document.createTextNode(L('计分 · 影响 Lichess 战术积分','計分 · 影響 Lichess 戰術積分','Rated · affects your Lichess puzzle rating')));
-     wrap.append(row,make('small','',L('首次答错或查看答案会提交为未通过。','首次答錯或查看答案會提交為未通過。','A wrong move or revealing the solution submits a loss.')),btn(hubLabels[language][11],()=>start(true),true))
+     const row=make('label','lp-rated'),check=make('input');check.type='checkbox';check.checked=rated;check.onchange=()=>rated=check.checked;
+     row.append(make('strong','',L('积分模式','積分模式','Rated')),check);
+     const note=make('small','lp-note');
+     function updateNote(){
+       note.textContent=rated?L('影响 Lichess 积分。首次答错或查看答案记负，先用提示则不计分。','影響 Lichess 積分。首次答錯或查看答案記負，先用提示則不計分。','Affects your Lichess rating. A mistake or reveal counts as a loss. Using a hint first makes it unrated.'):L('提交结果，不影响 Lichess 积分。','提交結果，不影響 Lichess 積分。','Results are sent without changing your Lichess rating.');
+     }
+     check.addEventListener('change',updateNote);updateNote();
+     wrap.append(row,note,btn(hubLabels[language][11],()=>start(true),true))
    }else wrap.append(btn(L('游客练习','訪客練習','Practice as guest'),()=>start(false)));
-   wrap.append(make('p','',waiting?'…':status));wrap.inert=waiting;app.append(wrap);if(!link&&!waiting)daily(wrap)
+   wrap.append(make('p','',waiting?'…':status));wrap.inert=waiting;app.append(shell);if(!link&&!waiting)daily(shell)
  }
  function view(){
    const s=session;
    if(!s)return lobby();
    const close=()=>{session=null;open()};
    if(s.phase==='end'){
-     app.className='match-page';
+     app.className='match-page lp-space';
      const box=make('section','match-wrap round-summary'),dots=make('div','round-dots');
      s.results.forEach((v,i)=>dots.append(make('span',v.win?'clean':'again',(i+1)+(v.win?' ✓':' ×'))));
      box.append(make('h1','',L('本轮结束','本輪結束','Session complete')),make('strong','round-score',s.results.filter(v=>v.win).length+' / '+s.results.length),dots);
@@ -161,7 +169,7 @@ const LichessTraining=(()=>{
    const q=s.queue[s.i],b=new Chess(q.fen),line=s.line||q.moves,review=s.phase==='review',result=s.results[s.i];
    let last=q.last;
    for(const u of line.slice(0,s.cursor)){const m=playUci(b,u);last=[m.from,m.to]}
-   app.className='course-screen engine-studio lp-play';
+   app.className='course-screen engine-studio lp-play lp-space';
    const header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel lp-panel');
    header.append(make('h1','',label()+' · '+(s.i+1)+' / '+s.queue.length),btn('← Lichess',close));
    const turn=make('div','lp-turn'),symbol=make('span','',q.side==='w'?'♔':'♚');
@@ -203,15 +211,16 @@ const LichessTraining=(()=>{
    if(s.rated&&q.hinted)info.lastChild.textContent=L('本题不计分','本題不計分','Unrated');
    const trail=make('div','lp-trail');
    s.queue.forEach((v,i)=>trail.append(make('span',s.results[i]?(s.results[i].win?'win':'loss'):i===s.i?'now':'')));
+   if(s.auth)info.classList.add(s.rated&&!q.hinted?'lp-scored':'lp-casual');
    panel.append(trail,info);
    if(!review){
 
 
      if(playing)panel.append(
        btn(t('hint'),()=>{
-         q.hinted=true;
+         if(!result)q.hinted=true;
          ground.setAutoShapes([{orig:q.moves[s.cursor].slice(0,2),brush:'blue'}]);
-         if(s.rated)info.lastChild.textContent=L('本题不计分','本題不計分','Unrated')
+         if(s.rated&&!result)info.lastChild.textContent=L('本题不计分','本題不計分','Unrated')
        }),btn(StudyCoach.t('revealMove'),()=>{record(s,false);s.phase='review';s.cursor=1;redraw()}))
    }else{
 

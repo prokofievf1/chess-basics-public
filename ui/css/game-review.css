@@ -81,3 +81,71 @@
 .review-link{display:grid;gap:10px;padding-block:12px}
 .review-link input{min-width:0;padding:12px;border:1px solid var(--directory-line);border-radius:8px;color:inherit;background:var(--wash);font:inherit}
 .review-link a.button,.lp-lobby a.button{text-align:center}
+
+/* Tactics */
+body.course-app #course.lp-space{
+ --surface:#101e34;--wash:#172b44;--directory-line:#30435e;--accent:#66f3de;
+ color:#f0f7ff;color-scheme:dark;
+ background:radial-gradient(ellipse at 30% 30%,#12315688,transparent 58%),linear-gradient(115deg,#070e20,#0a162b 60%,#121333);
+}
+#course.lp-space.match-page{display:flex;flex-direction:column;align-items:stretch}
+#course .lp-shell{display:grid;grid-template-columns:1fr 1.08fr;gap:18px;width:min(100%,970px);margin:auto;align-items:center}
+#course .lp-hero{position:relative;padding:0 10px;display:grid;justify-items:center;gap:4px}
+.lp-hero:before{content:"";width:100%;height:clamp(155px,30vh,270px);background:url(lp-knight.svg) center/contain no-repeat}
+.lp-brand{font:bold 14px/1.5 system-ui;letter-spacing:.25em;color:#69eee4;text-transform:uppercase}
+#course.lp-space h1{color:#f1f8ff;margin:0;font-weight:750}
+#course .lp-hero h1{font-size:clamp(27px,3vw,42px);text-align:center;line-height:1.16}
+#course .lp-shell .lp-lobby,#course.lp-space .round-summary,#course.lp-play .lp-panel,#course .lp-shell .lp-daily{
+ border:1px solid #335070;border-radius:20px;background:linear-gradient(140deg,#172e49ed,#0d1930 68%);box-shadow:0 16px 40px #01061342,inset 0 1px #91eaff12;color:#f2f7ff
+}
+#course .lp-shell .lp-lobby{width:100%;grid-row:1/3;grid-column:2;min-width:0;gap:16px;grid-template-columns:minmax(0,1fr)}
+.lp-lobby p:empty{display:none}
+.lp-account,.lp-rated{display:flex;align-items:center;gap:10px}
+.lp-account strong{overflow-wrap:anywhere}
+.lp-account b{color:#6bffe2;font-variant-numeric:tabular-nums}
+.lp-account .button{margin-left:auto}
+.lp-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lp-fields>div{min-width:0}
+#course .lp-fields small,#course .lp-note{font-size:14px;line-height:1.5;color:#b8cce4}
+#course .lp-fields select,#course .lp-lobby input:not([type=checkbox]){background:#09162a;color:#ecf5ff;border-color:#385373;min-height:48px;margin-top:5px}
+#course .lp-rated{justify-content:space-between;cursor:pointer;border-top:1px solid #324761;padding-top:16px}
+#course .lp-rated input{appearance:none;-webkit-appearance:none;width:48px;height:26px;border:0;border-radius:20px;background:#4b617c;cursor:pointer;margin:0;padding:4px}
+#course .lp-rated input:before{content:"";display:block;width:18px;height:18px;background:white;border-radius:50%;transition:transform .16s}
+#course .lp-rated input:checked{background:#47eed2}
+#course .lp-rated input:checked:before{transform:translateX(22px);background:#0b2232}
+#course.lp-space .button{background:#1c3754;color:#abeaff;border:1px solid #385877;box-shadow:none;text-transform:none;text-shadow:none;border-radius:11px;white-space:normal}
+#course.lp-space .button:not(.button-empty){background:linear-gradient(110deg,#5cf7d5,#60c9ff);color:#051a2c;border:0;font-weight:750}
+#course.lp-space .lp-lobby>.button{min-height:50px}
+#course.lp-space .button:hover,#course .lp-shell .lp-daily:hover{filter:brightness(1.13);border-color:#71f6ed}
+#course.lp-space :focus-visible{outline:2px solid #74f9ee;outline-offset:3px}
+#course .lp-shell .lp-daily{grid-column:1;cursor:pointer;max-width:380px;margin:auto;gap:16px;padding:12px}
+#course .lp-daily:after{content:"›";margin-left:auto;color:#6bffe2;font-size:30px;padding-right:6px}
+#course .lp-daily p{margin:4px 0 0;color:#b1c9df}
+#course .lp-daily .lp-thumb{width:94px;height:94px}
+#course.lp-play .lp-info{background:#0a182c;color:#d9ecff}
+#course.lp-play .lp-info.lp-scored strong,#course.lp-space .round-score{color:#6bffe2}
+#course.lp-play .lp-turn{color:#d9ecff}
+#course.lp-play .lp-wrong{color:#ff9b98}
+#course.lp-play .lp-trail span{height:6px}
+#course.lp-play .lp-trail .now{background:#66cfff;box-shadow:0 0 10px #30cdff80}
+#course.lp-play .lp-trail .win{background:#53ecc6}
+#course.lp-play .lp-trail .loss{background:#ff8381}
+#course.lp-play .review-nav{background:#101f36}
+#course.lp-play .lp-panel>.button-empty{margin:3px 1%;width:48%}
+@media(max-width:720px){
+ #course .lp-shell{grid-template-columns:minmax(0,1fr);max-width:500px;gap:12px}
+ #course .lp-shell .lp-lobby{grid-area:auto;gap:12px;padding:16px}
+ #course .lp-hero{min-height:96px;align-content:center;justify-items:start;padding-right:33%}
+ #course .lp-hero h1{text-align:left;font-size:25px}
+ .lp-hero:before{position:absolute;right:-3%;width:41%;height:100%}
+ #course .lp-shell .lp-daily{max-width:none}
+ #course .lp-daily .lp-thumb{width:72px;height:72px}
+ #course .lp-account .button{padding:9px}
+}
+html body.course-app.lp-active{background:#091327}
+#course.lp-space{--directory-text:#eaf5ff;--directory-muted:#b8cce4;--directory-link:#7fe8ff}
+#course.lp-space .lp-scored strong:before{content:"◆ ";color:#75eddf}
+#course.lp-space .lp-hero:before{background-repeat:no-repeat}
+#course.lp-space .lp-panel .match-line{background:#09182b}
+#course.lp-space .lp-panel .review-nav button{color:#a7eaff}
+#course.lp-space .lp-panel .review-nav button:disabled{opacity:.38}

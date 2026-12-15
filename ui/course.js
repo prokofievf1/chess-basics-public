@@ -758,6 +758,7 @@ if(window.ChessCloud?.active){
   setInterval(checkProgress,20000)
 }
 function render(){
+  document.body.classList.toggle('lp-active',mode==='lichess-training');
   if(window.ChessCloud?.active&&seminarDirectory())ChessCloud.takeSeminars(saved);
   if(window.ChessCloud?.active&&endgameDirectory())ChessCloud.takeEndgames(saved);
   playback++;

@@ -43,8 +43,10 @@ if(process.env.LIVE){
  await p.locator('.lp-lobby input').last().fill(auth.searchParams.get('state')+'.test');
  await p.locator('.lp-lobby input').last().locator('..').locator('input + button:not(.auth-copy)').click();
  await p.waitForSelector('.lp-lobby label');
- assert(!await p.locator('.lp-lobby input[type=checkbox]').isChecked());
- await p.locator('.lp-lobby input[type=checkbox]').check();
+ assert(await p.locator('.lp-lobby input[type=checkbox]').isChecked());
+ const toggle=p.locator('.lp-lobby input[type=checkbox]');
+ await toggle.uncheck();assert(!await toggle.isChecked());
+ await toggle.check();
  await p.locator('.lp-lobby button.button').last().click();
  async function move(from,to,black){
  const board=await p.locator('cg-board').boundingBox();
@@ -54,6 +56,8 @@ if(process.env.LIVE){
  }}
  await p.waitForSelector('.lp-panel');
  await move('b8','c6',true);await p.waitForSelector('.lp-wrong');
+ await p.locator('.lp-panel button').first().click();
+ assert.match(await p.locator('.lp-info').innerText(),/#testA/);
  await move('d8','h4',true);
  await p.locator('.lp-panel>.button:not(.button-empty)').click();
  await p.waitForSelector('.lp-panel button');
