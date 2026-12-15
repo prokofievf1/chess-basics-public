@@ -210,7 +210,7 @@ window.ChessCloud=(()=>{
    }catch{warn();document.getElementById('save-warning').hidden=false}
  },save(state){const {reviewLog,...course}=state;save('course',course);save('history',reviewLog)},
  queue(id,record){const log={...shown.history};if(record)log[id]=record;else delete log[id];save('history',log)}};
- const label=()=>t('账号','帳號','Account');
+ const label=()=>!uid?GameReview.loginLabel():t('账号','帳號','Account');
  addEventListener('storage',e=>{if(e.key===key&&read()?.user.id!==uid)location.reload()});
  addEventListener('online',()=>ready&&sync());
  addEventListener('pagehide',()=>ready&&sync());
@@ -263,9 +263,10 @@ window.ChessCloud=(()=>{
    }
    form.onsubmit=e=>{e.preventDefault();action.click()};
    button(t('关闭','關閉','Close'),()=>d.close());
+   GameReview.accountButtons(form,()=>d.close());
    document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
  }
- return {active:!!uid,storage,panel,label,sync,takeEndgames,takeSeminars,books:()=>copy(shown.books),
+ return {active:!!uid,userId:uid,storage,panel,label,sync,takeEndgames,takeSeminars,books:()=>copy(shown.books),
  async commitBooks(data){
    check();
    if(!ready||!db)throw Error('Storage unavailable');

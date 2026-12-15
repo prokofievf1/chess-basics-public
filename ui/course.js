@@ -708,14 +708,14 @@ function renderHub(){
   app.className='training-hub';
   const labels=hubLabels[language]||hubLabels[2];
   const grid=make('div','hub-grid');
-  const actions=[openBasics,Openings.open,Endgames.open];
+  const actions=[openBasics,Openings.open,Endgames.open,null,GameReview.open];
   hubPaths.forEach((d,i)=>{
     const card=button('',actions[i]||null,'hub-card');
     card.disabled=!actions[i];
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
     const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
-    card.append(svg,make('strong','',labels[i]),make('span','hub-summary',labels[5+i]),make('span','hub-action',labels[i===2?11:10+Math.min(i,2)]));
+    card.append(svg,make('strong','',i===4?GameReview.title():labels[i]),make('span','hub-summary',labels[5+i]),make('span','hub-action',labels[i===2||i===4?11:10+Math.min(i,2)]));
     if(i===2){
       const wrap=make('div','eg-hub'),shortcuts=make('div','eg-shortcuts');
       card.lastElementChild.remove();
@@ -780,6 +780,7 @@ function render(){
     else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;
   });
   if(mode==='hub'){renderHub();return;}
+  if(mode==='match-review'){GameReview.view();return;}
   if(mode==='opening'){Openings.view();return;}
   if(mode==='endgames'){Endgames.view();return;}
   if(mode==='seminar'){GameSeminars.view();return;}
@@ -1665,5 +1666,5 @@ courseStorage.initialize(saved).then(()=>{
   migrateGroups();
   restoreLanding();
   window.__courseReady=true;
-  Openings.restoreAuth();
+  GameReview.restore();
 });

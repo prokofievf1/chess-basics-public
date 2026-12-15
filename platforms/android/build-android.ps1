@@ -21,7 +21,7 @@ try{
  $assetRoot=Join-Path $work 'assets/ui'
  # Lower logical assignments for WebView 83 without bundling classic global scripts.
  $esbuild=Join-Path $cache 'esbuild.exe'
- foreach($name in 'cloud.js','opening-review.js','openings.js','endgames.js'){
+ foreach($name in 'cloud.js','game-review.js','opening-review.js','openings.js','endgames.js'){
    $dest=Join-Path $assetRoot $name
    run $esbuild @((Join-Path $root "ui/$name"),'--target=chrome83','--charset=utf8',"--outfile=$dest")
  }

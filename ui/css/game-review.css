@@ -1,0 +1,16 @@
+.course-app #top #cloud-open{background:#fff;color:#194da5;padding:8px 14px;min-width:0}
+#top #cloud-open::before{display:none}
+@media(max-width:750px){body.course-app #top{grid-template-columns:repeat(6,minmax(0,1fr))}.course-app #top #cloud-open{padding:6px 2px;font-size:12px;white-space:normal}}
+.match-page{overflow:auto;height:100%;padding:clamp(12px,4vw,48px)}
+.match-wrap{margin:auto;max-width:900px;background:var(--surface);padding:clamp(14px,3vw,32px);border:1px solid var(--directory-line);border-radius:16px}
+.match-wrap h1{font-size:clamp(23px,3vw,34px);font-weight:700;margin-bottom:24px}
+.match-form,.match-connect,.match-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.match-form input,.match-form select{background:var(--wash);color:inherit;border:1px solid var(--directory-line);padding:12px;border-radius:8px;min-width:0}
+.match-form input{flex:1 1 160px}
+.match-progress{display:block;margin:20px 0 8px}
+.match-list{display:grid;margin-top:16px}
+.match-list button{text-align:left;border-bottom:1px solid var(--directory-line);white-space:normal}
+.match-line button,.match-list button{text-transform:none!important}
+.match-line button{padding:6px}
+.match-connect{border-top:1px solid var(--directory-line);margin-top:16px;padding-top:12px}
+.match-connect button{flex:1;text-transform:none!important}
