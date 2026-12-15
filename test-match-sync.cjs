@@ -81,6 +81,13 @@ for(let i=0;i<10;i++){
  const meter=a.locator('.round-meter');
  assert.equal(await meter.getAttribute('max'),'10');
  assert.equal(await meter.getAttribute('value'),String(i));
+ if(i===4){
+   const before=await a.evaluate(()=>ground.getFen());
+   await a.evaluate(()=>showHub());
+   await a.locator('.hub-card').last().click();
+   assert.equal(await a.evaluate(()=>ground.getFen()),before);
+   assert.equal(await meter.getAttribute('value'),'4')
+ }
  const position=await a.evaluate(()=>ground.getFen());
  assert(!seen.has(position));seen.add(position);
  assert(await a.locator('.course-heading h1').innerText().then(s=>s.includes('round')));

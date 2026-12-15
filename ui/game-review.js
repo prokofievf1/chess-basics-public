@@ -74,6 +74,7 @@ const GameReview=(()=>{
    return p
  }
  function saveAnswer(q){
+   checkpointRound();
    q.updated=Date.now();
    publish(profile);
    persist(profile).catch(e=>{message=fail(e)})
@@ -253,7 +254,30 @@ const GameReview=(()=>{
  ['Training starten','Training beendet','Ohne Hilfe','Fehler üben','Neue Runde','Partien & Import','Startseite','Abschließen'],
  ['練習開始','練習終了','自力で正解','間違いを復習','もう一度','対局とインポート','ホーム','終了']
  ][language];
+ const roundKey=()=>profile.id+':session';
+ function checkpointRound(){
+   if(!round)return;
+   try{
+     const index=round.index+Number(!!selected&&solved);
+     if(index>=round.queue.length){localStorage.removeItem(roundKey());return}
+     localStorage.setItem(roundKey(),JSON.stringify({ids:round.queue.map(itemId),index,help:[...round.help].map(itemId)}))
+   }catch{ /* The current session can still run without device storage. */ }
+ }
+ function markHelp(q){
+   if(round){round.help.add(q);checkpointRound()}
+ }
+ function resumeRound(){
+   let state;
+   try{state=JSON.parse(localStorage.getItem(roundKey()))}catch{return false}
+   if(!Array.isArray(state?.ids)||state.ids.length>10||!Number.isInteger(state.index)||state.index<0||state.index>=state.ids.length||!Array.isArray(state.help))return false;
+   const lookup=new Map(profile.puzzles.map(q=>[itemId(q),q]));
+   const queue=state.ids.map(id=>lookup.get(id));
+   if(queue.some(q=>!q))return false;
+   round={queue,index:state.index,help:new Set(queue.filter(q=>state.help.includes(itemId(q))))};
+   practice(queue[round.index]);return true
+ }
  function startRound(retry){
+   if(!retry&&resumeRound())return;
    let pool=retry||profile.puzzles.filter(q=>!q.done);
    if(!pool.length)pool=profile.puzzles.slice();
    if(!pool.length)return open();
@@ -269,7 +293,7 @@ const GameReview=(()=>{
  }
  function advanceRound(){
    if(!round||!solved||!selected)return;
-   if(++round.index===round.queue.length){selected=null;render()}
+   if(++round.index===round.queue.length){selected=null;checkpointRound();render()}
    else practice(round.queue[round.index])
  }
  function summary(){
@@ -345,7 +369,7 @@ const GameReview=(()=>{
    }
  offset+=100;if(offset<list.length){const next=btn(t('next'),()=>{next.remove();more()});box.append(next)}}more()
  }
- function practice(q){selected=q;notice='';solved=false;pv=[];cursor=0;render()}
+ function practice(q){selected=q;notice='';solved=false;checkpointRound();pv=[];cursor=0;render()}
  function view(){
    if(selected)return exercise();
    if(round)return summary();
@@ -411,12 +435,12 @@ const GameReview=(()=>{
      let good=u===q.best.moves[0];
      if(!good){
        const result=await engineSearch(q.fen,u);
-       if(!holder.isConnected)return;
+       if(!holder.isConnected||solved||selected!==q)return;
        if(!result.played){notice=T('请重试','請重試','Please retry');render();return}
        good=cp(result.played)>=cp(q.best)-45
      }
      if(good){solved=true;q.done=true;notice='✓ '+move.san;pv=u===q.best.moves[0]?q.best.moves:[u];cursor=1}
-     else{round?.help.add(q);q.done=false;q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
+     else{markHelp(q);q.done=false;q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
      saveAnswer(q);render();
      if(good&&round&&saved.autoAdvance){const session=round,token=playback;setTimeout(()=>{if(mode==='match-review'&&playback===token&&round===session&&selected===q&&saved.autoAdvance&&!document.querySelector('dialog[open]'))advanceRound()},900)}
    };
@@ -432,7 +456,7 @@ const GameReview=(()=>{
      panel.querySelector('h2').textContent=title()+' · '+n+' / '+total;panel.prepend(meter)
    }
    if(!solved){
-     panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>{round?.help.add(q);ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])}),btn(StudyCoach.t('revealMove'),()=>{round?.help.add(q);solved=true;q.done=false;q.missed=true;saveAnswer(q);pv=q.best.moves;cursor=1;render()}))
+     panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>{markHelp(q);ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])}),btn(StudyCoach.t('revealMove'),()=>{markHelp(q);solved=true;q.done=false;q.missed=true;saveAnswer(q);pv=q.best.moves;cursor=1;render()}))
    }else{
      const score=v=>{const n=v.score*(q.side==='b'?-1:1);return v.kind==='mate'?(n<0?'−':'')+'#'+Math.abs(n):(n>0?'+':'')+(n/100).toFixed(2)};
      const tools=make('div','review-tools');
