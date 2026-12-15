@@ -16,13 +16,19 @@ for(const native of [true,false]){
  assert.equal(crypto.createHash('sha256').update(body.get('code_verifier')).digest('base64url'),query.get('code_challenge'));
  return {ok:true,json:async()=>({access_token:'fixture'})}
  }});
- const query=new URL(await auth.login(native)||url).searchParams;
+ let query=new URL(await auth.login(native)||url).searchParams;
  const finish=state=>{location.search='?state='+state+'&code=test';return auth.finish(native?state+'.test':undefined)};
  const invalid=async p=>native?assert.rejects(p):assert.equal(await p,undefined);
  await invalid(finish('x'.repeat(32)));assert.equal(calls,0);
  assert.equal(await finish(query.get('state')),true);
  await invalid(finish(query.get('state')));assert.equal(calls,1);
  auth.logout();assert.equal(auth.token,'');
+ query=new URL(await auth.login(native,true)||url).searchParams;
+ assert.equal(query.get('scope'),'puzzle:read puzzle:write');
+ const delayed=finish(query.get('state'));
+ auth.logout();
+ await assert.rejects(delayed,/cancelled/);
+ assert.equal(auth.token,'');assert.equal(auth.puzzles,false);
 }
 console.log('PKCE web + installed contract OK (mock exchange)');
 })()

@@ -36,7 +36,9 @@ const LichessTraining=(()=>{
    waiting=true;status='';redraw();
    try{
      if(!await openingAuth.finish(code)||!openingAuth.puzzles)throw Error();
+     const identity=openingAuth.token;
      const account=await request('account',true);
+     if(!account.username||identity!==openingAuth.token)throw Error();
      player=account.username;rating=account.perfs?.puzzle?.rating;link='';session=null;rated=false
    }catch(e){player='';status=L('授权失败，请重新登录','授權失敗，請重新登入','Authorization failed. Sign in again.')}
    finally{waiting=false;redraw()}
@@ -62,7 +64,9 @@ const LichessTraining=(()=>{
    waiting=true;status='';redraw();
    try{
      const path='puzzle/batch/'+angle;
+     const owner=auth?player:'',identity=auth?openingAuth.token:null;
      const data=await request(path+'?nb=10&difficulty='+level,auth);
+     if(auth&&(!connected()||identity!==openingAuth.token||owner!==player))throw Error();
      const queue=[];
      for(const entry of data.puzzles){
        try{const q=prepare(entry);if(!queue.some(x=>x.id===q.id))queue.push(q)}catch{}
@@ -94,7 +98,7 @@ const LichessTraining=(()=>{
    s.i++;s.line=null;s.wrong='';s.cursor=0;s.phase=s.i===s.queue.length?'end':'play';redraw()
  }
  function auto(s){
-   if(!saved.autoAdvance||!s.results[s.i]?.win||s.results[s.i].pending)return;
+   if(!saved.autoAdvance||s.results[s.i]?.failed||!s.results[s.i]?.win||s.results[s.i].pending)return;
    const token=playback;
    setTimeout(()=>{if(active()&&playback===token&&saved.autoAdvance&&!document.querySelector('dialog[open]'))next(s)},1000)
  }

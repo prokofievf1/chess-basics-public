@@ -31,7 +31,7 @@ const GameReview=(()=>{
      const id=decodeURIComponent(key.slice(1));
      if(seen.has(id))continue;
      seen.add(id);p.seen.push(id);
-     if(result===-1)p.skipped++;else p.count++;
+     if(result===-1){p.skipped++;(p.skippedIds??=[]).push(id)}else p.count++;
      delete p.resume[id]
    }
    if((remote.scan?.updated||0)>(p.scanTime||0)){
@@ -259,8 +259,16 @@ const GameReview=(()=>{
    if(!round)return;
    try{
      const index=round.index+Number(!!selected&&solved);
-     if(index>=round.queue.length){localStorage.removeItem(roundKey());return}
-     localStorage.setItem(roundKey(),JSON.stringify({ids:round.queue.map(itemId),index,help:[...round.help].map(itemId)}))
+     const remote=snapshot(profile);
+     const updated=Math.max(Date.now(),(remote?.round?.updated||0)+1);
+     const state=index>=round.queue.length?{updated,done:true}:
+       {updated,ids:round.queue.map(itemId),index,help:[...round.help].map(itemId)};
+     if(remote&&profile.id.startsWith(prefix()+':')){
+       remote.round=state;
+       remember()
+     }
+     if(state.done)localStorage.removeItem(roundKey());
+     else localStorage.setItem(roundKey(),JSON.stringify(state))
    }catch{ /* The current session can still run without device storage. */ }
  }
  function markHelp(q){
@@ -269,12 +277,14 @@ const GameReview=(()=>{
  function resumeRound(){
    let state;
    try{state=JSON.parse(localStorage.getItem(roundKey()))}catch{return false}
+   const remote=snapshot(profile)?.round;
+   if(remote&&(!state||remote.updated>=(state.updated||0)))state=remote;
    if(!Array.isArray(state?.ids)||state.ids.length>10||!Number.isInteger(state.index)||state.index<0||state.index>=state.ids.length||!Array.isArray(state.help))return false;
    const lookup=new Map(profile.puzzles.map(q=>[itemId(q),q]));
    const queue=state.ids.map(id=>lookup.get(id));
    if(queue.some(q=>!q))return false;
    round={queue,index:state.index,help:new Set(queue.filter(q=>state.help.includes(itemId(q))))};
-   practice(queue[round.index]);return true
+   practice(queue[round.index],false);return true
  }
  function startRound(retry){
    if(!retry&&resumeRound())return;
@@ -370,7 +380,7 @@ const GameReview=(()=>{
    }
  offset+=100;if(offset<list.length){const next=btn(t('next'),()=>{next.remove();more()});box.append(next)}}more()
  }
- function practice(q){selected=q;notice='';solved=false;checkpointRound();pv=[];cursor=0;render()}
+ function practice(q,save=true){selected=q;notice='';solved=false;if(save)checkpointRound();pv=[];cursor=0;render()}
  function view(){
    if(selected)return exercise();
    if(round)return summary();

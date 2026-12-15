@@ -86,7 +86,14 @@ for(let i=0;i<10;i++){
    await a.evaluate(()=>showHub());
    await a.locator('.hub-card').last().click();
    assert.equal(await a.evaluate(()=>ground.getFen()),before);
-   assert.equal(await meter.getAttribute('value'),'4')
+   assert.equal(await meter.getAttribute('value'),'4');
+   await sync(a);await sync(b);
+   await b.evaluate(()=>showHub());
+   await b.locator('.hub-card').last().click();
+   await b.waitForSelector('.round-meter');
+   assert.equal(await b.locator('.round-meter').getAttribute('value'),'4');
+   assert.equal(await b.evaluate(()=>ground.getFen()),before);
+   console.log('PASS cross-device round and position at question five')
  }
  const position=await a.evaluate(()=>ground.getFen());
  assert(!seen.has(position));seen.add(position);
