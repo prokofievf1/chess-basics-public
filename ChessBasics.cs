@@ -101,6 +101,7 @@ internal sealed class ChessBasics : Form
         if (Disposing || IsDisposed) return;
         var view = browser.CoreWebView2;
         view.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        view.Settings.UserAgent += " ChessBasics/1.22.1 (+https://github.com/prokofievf1/chess-basics-public)";
         view.WebMessageReceived += delegate(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             if (e.Source != Home) return;

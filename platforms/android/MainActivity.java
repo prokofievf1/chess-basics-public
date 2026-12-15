@@ -66,6 +66,7 @@ public final class MainActivity extends Activity {
         }
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " ChessBasics/1.22.1 (+https://github.com/prokofievf1/chess-basics-public)");
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
