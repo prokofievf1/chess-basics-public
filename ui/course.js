@@ -1453,7 +1453,7 @@ function renderAnalysis() {
     await new Promise(resolve=>setTimeout(resolve,200));
     const valid=()=>mode==='analysis'&&request===analysis&&toggle.isConnected&&ticket===calculation&&request.engineOn;
     if(!valid())return;
-    const result=await engineSearch(pos);
+    const result=await analysisCandidates(pos,valid);
     if(!valid())return;
     const best=result.best;
     if(!best){score.textContent=t('engineUnavailable');return}
@@ -1462,14 +1462,19 @@ function renderAnalysis() {
     bar.hidden=false;
     const percent=50+48*Math.tanh((best.kind==='mate'?Math.sign(value)*2000:value)/450);
     bar.style.background='linear-gradient(to '+(analysis.orientation==='b'?'bottom':'top')+',#fafafa '+percent+'%,#444 '+percent+'%)';
+    for(const candidate of result.lines||[best]){
+    const row=make('div','candidate-line'),n=candidate.score*(current.turn()==='w'?1:-1);
+    row.append(make('strong','',candidate.kind==='mate'?(n<0?'−':'')+'#'+Math.abs(n):(n>0?'+':'')+(n/100).toFixed(2)));
+    pv.append(row);
     const probe=new Chess(pos);
-    for(const [i,uci] of best.moves.slice(0,12).entries()){
+    for(const [i,uci] of candidate.moves.slice(0,12).entries()){
       let m;try{m=playUci(probe,uci)}catch{break}
       if(!m)break;
-      pv.append(button(m.san,()=>{
-        request.lines.push({label:'bestLine',moves:prefix.concat(best.moves)});
+      row.append(button(m.san,()=>{
+        request.lines.push({label:'bestLine',moves:prefix.concat(candidate.moves)});
         request.selected=request.lines.length-1;request.ply=prefix.length+i+1;render()
       },'button button-empty'))
+    }
     }
   }
   layout.append(holder,panel);

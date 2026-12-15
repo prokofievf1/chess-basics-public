@@ -12,12 +12,12 @@ let portableWorker;
 const androidWebViewVersion=/AndroidWebView\/(\d+)/.exec(navigator.userAgent)||/Android.*; wv\).*Chrome\/(\d+)/.exec(navigator.userAgent);
 const workerPath=androidWebViewVersion && Number(androidWebViewVersion[1])<97 && location.port==='39735'
   ? 'engine/stockfish-18-asm.js' : 'engine/stockfish-18-lite-single.js';
-function portablePosition(fen){
+function portablePosition(fen,count=1){
   return new Promise(resolve=>{
     let worker;
     try { if(!portableWorker)portableWorker=new Worker(workerPath); worker=portableWorker; }
     catch {resolve({error:true});return;}
-    const scores=new Map();
+    const scores=new Map(),depths=new Map();
     const bounds=new Map();
     let active=false, settled=false;
     const finish=(result,restart=false)=>{
@@ -46,18 +46,26 @@ function portablePosition(fen){
           const moves=info[3].trim().split(/\s+/);
           const target=/\b(?:lower|upper)bound\b/.test(line)?bounds:scores;
           if(moves[0])target.set(moves[0],{kind:info[1],score:Number(info[2]),moves});
+          if(count>1&&target===scores){
+            const depth=Number(line.match(/\bdepth (\d+)/)?.[1]),rank=Number(line.match(/\bmultipv (\d+)/)?.[1]);
+            if(depth&&rank){
+              if(!depths.has(depth))depths.set(depth,[]);
+              depths.get(depth)[rank-1]=scores.get(moves[0])
+            }
+          }
           continue;
         }
         const best=line.match(/^bestmove (\S+)/);
         if(best){
           const evaluation=scores.get(best[1])??bounds.get(best[1]);
-          finish(evaluation?{best:evaluation}:{error:true});
+          const group=[...depths.values()].reverse().find(lines=>lines.filter(Boolean).length===count&&lines[0].moves[0]===best[1]);
+          finish(group?{best:group[0],lines:group}:evaluation?{best:evaluation}:{error:true});
           return;
         }
       }
     };
     worker.onerror=worker.onmessageerror=()=>finish({error:true},true);
-    send('ucinewgame','isready');
+    send('setoption name MultiPV value '+count,'ucinewgame','isready');
   });
 }
 
@@ -140,4 +148,13 @@ async function engineSearch(fen, move) {
 
 function playUci(position, uci) {
   return position.move({from:uci.slice(0,2), to:uci.slice(2,4), promotion:uci[4]});
+}
+
+async function analysisCandidates(fen,valid){
+  const count=Math.min(3,new Chess(fen).moves().length);
+  if(count<2)return engineSearch(fen);
+  const job=engineQueue.then(()=>valid()?portablePosition(fen,count):{});
+  engineQueue=job.catch(()=>{});
+  const result=await job.catch(()=>({}));
+  return result.best||!valid()?result:engineSearch(fen)
 }

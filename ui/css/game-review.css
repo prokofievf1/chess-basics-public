@@ -42,3 +42,7 @@
 .course-app .engine-studio .course-panel .engine-pv{flex-shrink:0;max-width:100%;height:40px}
 .course-app .engine-studio .course-panel .analysis-controls{position:sticky;bottom:0;background:var(--surface)}
 .course-app .engine-studio .course-panel .analysis-moves{min-height:44px}
+.course-app .engine-studio .course-panel .engine-pv{display:block;height:auto;max-width:100%;overflow:visible}
+.engine-studio .candidate-line{display:flex;align-items:center;overflow-x:auto;border-bottom:1px solid var(--directory-line);scrollbar-width:thin}
+.engine-studio .candidate-line strong{position:sticky;left:0;min-width:52px;padding:5px;background:var(--surface);font-size:14px;font-variant-numeric:tabular-nums;z-index:1}
+.course-app .engine-studio .course-panel .engine-pv .candidate-line button{font-size:14px;padding:2px 6px}

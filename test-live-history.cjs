@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),vm=require('vm'),fs=require('fs'),{Ch
 const src=fs.readFileSync('ui/game-review.js','utf8').replace('return {open,view,title,accountButtons,restore,loginLabel,receive,back}','return {normalize}')+'\nGameReview';
 const {normalize}=vm.runInNewContext(src,{Chess});
 async function get(url,nd){
-const res=await fetch(url,{headers:{'User-Agent':'ChessBasics/1.22.1 (+https://github.com/prokofievf1/chess-basics-public)',Accept:nd?'application/x-ndjson':'application/json'},signal:AbortSignal.timeout(30000)});
+const res=await fetch(url,{headers:{'User-Agent':'ChessBasics/1.22.2 (+https://github.com/prokofievf1/chess-basics-public)',Accept:nd?'application/x-ndjson':'application/json'},signal:AbortSignal.timeout(30000)});
 console.log(res.status,url.split('?')[0]);assert(res.ok);return nd?(await res.text()).trim().split('\n').map(s=>JSON.parse(s)):res.json()
 }
 (async()=>{

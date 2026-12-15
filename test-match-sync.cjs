@@ -1,6 +1,6 @@
 const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
-const server=require('http').createServer((req,res)=>{const path='ui'+new URL(req.url,'http://localhost').pathname;if(path.includes('..')||!fs.existsSync(path)||!fs.statSync(path).isFile()){res.writeHead(404);res.end();return}res.setHeader('Content-Type',path.endsWith('.wasm')?'application/wasm':path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.html')?'text/html':'image/svg+xml');fs.createReadStream(path).pipe(res)});
+const server=require('http').createServer((req,res)=>{const path='ui'+new URL(req.url,'http://localhost').pathname;if(path.includes('..')||!fs.existsSync(path)||!fs.statSync(path).isFile()){res.writeHead(404);res.end();return}res.setHeader('Content-Type',path.endsWith('.wasm')?'application/wasm':path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.html')?'text/html':path.endsWith('.jpg')?'image/jpeg':path.endsWith('.png')?'image/png':'image/svg+xml');fs.createReadStream(path).pipe(res)});
 await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try{
@@ -21,7 +21,7 @@ async function openPage(width){
   else result=[remote[k]={section:k,revision:1,...body}];
   await route.fulfill({json:result})
  });
- await p.goto(url);await p.waitForFunction(()=>window.__courseReady&&ChessCloud.active);
+ await p.goto(url,{timeout:45000});await p.waitForFunction(()=>window.__courseReady&&ChessCloud.active);
  await p.evaluate(()=>menu(12));return p
 }
 const a=await openPage(1280),b=await openPage(390);
@@ -32,6 +32,14 @@ await a.waitForSelector('.match-list button',{timeout:30000});
 await sync(a);assert(!JSON.stringify(remote).includes('NOT_FOR_UPLOAD'));
 await sync(b);await b.evaluate(()=>GameReview.open());await b.locator('.match-list button').first().click();
 await b.getByText('显示走法',{exact:true}).click();
+await b.locator('.review-tools button').click();
+await b.waitForSelector('.candidate-line button',{timeout:30000});
+const choices=await b.locator('.candidate-line button:first-of-type').allTextContents();
+assert.equal(new Set(choices).size,3);
+console.log('Stockfish MultiPV',choices);
+await b.locator('.candidate-line').nth(1).locator('button').first().click();
+await b.waitForFunction(()=>analysis.ply===2);
+await b.locator('.course-heading button').click();
 await sync(b);await sync(a);
 await a.waitForFunction(()=>document.querySelector('.match-list')?.innerText.includes('↻'));
 await a.locator('.match-list button').first().click();
