@@ -240,7 +240,7 @@ function renderRecordedQuestion(){
   const solution=bestMove?[lichessPuzzle.uciFor(bestMove)]:Array.isArray(question.line)?question.line
     :Array.isArray(question.moves)?(question.targets?shortestRoute(question):question.moves.slice(0,1)):[];
   function showSolution(){
-    showLine(solution);
+    showLine(question.strategy?StrategyCourse.details(question).line:solution);
     if(question.count!==undefined)feedback.textContent=t('countAnswer',question.count);
     if(question.answer){
       if(question.goal==='state')feedback.textContent=t('state'+question.answer[0].toUpperCase()+question.answer.slice(1));
@@ -278,6 +278,7 @@ function renderRecordedQuestion(){
     controls.append(resume);
   }else controls.append(button(coachText('returnReview'),()=>{mode=reviewFrom;render()}));
   panel.append(options,nav,feedback,controls,moves);
+  if(question.strategy)panel.append(make('p','plan-source',StrategyCourse.caption(question)),make('p','task',questionText(question)),make('p','',StrategyCourse.explain(question)));
   if(question.targets)panel.append(make('p','task',questionText(question)));
   appendCoaching(panel,true,id);
   showSolution();

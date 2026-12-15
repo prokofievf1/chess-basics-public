@@ -478,3 +478,35 @@ html.dark .course-app {--accent:#71d7bd}
 .course-app .lesson-replay~.solution-moves .button[aria-pressed=true],
 .course-app .lesson-options .button[aria-pressed=true]{background:#126d62;color:white}
 .course-loading{display:grid;justify-items:center;gap:14px;padding:12vh 1rem;color:var(--directory-text);font-size:1rem}.course-loading progress{width:min(220px,70vw);height:8px;accent-color:var(--accent)}
+.course-app .plan-source{font-size:.92em;color:var(--directory-muted);margin:10px 0}
+.course-app .plan-line,.course-app .plan-options{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.course-app .plan-line .button,.course-app .plan-options .button{border:1px solid var(--directory-line);border-radius:8px;font:600 16px/1.35 "Segoe UI",sans-serif;text-transform:none;padding:9px 12px;color:var(--accent);background:var(--wash);box-shadow:none}
+.course-app .plan-line .button[aria-pressed=true],.course-app .plan-options .button:hover{background:#09695e;color:white}
+.course-app .plan-options .button{flex:1}
+.course-app .plan-instruction{color:var(--directory-muted);font-size:14px}
+.course-app .plan-exam{border-inline-start:4px solid var(--accent)}
+.course-app .plan-line+.feedback{line-height:1.75}
+.course-app .plan-play.plan-solved .task,.course-app .plan-solved .question-progress{display:none}
+.course-app .plan-solved .feedback{color:var(--directory-text);line-height:1.55;margin:6px 0}
+.course-app .plan-solved .plan-source{margin:0;font-size:13px}
+.course-app .plan-line{overflow-x:auto;flex-wrap:nowrap;padding:1px}
+.course-app .plan-line .button{flex:none;padding:7px 9px}
+@media(max-width:750px){
+ .course-app #course.plan-screen .course-heading h1{font-size:15px;line-height:1.25}
+ .course-app #course .plan-play h2,.course-app #course .plan-play .plan-instruction{display:none}
+ .course-app #course .plan-play .task-side{margin:3px 0;font-size:14px}
+ .course-app #course .plan-play .task{margin:4px 0;font-size:14px;line-height:1.35}
+ .course-app #course .plan-play .plan-source{font-size:12px;margin:2px 0}
+ .course-app #course .plan-play .question-progress{margin:0;padding:0}
+ .course-app #course .plan-options,.course-app #course .plan-line{margin:4px 0}
+ .course-app #course .plan-play .button{font-size:14px;padding:7px 8px;min-height:36px}
+ .course-app #course .plan-play .feedback:empty{display:none}
+ .course-app #course .plan-play .feedback{margin:3px 0;font-size:14px}
+}
+.plan-unit{background:var(--surface);border:1px solid var(--directory-line);border-radius:12px;padding:0 12px}
+.plan-unit summary{padding:18px 4px;cursor:pointer;color:var(--accent)}
+.plan-unit summary strong{font-size:17px;color:var(--directory-text)}
+.plan-unit summary small{float:right;color:var(--directory-muted);line-height:24px}
+#course .plan-unit .plan-row{padding:10px 6px;min-height:0;border:0;border-top:1px solid var(--directory-line);border-radius:0;box-shadow:none}
+#course .plan-unit .course-topic{font-size:16px}
+@media(max-width:500px){.plan-unit summary small{float:none;display:block;margin-left:20px}}

@@ -24,6 +24,7 @@ Use **Openings → Games** to load games by username or PGN. If the site rejects
 
 - **Rules and moves.** Set up the board, learn how each piece moves, and practice castling, en passant, promotion, check, and stalemate.
 - **Board vision and tactics.** Find undefended pieces, count attackers and defenders, and work out whether an exchange wins material. Then practice patterns such as forks, pins, skewers, discovered attacks, and removing the defender.
+- **Positional play.** Learn to turn a lead in development, a stronger pawn structure or an active piece into a plan. Compare candidate moves from master games, replay the replies and revisit the idea from a different angle. Each of the 12 strategy chapters ends with a mixed test on fresh positions.
 - **Checkmate.** Start by spotting mate in one. In longer puzzles, learn to account for king escapes, captures, blocks, and the opponent’s strongest defense.
 - **Endgames.** Practice checkmating with two rooks, a queen, a rook, or two bishops. Learn how king activity, opposition, and timing affect basic king-and-pawn endings.
 
