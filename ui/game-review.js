@@ -5,7 +5,7 @@ const GameReview=(()=>{
  const title=()=>['实战复盘','實戰復盤','Game review','Rozbor partií','Pelianalyysi','Разбор партий','Analiza partii','Partieanalyse','対局分析'][language];
  const site='https://prokofievf1.github.io/chess-basics-public/';
  const prefix=()=> 'game-review-v1:'+(window.ChessCloud?.userId||'guest');
- let db,profile,running=false,stop=false,controller,message='',task,report,progress,selected,notice='',solved=false,pv=[],cursor=0;
+ let connecting=false,db,profile,running=false,stop=false,controller,message='',task,report,progress,selected,notice='',solved=false,pv=[],cursor=0;
  const requestDB=()=>db??=new Promise((resolve,reject)=>{
    const q=indexedDB.open('chess-basics-match-review',1);
    q.onupgradeneeded=()=>q.result.createObjectStore('accounts');
@@ -76,6 +76,11 @@ const GameReview=(()=>{
    }
    return true
  }
+ function canonical(id){
+   const chess=/^https?:\/\/(?:www\.)?chess\.com\/game\/(live|daily)\/(\d+)/i.exec(id);
+   if(chess)return 'https://www.chess.com/game/'+chess[1].toLowerCase()+'/'+chess[2];
+   return /^https?:\/\/lichess\.org\/([a-zA-Z0-9]{8})(?:[a-zA-Z0-9]{4})?(?:[/?#]|$)/i.exec(id)?.[1]||id
+ }
  async function localGames(files){
    const records=[];
    for(const file of files){
@@ -87,8 +92,9 @@ const GameReview=(()=>{
        const site=tag('Link')||tag('Site');
        const id=/^https:\/\/lichess\.org\/([a-zA-Z0-9]{8})/.exec(site)?.[1];
        const date=Date.parse((tag('UTCDate')||tag('Date')).replaceAll('.','-'))||0;
-       const url=id||(/^https:\/\/(www\.)?chess\.com\/game\//.test(site)?site:file.name+'-'+date+'-'+Array.from(pgn).reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261));
-       records.push({url,rules:'chess',white:{username:tag('White')},black:{username:tag('Black')},end_time:date/1000,pgn})
+       const legacy=file.name+'-'+date+'-'+Array.from(pgn).reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+       const url=id||(/^https?:\/\/(www\.)?chess\.com\/game\//i.test(site)?canonical(site):'pgn-'+date+'-'+legacy.split('-').pop()+'-'+pgn.length);
+       records.push({url,legacy,rules:'chess',white:{username:tag('White')},black:{username:tag('Black')},end_time:date/1000,pgn})
      }
    }
    if(!records.length)throw Error(T('没有找到含双方姓名的棋局','找不到含雙方姓名的棋局','No games with player names'));
@@ -99,10 +105,16 @@ const GameReview=(()=>{
    const p=profile;
    running=true;stop=false;message=T('读取历史对局…','讀取歷史對局…','Loading games…');refresh();
    try{
-     const known=new Set(p.seen),base='https://api.chess.com/pub/player/'+p.user+'/games/';
+     const known=new Set(p.seen.map(canonical)),base='https://api.chess.com/pub/player/'+p.user+'/games/';
      const lich=!files&&p.network==='lichess';
-     let months=lich||files?[]:(await get(base+'archives')).archives.reverse();
-     let until=Date.now();
+     if(!files&&!p.checkpoint){
+       const months=lich?[]:(await get(base+'archives')).archives.map(url=>url.slice(-7)).reverse();
+       p.checkpoint={months,until:Date.now()};
+       await persist(p)
+     }
+     const checkpoint=files?{months:[]}:p.checkpoint;
+     const months=checkpoint.months;
+     let until=checkpoint.until;
      while(!stop){
        let batch;
        if(files)batch=await localGames(files);
@@ -113,16 +125,24 @@ const GameReview=(()=>{
          if(!Number.isFinite(next)||next>=until)throw Error('Lichess · date');
          until=next
        }else{
-         const month=months.shift()?.slice(-7);if(!month)break;
+         if(!months.length)break;
+         const month=months[0];
          if(!/^\d{4}\/\d{2}$/.test(month))throw Error('Chess.com · date');
          batch=(await get(base+month)).games.reverse()
        }
        for(const item of batch){
          if(stop)break;
-         const id=lich?item.id:item.url;
+         const id=canonical(lich?item.id:item.url);
+         if(item.legacy&&known.has(item.legacy)){
+           if(!known.has(id)){p.seen.push(id);known.add(id)}
+           continue
+         }
          if(!id||known.has(id)||['started','created'].includes(item.status))continue;
          let game;
-         try{game=normalize(item,files?{network:"chess",user:p.user}:p)}catch{}
+         try{game=normalize(item,files?{network:"chess",user:p.user}:p)}catch(e){
+           if(!files)throw Error('PGN · '+id+' · '+e.message)
+         }
+         if(game)game.id=id;
          const done=game&&await scan(game,p);
          if(done===undefined&&stop)break;
          if(done)p.count++;else p.skipped++;
@@ -130,9 +150,14 @@ const GameReview=(()=>{
          await persist(p);update();
          if(mode==='match-review'&&!selected&&task?.isConnected)showList(task)
        }
-       if(files||lich&&batch.length<50)break;
+       if(files||stop)break;
+       // Commit a page boundary only after the games and their puzzles are durable.
+       if(lich)checkpoint.until=until;else months.shift();
+       if(lich&&batch.length<50)break;
+       await persist(p);
        if(!stop&&(lich||months.length))await new Promise(r=>setTimeout(r,1100))
      }
+     if(!stop&&!files)delete p.checkpoint;
      message=stop?T('已暂停','已暫停','Paused'):T('已检查可获取的历史对局','已檢查可取得的歷史對局','Available history checked')
    }catch(e){message=stop?T('已暂停','已暫停','Paused'):fail(e)}
    finally{running=false;try{await persist(p)}catch(e){message=fail(e)}refresh()}
@@ -140,14 +165,15 @@ const GameReview=(()=>{
  function refresh(){if(mode==='match-review'&&!selected)render()}
  function open(){mode='match-review';selected=null;render()}
  async function connect(network,name,files){
-   if(running)return;
+   if(running||connecting)return;
    const user=name.trim().toLowerCase();
    if(!/^[a-z0-9_-]{2,40}$/.test(user)){message=T('请检查用户名','請檢查使用者名稱','Check username');open();return}
+   connecting=true;
    const id=prefix()+':'+network+':'+user;
    try{
      profile=(await persist({id},false))||{user,network,id,count:0,skipped:0,puzzles:[],resume:{},seen:[]};
      localStorage.setItem(prefix(),JSON.stringify({network,user}));open();await run(files)
-   }catch(e){message=fail(e);open()}
+   }catch(e){message=fail(e);open()}finally{connecting=false}
  }
  async function restore(){
    if(new URLSearchParams(location.search).get('review')==='1'&&!sessionStorage.getItem('reviewOAuth')){history.replaceState(null,'',location.pathname);open();return}
@@ -185,6 +211,11 @@ const GameReview=(()=>{
    network.add(new Option('Chess.com','chess'));network.add(new Option('Lichess','lichess'));network.value=last?.network||'chess';
    name.placeholder=T('棋手用户名','棋手使用者名稱','Player username');name.value=last?.user||'';name.required=true;
    const submit=btn(T('扫描历史对局','掃描歷史對局','Scan all games'),null,true);submit.type='submit';
+   function scanLabel(){
+     submit.textContent=profile?.checkpoint&&profile.user===name.value.trim().toLowerCase()&&profile.network===network.value?
+       T('继续扫描','繼續掃描','Resume scan'):T('扫描历史对局','掃描歷史對局','Scan all games')
+   }
+   name.oninput=network.onchange=scanLabel;scanLabel();
    form.onsubmit=e=>{e.preventDefault();connect(network.value,name.value)};
    form.append(network,name,submit);
    const auth=btn(T('授权 Lichess','授權 Lichess','Authorize Lichess')+(openingAuth.available?'':' ↗'),authorize);
