@@ -41,7 +41,7 @@ if(process.env.LIVE){
  const auth=new URL(await p.locator('.lp-lobby input').first().inputValue());
  assert.equal(auth.searchParams.get('scope'),'puzzle:read puzzle:write');
  await p.locator('.lp-lobby input').last().fill(auth.searchParams.get('state')+'.test');
- await p.locator('.lp-lobby button.button').nth(1).click();
+ await p.locator('.lp-lobby input').last().locator('..').locator('input + button:not(.auth-copy)').click();
  await p.waitForSelector('.lp-lobby label');
  assert(!await p.locator('.lp-lobby input[type=checkbox]').isChecked());
  await p.locator('.lp-lobby input[type=checkbox]').check();

@@ -129,9 +129,7 @@ const LichessTraining=(()=>{
        address.value=link;address.readOnly=true;address.onclick=()=>address.select();
        input.placeholder=L('一次性授权码','一次性授權碼','One-time code');input.autocomplete='off';
        wrap.append(make('p','',L('在浏览器打开链接，授权后将一次性授权码粘贴到这里。','在瀏覽器開啟連結，授權後將一次性授權碼貼到這裡。','Open the link in your browser and paste the one-time code here.')),address);
-       if(location.port==='39735'){
-         const launch=make('a','button',L('打开浏览器','開啟瀏覽器','Open browser'));launch.href=link;wrap.append(launch)
-       }
+       wrap.append(openingAuth.nativeLink(address,L));
        wrap.append(input,btn(L('连接','連接','Connect'),()=>finish(input.value.trim())))
      }
    }

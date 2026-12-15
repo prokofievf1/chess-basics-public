@@ -5,7 +5,7 @@ import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.22.5"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.22.6"
 
 
 def tar_member(files):

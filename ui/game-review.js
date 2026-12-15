@@ -343,7 +343,7 @@ const GameReview=(()=>{
    if(!openingAuth.available){
      open();
      const box=make('div'),owner=prefix(),addr=make('input'),code=make('input'),status=make('div');
-     report.after(box);
+     box.className='review-link';report.after(box);
      addr.readOnly=true;addr.style.width='100%';addr.onclick=()=>addr.select();
      code.placeholder=T('一次性授权码','一次性授權碼','One-time code');code.autocomplete='off';
      const submit=btn(T('连接','連接','Connect'),async()=>{
@@ -359,7 +359,7 @@ const GameReview=(()=>{
      },true);
      submit.type='button';
      box.append(document.createTextNode(T('复制链接到浏览器授权，返回这里粘贴一次性授权码。','複製連結到瀏覽器授權，回來貼上一次性授權碼。','Open this link in your browser, then paste the one-time code here.')),addr,code,submit,status);
-     try{addr.value=await openingAuth.login(true);addr.select()}catch(e){status.textContent=fail(e)}
+     try{addr.value=await openingAuth.login(true);addr.after(openingAuth.nativeLink(addr,T));addr.select()}catch(e){status.textContent=fail(e)}
      return
    }
    sessionStorage.setItem('reviewOAuth','1');openingAuth.login()

@@ -39,5 +39,23 @@ const openingAuth=(()=>{
    if(!token)throw Error('Lichess · OAuth');
    return true
  }
- return {available,login,finish,get puzzles(){return puzzles&&!!token},get token(){return token},logout(){generation++;puzzles=false;sessionStorage.removeItem(key);token=''}};
+ function nativeLink(field,translate){
+   field.readOnly=true;
+   field.onclick=()=>field.select();
+   if(location.origin==='http://127.0.0.1:39735'){
+     const link=make('a','button',translate('打开浏览器','開啟瀏覽器','Open browser'));
+     link.href=field.value;
+     return link
+   }
+   const copy=button(translate('复制授权链接','複製授權連結','Copy sign-in link'),async()=>{
+     field.select();
+     try{
+       await navigator.clipboard.writeText(field.value);
+       copy.textContent=translate('已复制','已複製','Copied')
+     }catch{field.focus();field.select();copy.textContent=translate('请按 Ctrl+C 复制','請按 Ctrl+C 複製','Press Ctrl+C to copy')}
+   },'button button-empty');
+   copy.classList.add('auth-copy');
+   return copy
+ }
+ return {available,login,finish,nativeLink,get puzzles(){return puzzles&&!!token},get token(){return token},logout(){generation++;puzzles=false;sessionStorage.removeItem(key);token=''}};
 })();

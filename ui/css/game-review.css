@@ -77,3 +77,7 @@
 .lp-turn .lp-wrong{color:#d25538}
 .lp-play .lp-panel>.button-empty{min-width:45%;padding-inline:6px}
 @media(max-width:750px){.course-app #course.lp-play .course-heading{gap:4px;flex-wrap:wrap;display:flex;justify-content:space-between}.course-app #course.lp-play .course-heading h1{font-size:18px}.lp-play .lp-info{margin-bottom:4px;padding-block:4px}}
+
+.review-link{display:grid;gap:10px;padding-block:12px}
+.review-link input{min-width:0;padding:12px;border:1px solid var(--directory-line);border-radius:8px;color:inherit;background:var(--wash);font:inherit}
+.review-link a.button,.lp-lobby a.button{text-align:center}
