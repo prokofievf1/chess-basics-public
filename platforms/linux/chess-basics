@@ -105,9 +105,12 @@ def main():
                       $('review-question').click();
                       if(mode!=='record'||reviewEntry.score!==10)throw Error('Review');
                       Endgames.open();
+                      if(app.querySelectorAll('.course-volume').length!==3)throw Error('Endgame courses');
+                      app.querySelectorAll('.course-volume')[2].click();
                       if (EndgameData.length < 820 || app.querySelectorAll('.eg-row').length !== 13 || EndgameData.filter(q=>q.group==='BN').length!==17) throw Error('Endgame catalog');
-                      app.querySelectorAll('.eg-row')[4].click();
-                      app.querySelector('.eg-list .eg-row button').click();
+                      Endgames.open();app.querySelector('.course-volume').click();
+                      app.querySelectorAll('.eg-row')[0].click();
+                      app.querySelector('[data-line=\"3d8fcb843d5c\"] .eg-learn').click();
                       for(let i=0;i<2;i++)app.querySelector('.eg-advance').click();
                       const session=saved.endgames.session;
                       if (!app.querySelector('.eg-panel') || !session) throw Error('Endgame lesson');
@@ -119,6 +122,7 @@ def main():
                       await new Promise(resolve=>setTimeout(resolve,250));
                       if (session.ply===initial && session.round===1) throw Error('Endgame move');
                       Endgames.open();
+                      app.querySelector('.course-volume').click();
                       app.querySelector('.eg-bar button').click();
                       if (!app.querySelector('.eg-panel') || saved.endgames.session.id!==puzzle.id) throw Error('Endgame resume');
                       await new Promise((resolve,reject)=>{
@@ -139,11 +143,11 @@ def main():
                       const answer=item.moves[0];
                       move(answer.slice(0,2),answer.slice(2,4));
                       if(!solved||!app.querySelector('.plan-line'))throw Error('Strategy review');
-                      document.title=result.best && pages.length===40 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
-                    })().catch(()=>{document.title='ChessBasics FAIL';});"""
+                      document.title=result.best && pages.length===50 && Courses.list(2).length===18 && Courses.list(4).length===4 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
+                    })().catch(e=>{document.title='ChessBasics FAIL '+e.message;});"""
                     view.evaluate_javascript(check,-1,None,None,None,None,None)
             def title(view, _):
-                if view.get_title() in ("ChessBasics PASS","ChessBasics FAIL"):
+                if (view.get_title() or '').startswith(('ChessBasics PASS','ChessBasics FAIL')):
                     result[0]=0 if view.get_title().endswith("PASS") else 1
                     print(view.get_title(),flush=True)
                     Gtk.main_quit()

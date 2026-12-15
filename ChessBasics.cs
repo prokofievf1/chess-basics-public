@@ -252,7 +252,7 @@ internal sealed class ChessBasics : Form
             const options=[...document.querySelectorAll('.lesson-select option')];
             const sizes=pages.map(ids=>ids.reduce((sum,id)=>sum+questions[id].length,0));
             return document.querySelector('.lesson-heading h1').textContent==='第 2 课 · 特殊规则与吃子'
-                && options.length===40 && options.every((option,index)=>option.textContent.startsWith('第 '+(index+1)+' 课 · '))
+                && options.length===7 && pages.length===50 && Courses.list(2).length===18 && Courses.list(4).length===4 && options.every((option,index)=>option.textContent.startsWith('第 '+(index+1)+' 课 · '))
                 && pageFor('ladderMate')===5 && sizes[5]===89
                 && sizes.slice(0,28).every((size,index)=>index===5||(size>=155&&size<=245))
                 && sizes.slice(28).every((size,index)=>size===66*positionBook.books[index].keys.length);
@@ -524,11 +524,14 @@ internal sealed class ChessBasics : Form
         await Require(view, @"mode==='result'&&document.querySelector('.score-total').textContent==='200 / 200'", "Last answer advances to results");
         await Require(view, @"(()=>{
             Endgames.open();
+            if(app.querySelectorAll('.course-volume').length!==3)return false;
+            app.querySelectorAll('.course-volume')[2].click();
             if(app.querySelectorAll('.eg-row').length!==13 || EndgameData.filter(q=>q.group==='BN').length!==17)return false;
+            Endgames.open();app.querySelector('.course-volume').click();
             app.querySelector('.eg-row').click();
 
             const list=[...app.querySelectorAll('.eg-list .eg-row')];
-            const row=list[3];
+            const row=list.find(r=>r.dataset.line==='3d8fcb843d5c');
             if(!row)return false;
             row.querySelector('button').click();
             if(!app.querySelector('.eg-theory'))return false;
@@ -542,6 +545,7 @@ internal sealed class ChessBasics : Form
         await Require(view, @"(()=>{
             if(saved.endgames.session.ply!==2)return false;
             Endgames.open();
+            app.querySelector('.course-volume').click();
             app.querySelector('.eg-bar button').click();
             return saved.endgames.session.ply===2&&!!app.querySelector('.eg-panel');
         })()", "Endgame move and resume");
