@@ -69,3 +69,8 @@ html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:u
 .game-reader summary{cursor:pointer;color:var(--accent)}
 @media(max-width:750px){.game-reader .reader-tools{position:sticky;top:0}#course .game-reader .button{font-size:13px;padding:5px 7px}.game-reader .reader-notation{max-height:52px}}
 
+
+@media(max-width:750px){
+  #course .game-reader .reader-tools{flex-wrap:nowrap;overflow-x:auto;top:0;gap:2px}
+  #course .game-reader .reader-tools button{flex-shrink:0;white-space:nowrap;min-height:36px;font-size:13px;padding:4px 6px}
+}
