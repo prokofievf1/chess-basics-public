@@ -1381,10 +1381,10 @@ function renderAnalysis() {
   analysis.ply=Math.max(0,Math.min(analysis.ply,san.length));
   let current=new Chess(positions[analysis.ply]);
   let calculation=0;
-  app.className='course-screen';
+  app.className='course-screen engine-studio';
   const heading=make('div','course-heading');
   heading.append(make('h1','',standalone?coachText('analysisBoard'):t('analyze')));
-  if(!standalone||analysis.returnMode==='endgames')heading.append(button(t('returnPuzzle'),()=>{
+  if(!standalone||analysis.returnMode)heading.append(button(t('returnPuzzle'),()=>{
       returningReviewPath=analysis.reviewPath;
       mode=analysis.returnMode??'play';
       render();
@@ -1415,7 +1415,9 @@ function renderAnalysis() {
   controls.classList.add('analysis-controls');
   const previous=button(t('previousMove'),()=>navigate(analysis.ply-1),'button button-empty');
   const advance=button(t('nextMove'),()=>navigate(analysis.ply+1));
-  controls.append(previous,advance);
+  for(const [el,icon] of [[previous,'‹'],[advance,'›']]){el.title=el.textContent;el.setAttribute('aria-label',el.title);el.textContent=icon}
+  const jump=(glyph,n)=>button(glyph,()=>navigate(n),'button button-empty');
+  controls.append(jump('⏮',0),previous,advance,jump('⏭',san.length));
   if(standalone)controls.append(
     button(coachText('flipBoard'),()=>{
       analysis.orientation=analysis.orientation==='w'?'b':'w';
@@ -1438,11 +1440,13 @@ function renderAnalysis() {
     refreshEngine();
   },'engine-switch');
   toggle.setAttribute('role','switch');
-  top.append(toggle,score);engineBox.append(top,pv);panel.prepend(engineBox);
+  const bar=make('div','eval-strip');
+  panel.append(controls);
+  top.append(toggle,score,make('small','','Stockfish'));engineBox.append(top,pv);panel.prepend(engineBox);
   async function refreshEngine(){
     const ticket=++calculation,request=analysis;
     toggle.setAttribute('aria-checked',String(!!request.engineOn));
-    pv.replaceChildren();score.textContent='';
+    pv.replaceChildren();score.textContent='';bar.hidden=true;
     if(!request.engineOn||current.isGameOver())return;
     const pos=current.fen(),prefix=line?.moves.slice(0,request.ply)??[];
     score.textContent='…';
@@ -1455,6 +1459,9 @@ function renderAnalysis() {
     if(!best){score.textContent=t('engineUnavailable');return}
     const value=best.score*(current.turn()==='w'?1:-1);
     score.textContent=best.kind==='mate'?(value<0?'−':'')+'#'+Math.abs(value):(value>0?'+':'')+(value/100).toFixed(2);
+    bar.hidden=false;
+    const percent=50+48*Math.tanh((best.kind==='mate'?Math.sign(value)*2000:value)/450);
+    bar.style.background='linear-gradient(to '+(analysis.orientation==='b'?'bottom':'top')+',#fafafa '+percent+'%,#444 '+percent+'%)';
     const probe=new Chess(pos);
     for(const [i,uci] of best.moves.slice(0,12).entries()){
       let m;try{m=playUci(probe,uci)}catch{break}
@@ -1497,6 +1504,7 @@ function renderAnalysis() {
     premovable:{enabled:false},autoCastle:false,
     movable:{free:false,events:{after:explore}},
   });
+  holder.append(bar);
   function navigate(step){
     calculation++;
     analysis.ply=step;

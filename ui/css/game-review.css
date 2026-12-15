@@ -14,3 +14,31 @@
 .match-line button{padding:6px}
 .match-connect{border-top:1px solid var(--directory-line);margin-top:16px;padding-top:12px}
 .match-connect button{flex:1;text-transform:none!important}
+.course-app .engine-studio .course-panel{background:var(--surface);padding:14px;border-radius:6px;overflow:auto;min-width:0}
+.engine-studio .course-board-holder{position:relative;overflow:visible}
+.eval-strip{position:absolute;inset:0 auto 0 -13px;width:10px;border-radius:4px;box-shadow:0 0 0 1px #8886}
+.engine-studio .review-tools,.engine-studio .engine-header,.engine-studio .review-nav,.engine-studio .analysis-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--wash);padding:6px 9px;border-radius:5px}
+.engine-studio .review-tools strong,.engine-studio .engine-value{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.engine-studio small{opacity:.75}
+.engine-studio .review-tools button{margin-left:auto}
+.engine-studio .match-line{display:flex;gap:1px;padding:8px 0;border-block-start:1px solid var(--directory-line)}
+.engine-studio .match-line strong{width:100%;font-size:14px;padding:4px 6px}
+.engine-studio .match-line+.match-line strong{color:#168660}
+.engine-studio .match-line:first-of-type strong{color:#d25538}
+.course-app .engine-studio .course-panel :is(.match-line,.engine-pv,.analysis-moves,.analysis-controls,.review-nav) button{font:600 15px/1.5 system-ui;text-transform:none;padding:5px 8px;min-height:32px;border-radius:3px;box-shadow:none}
+.course-app .engine-studio .course-panel :is(.review-nav,.analysis-controls) button{flex:1;font-size:17px}
+.course-app .engine-studio .analysis-engine{padding:0;border:none;background:none}
+.engine-studio .engine-pv{display:flex;flex-wrap:wrap;gap:0}
+.engine-studio .analysis-controls,.engine-studio .review-nav{position:sticky;bottom:0;z-index:2}
+@media(min-width:751px){.engine-studio .course-panel{align-self:stretch}.engine-studio .course-panel:has(.analysis-engine){display:flex;flex-direction:column}.course-app .engine-studio .course-panel .analysis-controls{margin:auto 0 0}}
+@media(max-width:750px){.eval-strip{left:-6px;width:5px}.course-app .engine-studio .course-panel{padding:9px}}
+.course-app .engine-studio .course-panel .analysis-controls{display:flex;flex-wrap:nowrap;gap:2px;position:static}
+.course-app .engine-studio .course-panel .analysis-controls button{font-size:14px;min-width:0;padding:5px 2px;white-space:normal;line-height:1.2}
+.course-app .engine-studio .course-panel .analysis-controls button:nth-child(n+5){flex:2}
+.course-app .engine-studio .engine-pv{flex-wrap:nowrap;overflow-x:auto;min-height:36px}
+.engine-studio .match-line:not(.match-line+.match-line) strong{color:#c14e32}
+.course-app .cloud-panel .google-auth{width:100%;margin-bottom:12px;background:white;color:#243340;border:1px solid #bec9d3;text-transform:none}
+.course-app .engine-studio .course-panel .engine-pv button{flex:0 0 auto;white-space:nowrap;word-break:normal;width:auto;min-width:max-content}
+.course-app .engine-studio .course-panel .engine-pv{flex-shrink:0;max-width:100%;height:40px}
+.course-app .engine-studio .course-panel .analysis-controls{position:sticky;bottom:0;background:var(--surface)}
+.course-app .engine-studio .course-panel .analysis-moves{min-height:44px}

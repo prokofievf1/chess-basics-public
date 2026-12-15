@@ -233,6 +233,35 @@ window.ChessCloud=(()=>{
  document.addEventListener('visibilitychange',()=>ready&&sync());
  if(uid&&typeof setInterval==='function')setInterval(()=>{if(ready&&!document.hidden)sync()},120000);
 
+ const googleKey='cb-google-verifier';
+ const hosted=()=>location.origin==='https://prokofievf1.github.io'&&location.pathname.startsWith('/chess-basics-public/');
+ async function google(){
+   const settings=await request('/auth/v1/settings');
+   if(!settings.external?.google)return status(t('此项目尚未启用 Google 登录，请先用邮箱登录。','此專案尚未啟用 Google 登入，請先用信箱登入。','Google sign-in is not enabled. Use email for now.'));
+   if(!hosted())return status(t('请在网页版使用 Google 登录。','請在網頁版使用 Google 登入。','Use Google sign-in on the website.'));
+   const encode=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+   const verifier=encode(crypto.getRandomValues(new Uint8Array(48)));
+   const challenge=encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+   sessionStorage.setItem(googleKey,json({verifier,now:Date.now()}));
+   location.assign(origin+'/auth/v1/authorize?'+new URLSearchParams({provider:'google',redirect_to:location.origin+location.pathname,code_challenge:challenge,code_challenge_method:'s256'}))
+ }
+ if(!uid&&hosted()&&sessionStorage.getItem(googleKey)){
+   const query=new URLSearchParams(location.search);
+   if(query.has('code')&&!query.has('state')){
+     const pending=JSON.parse(sessionStorage.getItem(googleKey));
+     sessionStorage.removeItem(googleKey);
+     history.replaceState(null,'',location.pathname);
+     window.addEventListener('load',async()=>{
+       try{
+         if(Date.now()-pending.now>600000)throw Error();
+         const result=await request('/auth/v1/token?grant_type=pkce',{auth_code:query.get('code'),code_verifier:pending.verifier});
+         if(!result.access_token||!result.user?.id||read())throw Error();
+         delete result.provider_token;delete result.provider_refresh_token;
+         localStorage.setItem(key,json(result));location.reload()
+       }catch{panel();status(t('Google 登录未完成，请重试。','Google 登入未完成，請重試。','Google sign-in failed. Try again.'))}
+     },{once:true})
+   }
+ }
  function panel(){
    const d=document.createElement('dialog');d.className='cloud-panel';
    d.innerHTML='<form><h3></h3><p></p><input type="email" autocomplete="email" required><input type="password" minlength="8" required><div role="status" id="cloud-status"></div><footer></footer></form>';
@@ -274,6 +303,8 @@ window.ChessCloud=(()=>{
        try{await request('/auth/v1/logout?scope=local',{},session.access_token)}finally{location.reload()}
      });
    }else{
+     const provider=button(t('使用 Google 登录','使用 Google 登入','Continue with Google'),async()=>{try{await google()}catch{status(t('无法连接 Google 登录服务','無法連線 Google 登入服務','Google sign-in unavailable'))}});
+     provider.classList.add('google-auth');email.before(provider);
      action=button(t('登录','登入','Sign in'),()=>auth(false),true);
      button(t('注册','註冊','Register'),()=>auth(true));
    }

@@ -344,7 +344,7 @@ const GameReview=(()=>{
    else if(last)readAccount(last.network,last.user).then(p=>{if(p&&!profile&&wrap.isConnected){profile=p;refresh()}}).catch(e=>{report.textContent=fail(e)})
  }
  function exercise(){
-   app.className='course-screen';
+   app.className='course-screen engine-studio';
    const q=selected,b=new Chess(q.fen),header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel');
    header.append(make('h1','','vs '+q.opponent),btn('← '+title(),open));
    grid.append(holder,panel);app.append(header,grid);
@@ -374,12 +374,23 @@ const GameReview=(()=>{
    if(!solved){
      panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])),btn(StudyCoach.t('revealMove'),()=>{solved=true;q.done=false;q.missed=true;saveAnswer(q);pv=q.best.moves;cursor=1;render()}))
    }else{
-     const score=v=>v.kind==='mate'?'#'+v.score:(v.score/100).toFixed(2);
+     const score=v=>{const n=v.score*(q.side==='b'?-1:1);return v.kind==='mate'?(n<0?'−':'')+'#'+Math.abs(n):(n>0?'+':'')+(n/100).toFixed(2)};
+     const tools=make('div','review-tools');
+     const inspect=()=>{analysis={standalone:true,returnMode:'match-review',fen:q.fen,orientation:q.side,engineOn:true,
+       lines:[{label:'bestLine',moves:q.best.moves.slice()},{label:'playedLine',moves:q.played.moves.slice()}],selected:pv===q.played.moves?1:0,ply:cursor};
+       if(pv!==q.played.moves&&pv!==q.best.moves){analysis.lines.push({label:'exploreLine',moves:pv.slice()});analysis.selected=2}
+       mode='analysis';render()};
+     tools.append(make('strong','',score(q.best)),make('small','','Stockfish'),btn(t('analyze'),inspect));
+     panel.prepend(tools);
      for(const [label,line] of [[T('实战','實戰','Played'),q.played],[T('推荐','推薦','Best'),q.best]]){
        const row=make('div','match-line'),board=new Chess(q.fen);row.append(make('strong','',label+' '+score(line)));
-       line.moves.slice(0,12).forEach((u,i)=>{playUci(board,u);row.append(btn(board.history().at(-1),()=>{pv=line.moves;cursor=i+1;render()},pv===line.moves&&cursor===i+1))});panel.append(row)
+       line.moves.slice(0,12).forEach((u,i)=>{playUci(board,u);row.append(btn(((i+(q.side==='b'?1:0))%2===0?Number(q.fen.split(' ')[5])+Math.floor((i+1)/2)+'. ':i===0?'… ':'')+board.history().at(-1),()=>{pv=line.moves;cursor=i+1;render()},pv===line.moves&&cursor===i+1))});panel.append(row)
      }
-     panel.append(btn(t('startPosition'),()=>{cursor=0;render()}),btn(StudyCoach.t('tryAgain'),()=>practice(q)));
+     const nav=make('div','review-nav');
+     for(const [glyph,n] of [['⏮',0],['‹',cursor-1],['›',cursor+1],['⏭',pv.length]]){
+       const key=btn(glyph,()=>{cursor=n;render()});key.disabled=n<0||n>pv.length||n===cursor;nav.append(key)
+     }
+     panel.append(nav,btn(StudyCoach.t('tryAgain'),()=>practice(q)));
      const next=profile.puzzles.find(a=>!a.done&&a!==q);
      if(next)panel.append(btn(t('next'),()=>practice(next),true))
    }
