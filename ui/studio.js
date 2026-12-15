@@ -12,17 +12,6 @@ const Studio=(()=>{
    }
    $('help').onclick=()=>go('help');
  }
- function diagram(fen){
-   const el=make('span','study-map');el.setAttribute('aria-hidden','true');
-   const [ranks,turn]=fen.split(' ');let i=0;
-   for(const ch of ranks.replaceAll('/','')){
-     if(+ch){i+=+ch;continue}
-     const j=turn==='b'?63-i:i,icon=make('i');
-     icon.style.cssText='grid-area:'+(1+(j>>3))+'/'+(1+j%8)+';background-image:var(---'+(ch===ch.toUpperCase()?'white':'black')+'-'+themeRoles[ch.toUpperCase()].toLowerCase()+')';
-     el.append(icon);i++
-   }
-   return el
- }
  function screen(title,back){
    app.className='course-screen engine-studio';
    const header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel study-panel');
@@ -103,5 +92,5 @@ const Studio=(()=>{
    ].forEach((pair,i)=>copy[i].splice(0,2,...pair));
    copy.forEach((row,i)=>{const d=make('details'),j=language<2?0:2;d.open=i===0;d.append(make('summary','',row[j]),make('p','',row[j+1]));box.append(d)})
  }
- return {help,nav,manual,diagram,explorer,go,directory,screen,mount,L,uci}
+ return {home,help,nav,manual,explorer,go,directory,screen,mount,L,uci}
 })();

@@ -14,13 +14,6 @@ body.course-app #course.lp-space .button:not(.button-empty),#course .lp-rated in
 #course.lp-space .button.button-empty,#course.lp-space .lp-info strong{color:var(--signal);background:var(--space)}
 .training-hub .hub-card,.eg-directory .eg-chapter,.mist-source{background:linear-gradient(150deg,color-mix(in srgb,var(--beam) 12%,var(--surface)),var(--surface) 56%);border-top:2px solid color-mix(in srgb,var(--accent) 45%,var(--surface))}
 .training-hub .hub-card svg{filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--accent) 25%,transparent))}
-.study-map{display:inline-grid;width:88px;aspect-ratio:1;flex:none;grid-template:repeat(8,1fr)/repeat(8,1fr);background:var(--board-art) 0 0/var(--board-art-size);border-radius:5px;overflow:hidden}
-.study-map i{background:center/contain no-repeat}
-.eg-directory .eg-row strong .study-map{float:left;width:76px;margin:0 12px 8px 0}
-.eg-directory .eg-row:has(.study-map){display:flow-root}
-.eg-directory .eg-chapter:has(.study-map){display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto auto;gap:8px 14px;align-items:center}
-.eg-chapter .study-map{grid-row:1/3;width:clamp(60px,6vw,92px)}
-.eg-chapter:has(.study-map) :is(.eg-count,progress){grid-column:1/-1}
 .study-models,.mist-sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:1rem}
 .study-example,.mist-source{display:flex;align-items:center;text-align:left;padding:14px;gap:14px;cursor:pointer;font:inherit;color:var(--directory-text);border:1px solid var(--directory-line);border-radius:14px;background-color:var(--surface);text-transform:none;white-space:normal}
 .study-example:hover,.mist-source:enabled:hover{border-color:var(--accent);background:var(--wash)}
@@ -37,7 +30,7 @@ body.course-app #course.lp-space .button:not(.button-empty),#course .lp-rated in
 .db-list button.button{display:block;text-align:left;white-space:normal;width:100%;padding:12px;border-bottom:1px solid var(--directory-line)}
 .scan-status{margin:0 auto;overflow-wrap:anywhere;color:var(--directory-muted)}
 .scan-status:empty{display:none}
-@media(max-width:600px){.study-models,.mist-sources{margin:10px 0}.study-example .study-map{width:72px}.study-example{padding:8px}.eg-directory .eg-row strong .study-map{width:60px}}
+@media(max-width:600px){.study-models,.mist-sources{margin:10px 0}.study-example{padding:8px}}
 
 
 html[data-page-theme=nova] #course.lp-space .lp-hero:before{background-image:url(nova.svg)}
@@ -45,3 +38,17 @@ html[data-page-theme=nova] #course.lp-space .lp-hero:before{background-image:url
 html[data-page-theme=ember] #course.lp-space .lp-hero:before{background-image:url(ember.svg)}
 
 html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:url(forest.svg)}
+.course-shelf{max-width:1220px;margin:auto}
+.course-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px auto}
+.course-volume{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:clamp(18px,2.1vw,32px);font:inherit;text-align:left;background:var(--surface);color:var(--directory-text);border:1px solid var(--directory-line);border-radius:12px;cursor:pointer;text-transform:none;white-space:normal;line-height:1.55}
+.course-volume:hover,.course-volume:focus-visible{border-color:var(--accent)}
+.course-volume strong{font-size:clamp(20px,1.7vw,27px);line-height:1.35}
+.course-volume span{flex:1;color:var(--directory-muted)}
+.course-volume small:first-child{color:var(--accent);font-weight:700}
+.course-volume progress{width:100%;height:7px;accent-color:var(--accent)}
+.course-intro{grid-column:1/-1;background:var(--surface);color:var(--directory-text);padding:16px 20px;line-height:1.75;border-radius:10px;border:1px solid var(--directory-line)}
+.course-intro summary{cursor:pointer;font-weight:650}
+.course-intro p{margin:10px 0 0}
+#course .study-models{display:flex;flex-direction:column;gap:0}
+#course .study-example{display:block;color:var(--accent);border:0;border-top:1px solid var(--directory-line);border-radius:0;text-align:left;padding:12px 0;white-space:normal}
+@media(max-width:720px){.course-trio{grid-template-columns:1fr;gap:12px;margin:10px auto}.course-volume{gap:6px;padding:16px}.course-volume span{font-size:14px}}

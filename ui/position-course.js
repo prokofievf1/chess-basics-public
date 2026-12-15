@@ -68,7 +68,7 @@ const StrategyCourse=(()=>{
    const fields={x:g.x,y:g.y,a:g.line[0].slice(0,2),z:g.line[0].slice(2,4)};
    return text(positionBook.topics[q.strategy][key]).replace(/\{([axyz])\}/g,(_,name)=>fields[name])
  }
- function explain(q){return format(q,'why')+(q.idx===0?' '+format(q,'model'):'')}
+ function explain(q){const g=details(q);if(g.comment&&!q.mirror)return text(g.comment);return format(q,'why')+(q.idx===0?' '+format(q,'model'):'')}
  function title(id){
    const q=sets[id][0];
    return exam.has(id)?text(testTitle):text(positionBook.topics[q.strategy].title)+' · '+text(parts[q.part])
@@ -155,7 +155,7 @@ const StrategyCourse=(()=>{
        const models=make('div','study-models');
        demos.get(id).forEach((eg,i)=>{
          const card=button('',()=>previewLesson(id,i),'study-example');
-         card.append(Studio.diagram(eg.fen),make('span','',Studio.L('查看例局','查看例局','View game')+' '+(i+1)+' · '+caption(eg)));
+         card.append(make('span','',Studio.L('查看例局','查看例局','View game')+' '+(i+1)+' · '+caption(eg)));
          models.append(card)
        });
        section.append(models);contents.insertBefore(section,row)
@@ -202,6 +202,9 @@ const StrategyCourse=(()=>{
        for(const sq of squares)if(p.attackers(sq,p.get(z).color).includes(z))ring(sq);
        break
      }
+     case 'rPawn':case 'rMinor':case 'rCheck':case 'eCheck':case 'eKing':case 'eRaid':case 'eMinor':case 'eLever':case 'pPush':case 'pGain':arrow(z,x,'red');break;
+     case 'rLink':case 'rCover':case 'pCenter':case 'pLink':case 'pAnchor':case 'eEscort':arrow(z,x);break;
+     case 'eNear':case 'pStorm':case 'rSemi':ring(x);ring(z,'green');break;
      default:ring(z,'green')
    }
    ground.setAutoShapes(shapes)

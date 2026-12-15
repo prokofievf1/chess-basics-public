@@ -142,7 +142,7 @@ const GameReview=(()=>{
      try{move=b.move(g.moves[i])}catch{return false}
      if(!own||i<(p.resume[g.id]||0))continue;
      message='vs '+g.opponent+' · '+(1+(i>>1))+(own&&g.side==='b'?'... ':'. ')+move.san+' · '+(i+1)+' / '+g.moves.length;update();
-     while(!stop&&typeof Mistakes!=='undefined'&&!['hub','match-review','help','basics','menu'].includes(mode))await new Promise(r=>setTimeout(r,700));
+     while(!stop&&typeof Mistakes!=='undefined'&&!['hub','match-review','help','basics','volume','end-shelf','menu'].includes(mode))await new Promise(r=>setTimeout(r,700));
      if(stop)return;
      const result=await engineSearch(fen,move.from+move.to+(move.promotion||''));
      if(result.terminal)return false;

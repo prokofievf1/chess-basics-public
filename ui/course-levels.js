@@ -1,0 +1,83 @@
+'use strict';
+const Courses=(()=>{
+ const L=Studio.L;
+ const names=[
+ ['从零开始','從零開始','From scratch'],
+ ['计算与战术','計算與戰術','Calculation and tactics'],
+ ['局面与战略','局面與戰略','Positional play and strategy'],
+ ['必备残局理论','必備殘局理論','Essential theory'],
+ ['实战残局','實戰殘局','Practical endgames'],
+ ['高阶残局理论','高階殘局理論','Advanced theory']
+ ];
+ const descriptions=[
+ ['棋子走法、特殊规则、一步杀和基本杀王。','棋子走法、特殊規則、一步殺和基本殺王。','Rules, special moves, mate in one and basic mates.'],
+ ['寻找候选着，计算对手的反击，在实战中发现战术。','尋找候選著，計算對手的反擊，在實戰中發現戰術。','Find candidates, calculate the reply and spot tactical patterns.'],
+ ['评估局面，识别优势，选择计划并检验对手的反制。','評估局面，識別優勢，選擇計畫並檢驗對手的反制。','Assess strengths, choose a plan and test it against counterplay.'],
+ ['关键格、对王、后与轻子对兵、车兵对车。','關鍵格、對王、后與輕子對兵、車兵對車。','Key squares, opposition, stopping pawns and rook endings.'],
+ ['从大师对局学习王的路线、车的活跃性和兵的竞速。','從大師對局學習王的路線、車的活躍性和兵的競速。','Study king routes, rook activity and pawn races in master games.'],
+ ['复杂兵形、堡垒、异种子力和精确的攻守次序。','複雜兵形、堡壘、異種子力和精確的攻守次序。','Complex pawn structures, fortresses, imbalances and precise defence.']
+ ];
+ const guide=[
+ [['先判断王是否安全','先判斷王是否安全','Check king safety first'],['每走一步都要保证自己的王安全。被将军时，依次检查能否吃掉将军的棋子、挡住攻击线或移王。找一步杀时，把这三种办法替对手各试一次。若王没被将军却无棋可走，就是逼和。','每走一步都要保證自己的王安全。被將軍時，依次檢查能否吃掉將軍的棋子、擋住攻擊線或移王。找一步殺時，把這三種辦法替對手各試一次。若王沒被將軍卻無棋可走，就是逼和。','When in check, try capturing the checking piece, blocking the line or moving the king. To verify a mate, try all three for the defender. No legal moves without check means stalemate.']],
+ [['从一步杀到计算变化','從一步殺到計算變化','From one move to a variation'],['先问对手上一步离开了哪条线，哪枚棋子失去了保护。列出将军、吃子和直接威胁。对每个候选着，先替对手找最强的将军和反吃。比如马将军同时捉车，若对方能直接吃马，捉双就不成立。算到双方都没有强制手段，再比较子力和王的安全。','先問對手上一步離開了哪條線，哪枚棋子失去了保護。列出將軍、吃子和直接威脅。對每個候選著，先替對手找最強的將軍和反吃。例如馬將軍同時捉車，若對方能直接吃馬，捉雙就不成立。算到雙方都沒有強制手段，再比較子力和王的安全。','Which line opened on the last move? Which piece lost a defender? List checks, captures and direct threats. For each candidate look for the strongest countercheck or recapture. A knight fork on king and rook fails if the knight can be taken. Compare material and king safety when the forcing moves end.']],
+ [['从判断到计划','從判斷到計畫','From evaluation to a plan'],['先排除直接威胁。比较子力、王的安全、兵形、空间和最差的棋子。多兵和弱格能持续一段时间，出子领先和开放线的先手却可能转瞬即逝。把优势说成一个具体目标，例如侵入第七横线。再从目标倒推，哪一格能进去，谁守着它，能否先交换守子？最后替对手找一步破坏计划的反击。','先排除直接威脅。比較子力、王的安全、兵形、空間和最差的棋子。多兵和弱格能持續一段時間，出子領先和開放線的先手卻可能轉瞬即逝。把優勢說成一個具體目標，例如侵入第七橫線。再從目標倒推，哪一格能進去，誰守著它，能否先交換守子？最後替對手找一步破壞計畫的反擊。','Rule out immediate threats. Compare material, king safety, structure, space and the least active piece. A weak square may last. A lead in development can vanish in a move. Work backwards from a goal such as reaching the seventh rank. Which entry square is available? Can you trade its defender? Test your plan against an active reply.']],
+ [['先看升变格','先看升變格','Start at the promotion square'],['先看两王离升变格多远，再判断谁走棋。车兵对车时，强方王若已在兵前，考虑架桥挡将。守方王占住兵前的格子时，可先用车沿第三横线限制敌王，等兵推进失去掩护再从后方将军。','先看兩王離升變格多遠，再判斷誰走棋。車兵對車時，強方王若已在兵前，考慮架橋擋將。守方王佔住兵前的格子時，可先用車沿第三橫線限制敵王，等兵推進失去掩護再從後方將軍。','Count king moves to promotion and check whose turn it is. With the stronger king in front, consider building a bridge against checks. If the defending king blocks the pawn, the rook can guard its third rank until the pawn advances, then check from behind.']],
+ [['实战中怎样选择','實戰中怎樣選擇','Making a practical choice'],['先假想双方的车都被换掉，数清两王到关键格的步数，别漏掉兵首步走两格和升变带将。如果兵残局不利，就要保留活跃的车。每次吃兵前都比较另一条路线，对手能不能趁机用将军抢先，或者在另一翼制造更快的通路兵？','先假想雙方的車都被換掉，數清兩王到關鍵格的步數，別漏掉兵首步走兩格和升變帶將。如果兵殘局不利，就要保留活躍的車。每次吃兵前都比較另一條路線，對手能不能趁機用將軍搶先，或者在另一翼製造更快的通路兵？','Imagine trading the rooks. Count king moves to key squares, double pawn steps and promotions with check. Keep an active rook if the pawn ending is lost. Before taking a pawn, compare the time your opponent gains for checks or for creating a distant passer.']],
+ [['排除防守资源','排除防守資源','Test defensive resources'],['先确定守方想守住的阵形，再倒推如何逼它离开。把每个等着算进去，尤其检查换边将军、弃子逼和和错误颜色的象。若强行推进只会封死入口，尝试换一个进入方向，或让对手先动兵。','先確定守方想守住的陣形，再倒推如何逼它離開。把每個等著算進去，尤其檢查換邊將軍、棄子逼和和錯誤顏色的象。若強行推進只會封死入口，嘗試換一個進入方向，或讓對手先動兵。','Identify the defensive formation and work backwards to dislodge it. Count spare tempi. Check for switches of checking distance, stalemate sacrifices and wrong-coloured bishops. If pushing closes your entry point, switch wings or force the defender to move a pawn first.']]
+ ];
+ const label=i=>L(i<3?'新手课程 ':'残局课程 ',i<3?'新手課程 ':'殘局課程 ',i<3?'Beginner course ':'Endgame course ')+(i%3+1);
+ const name=i=>label(i)+' · '+L(...names[i]);
+ const level=p=>p<7?0:p<pages.length-positionBook.books.length?1:positionBook.books[p-pages.length+positionBook.books.length]?.practical?4:2;
+ const list=i=>pages.map((_,p)=>p).filter(p=>level(p)===i).sort((a,b)=>order(a)-order(b));
+ const order=p=>{
+   const topics=positionBook.books,first=pages.length-topics.length,k=topics[p-first]?.keys[0];
+   const before={pCenter:'develop',pLink:'develop',pStorm:'hole',pPush:'chain',rOpen:'entry',rLink:'entry',rPawn:'entry',rInvade:'prevent'};
+   return before[k]?first+topics.findIndex(b=>b.keys.includes(before[k]))-0.5:p
+ };
+ function intro(i){
+   const box=make('details','course-intro');box.open=true;
+   box.append(make('summary','',L(...guide[i][0])),make('p','',L(...guide[i][1])));
+   if(i===1)box.append(button(coachText('guide')+' →',openCalculationGuide,'button button-empty'));return box
+ }
+ function shelf(end){
+   app.className='eg-menu course-shelf';
+   const head=make('div','course-heading'),grid=make('div','course-trio');
+   head.append(make('h1','',hubLabels[language][end?2:0]),button('← '+Studio.home(),showHub,'button button-empty'));
+   app.append(head,grid);
+   for(const i of end?[3,4,5]:[0,1,2]){
+     const ids=list(i).flatMap(p=>pages[p]);
+     const [done,total]=ids.length?[ids.filter(completed).length,ids.length]:Endgames.open.stats(i);
+     const card=button('',()=>enter(i),'course-volume');
+     const bar=make('progress');bar.max=total;bar.value=done;
+     const unit=ids.length?L('组','組','sets'):L('条路线','條路線','lines');
+     card.append(make('small','',label(i)),make('strong','',L(...names[i])),make('span','',L(...descriptions[i])),make('small','',done+' / '+total+' '+unit+' · '+Math.floor(100*done/total)+'%'),bar);
+     grid.append(card)
+   }
+ }
+ function enter(i){
+   if(i===3||i===5)return Endgames.open.level(i);
+   page=list(i)[0];Studio.go('volume')
+ }
+ function theory(i,g,fallback){
+   const extra={
+     rookPawn:i===3?L('先判断守王能否站到兵前，再选架桥或从后将军。回看时把车的横线位置与兵的位置一起记。','先判斷守王能否站到兵前，再選架橋或從後將軍。回看時把車的橫線位置與兵的位置一起記。','Check whether the defending king can get in front. Relate the rook’s rank to the pawn before choosing a bridge or rear checks.'):L('先找守车从长边将军的距离，再看攻王能否借兵躲将。遇到边兵时重算短边空间，不能照搬中兵的架桥路线。','先找守車從長邊將軍的距離，再看攻王能否借兵躲將。遇到邊兵時重算短邊空間，不能照搬中兵的架橋路線。','Count checking distance on the long side. Can the king shelter behind its pawn? With a rook pawn the missing file changes the usual bridge.'),
+     pawns:i===3?L('双方各数一次升变步数。先判断敌王能否赶到，再考虑兵的接触。','雙方各數一次升變步數。先判斷敵王能否趕到，再考慮兵的接觸。','Count both promotion races and check whether either king can catch the pawn.'):L('逐一排除对方拒绝吃兵的变化。算到升变后第一次将军结束，再判断哪方能留下新后。','逐一排除對方拒絕吃兵的變化。算到升變後第一次將軍結束，再判斷哪方能留下新后。','Include lines where the capture is declined. Calculate beyond promotion to the first check and see which queen survives.'),
+     block:i===3?L('先查象能否控制升变格，马需要几跳才能到。再看王能否保护封锁子。','先查象能否控制升變格，馬需要幾跳才能到。再看王能否保護封鎖子。','Check the bishop’s colour or count the knight jumps to promotion. Can the king protect the blockader?'):L('从升变格反推轻子的必经点。逐一计算赶子、封路和弃子后只剩双王的例外。','從升變格反推輕子的必經點。逐一計算趕子、封路和棄子後只剩雙王的例外。','Trace the blockader’s route backwards from promotion. Test deflections, interference and sacrifices leaving bare kings.')
+   };
+   return extra[g]||fallback
+ }
+ function chapter(i,g,base){
+   if(i!==5)return base;
+   const titles={
+     rookPawn:['车兵对车的侧将与防守距离','車兵對車的側將與防守距離','Rook and pawn versus rook: checking distance'],
+     block:['轻子封锁与精确的弃子时机','輕子封鎖與精確的棄子時機','Blockades and timed sacrifices'],
+     race:['车与通路兵的极限竞速','車與通路兵的極限競速','Rook versus passers: critical tempi'],
+     pawns:['兵残局的复杂突破与反突破','兵殘局的複雜突破與反突破','Pawn breaks and counterbreaks'],
+     one:['王兵残局的精确走法次序','王兵殘局的精確走法次序','King and pawn: precise move orders'],
+     queen:['后对兵的连续将军与逼和资源','后對兵的連續將軍與逼和資源','Queen versus pawns: checks and stalemate'],
+     pair:['多兵对王的精确推进次序','多兵對王的精確推進次序','Multiple pawns: timing the advances']
+   };
+   return titles[g]&&language<3?L(...titles[g]):base
+ }
+ return {level,list,enter,shelf,intro,name,theory,chapter}
+})();

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {Chess}=require('./ui/vendor/chess.cjs');
 const ctx={Chess,courseLocales:{themes:{},wording:{}},studyPages:new Map(),studyGroups:{},language:0};
-const src=['position-bank','position-course'].map(p=>fs.readFileSync('ui/'+p+'.js','utf8')).join('\n');
+const src=['position-bank','course-extension','position-course'].map(p=>fs.readFileSync('ui/'+p+'.js','utf8')).join('\n');
 const S=vm.runInNewContext(src+'\nStrategyCourse',ctx),chapters=[];
 S.register(chapters);
 const origins=new Set(),games=new Set(),positions=new Set(),topics={},kinds=[0,0,0,0];
@@ -53,9 +53,9 @@ for(const [,keys] of chapters){
    for(const q of qs){verify(q);kinds[q.mirror]++;if(!q.mixed)topics[q.strategy]=(topics[q.strategy]||0)+1}
  }
 }
-assert.equal(chapters.length,12);assert.equal(Object.keys(topics).length,37);
+assert.equal(chapters.length,22);assert.equal(Object.keys(topics).length,67);
 assert(Object.values(topics).every(n=>n===64));
-assert.equal(demo,74);assert.equal(test,74);
+assert.equal(demo,134);assert.equal(test,134);
 console.log({chapters:chapters.length,topics:Object.keys(topics).length,sets:Object.keys(S.sets).length,demo,test,games:games.size,originals:origins.size,boards:positions.size,kinds});
 
 function checkPlan(q,g){
@@ -113,6 +113,23 @@ function checkPlan(q,g){
  case 'queens':case 'trade':check(m.captured===m.piece&&line[1].slice(2,4)===z);break;
  case 'king':check(centre(z)<centre(a));break;
  case 'behind':check(passed(x)&&rel(z)<rel(x)&&controls(z,x)&&pawns(who).includes(x));break;
+ case 'pCenter':check(centre(x)===0&&controls(z,x));break;
+ case 'pLink':case 'rLink':case 'rCover':case 'pAnchor':case 'eEscort':check(controls(z,x)&&p.get(x).color===who);break;
+ case 'pGain':case 'rPawn':case 'rMinor':case 'pPush':case 'eRaid':case 'eKing':case 'eMinor':case 'eLever':check(controls(z,x)&&p.get(x).color===enemy);break;
+ case 'pStorm':check(m.piece==='p'&&diff(z,x)<=1&&rel(z)>=4);break;
+ case 'rCenter':check(m.piece==='r'&&diff(z,a)>0&&'de'.includes(z[0])&&rel(z)<=3);break;
+ case 'rOpen':check(diff(z,a)>0&&[...pawns(who),...pawns(enemy)].every(s=>diff(s,z)));break;
+ case 'rSemi':check(diff(z,a)>0&&!diff(z,x)&&pawns(enemy).includes(x)&&pawns(who).every(s=>diff(s,z)));break;
+ case 'rRaise':check(rel(a)===1&&[3,4].includes(rel(z))&&!diff(a,z));break;
+ case 'rSwing':check(diff(a,z)>=3&&rel(z)>1);break;
+ case 'rInvade':check(rel(z)>=6&&rel(a)<6);break;
+ case 'rSeventh':check(rel(z)===7&&rel(a)!==7);break;
+ case 'rCheck':case 'eCheck':check(p.isCheck()&&!m.captured);break;
+ case 'eNear':check(Math.max(diff(z,x),Math.abs(rel(z)-rel(x)))<Math.max(diff(a,x),Math.abs(rel(a)-rel(x))));break;
+ case 'eDeep':check(rel(z)>=6&&!p.isCheck());break;
+ case 'ePass':check(rel(z)>=5&&passed(z));break;
+ case 'eSwap':case 'eTake':check(m.captured==='p'&&z===x);break;
+ case 'eTrade':check(m.piece==='r'&&m.captured==='r');break;
  default:throw Error(q.strategy)
  }
 }

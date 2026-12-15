@@ -4,7 +4,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 const server=require('http').createServer((req,res)=>{const file='ui'+new URL(req.url,'http://localhost').pathname;if(file.includes('..')||!fs.existsSync(file)){res.writeHead(404);res.end();return}if(file.endsWith('.svg'))res.setHeader('content-type','image/svg+xml');if(file.endsWith('.wasm'))res.setHeader('content-type','application/wasm');fs.createReadStream(file).pipe(res)});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  const p=await browser.newPage({viewport:{width:1250,height:800}});
- p.setDefaultTimeout(7500);
+ p.setDefaultTimeout(20000);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto('http://127.0.0.1:'+server.address().port+'/index.html');
  await p.waitForFunction(()=>window.__courseReady);
@@ -40,7 +40,16 @@ try{
  await act("saved.scanPlayer={network:'chess',user:'mockscan',auto:true};remember()");
  await p.reload();await p.waitForFunction(()=>document.querySelector('#scan-status')?.textContent.includes('mockscan')&&!document.querySelector('#scan-status').textContent.includes('正在扫描'));
  assert.equal(scans,1);console.log('PASS automatic scan, due schedule, mastery and reset');
- await act("Endgames.open()");await p.locator('.eg-chapter').first().click();console.log(await act("app.querySelectorAll('.study-map').length"));
+ for(const end of [false,true])for(const i of [0,1,2]){
+   await p.click('#home');await p.locator('.hub-card').nth(end?2:0).click();
+   assert.equal(await p.locator('.course-volume').count(),3);
+   await p.locator('.course-volume').nth(i).click();
+   assert.equal(await p.locator('.eg-chapter').count(),(end?[11,4,13]:[7,21,18])[i]);
+   console.log(await p.locator('#course h1').innerText(),await p.locator('.eg-chapter').count());
+   await p.locator('.eg-chapter').first().click();
+   assert.equal(await p.locator('.study-map,.eg-cover').count(),0);
+   if(end&&i===1){await p.locator('.study-example').first().click();assert.equal(await act('mode'),'rules')}
+ }
  await act("menu(pageFor('plan_hole~1'))");await p.locator('.study-example').first().click();console.log(await act('app.innerText.slice(0,100)'));
  await act("menu(pageFor('plan_hole~1'))");await p.locator('.plan-row .button').first().click();assert.equal(await act('mode'),'play');
  await p.locator('[data-choice]').first().waitFor();

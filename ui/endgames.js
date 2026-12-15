@@ -151,11 +151,14 @@ function bnNote(q,at,k){
 }
 // Use catalogue order, never the filtered list or the current review orientation.
 const positionNumbers=new Map();
-const chapterCounts=new Map();
-for(const q of catalog()){
- const i=(chapterCounts.get(q.group)||0)+1;
- chapterCounts.set(q.group,i);
- positionNumbers.set(q.id,(groupOrder.indexOf(q.group)+1)+'.'+i)
+for(const tier of [3,5]){
+ const rows=catalog().filter(q=>levelFor(q)===tier);
+ let chapter=0;
+ for(const g of groupOrder){
+   const lines=rows.filter(q=>q.group===g);
+   if(lines.length)chapter++;
+   lines.forEach((q,i)=>positionNumbers.set(q.id,chapter+'.'+(i+1)))
+ }
 }
 const motifs={
  doubled:'叠兵的推进|疊兵的推進|Advancing doubled pawns|Postup dvojpěšce|Kaksoissotilaiden eteneminen|Продвижение сдвоенных пешек|Marsz zdwojonych pionów|Vormarsch der Doppelbauern|ダブルポーンの前進',
@@ -171,7 +174,7 @@ const motifs={
 function subject(q){
  if(q.group==='BN')return tr(q.unit!=null?bnUnits[q.unit][0]:bnTests[bnIndex(q)]);
  if(q.group==='one')return pawnPlan(q).label.replace(/ · [a-h][1-8](?= · |$)/,'');
- const key=focus[q.id]||themes[q.id];
+ const key=conceptFor(q);
  if(key)return tr(concepts[key]);
  const pieces=new Chess(q.fen).board().flat().filter(Boolean);
  const pawns=pieces.filter(p=>p.type==='p');
@@ -239,7 +242,24 @@ const go=(s,fn)=>button(tr(s),fn,'button button-empty');
 let replay=null,group=null,playing=false,hint=0,msg='',cursor=null;
 function saveSession(){data().session.updated=Date.now();remember()}
 function update(){if(!replay)saveSession();render()}
-function open(){replay=null;migrate(data());mode='endgames';group=null;playing=false;render()}
+let level=3;
+function conceptFor(q){
+ const tag=focus[q.id]||themes[q.id];
+ return ['lucena','philidor','vancura'].includes(tag)&&q.group!=='rookPawn'?null:tag
+}
+function levelFor(q){
+ const tag=conceptFor(q);
+ if(['lucena','philidor','opposition'].includes(tag))return 3;
+ if(['vancura','short','mined','centurini','fortress','triangle'].includes(tag)||['BN','rb'].includes(q.group))return 5;
+ const decisions=q.steps.filter(t=>t[1]),narrow=decisions.filter(t=>t[1].length===1).length;
+ const material=q.fen.split(' ')[0].replace(/[^a-z]/ig,'').length;
+ const difficulty=decisions.length+narrow+Number(!!q.alternatives)*2+Math.max(0,material-5);
+ return difficulty>=({one:14,pair:13,block:12,queen:13,race:11,rookPawn:10,pawns:10,minor:8,bishops:8,heavy:8,mix:8}[q.group]??10)?5:3
+}
+function open(){replay=null;migrate(data());mode='end-shelf';group=null;playing=false;render()}
+open.level=i=>{level=i;mode='endgames';group=null;playing=false;replay=null;filter='all';render()};
+open.stats=i=>{const set=catalog().filter(q=>levelFor(q)===i);return [set.filter(q=>rec(q).due).length,set.length]};
+
 function resume(){replay=null;playing=true;hint=0;msg='';cursor=null;if(!data().session.updated)saveSession();else remember();render()}
 const slot=s=>s.id+'-'+s.kind;
 const suspended=q=>!!data().suspended?.[q.id];
@@ -474,7 +494,7 @@ function filters(items){
  for(const [key,name] of Object.entries(filterNames)){
    const size=items.filter(q=>matches(q,key)).length;
    if(key!=='all'&&(!size||size===items.length&&filter==='all'))continue;
-   const control=button(tr(name)+' '+size,()=>{filter=key;directoryOffsets.delete(group);render()},'eg-chip');
+   const control=button(tr(name)+' '+size,()=>{filter=key;directoryOffsets.delete(level+'-'+group);render()},'eg-chip');
    control.setAttribute('aria-pressed',String(filter===key));box.append(control)
  }
  return box
@@ -502,24 +522,26 @@ function menu(){
      e.target.textContent=score(e.target.line);observer.unobserve(e.target)
    }
  },{root:app,rootMargin:'500px'}):null;
- const d=data(),all=catalog(),items=group?all.filter(q=>q.group===group):all;
+ const d=data(),all=catalog().filter(q=>levelFor(q)===level),items=group?all.filter(q=>q.group===group):all;
+ const groups=groupOrder.filter(g=>all.some(q=>q.group===g));
+ const chapter=g=>Courses.chapter(level,g,title(g));
  if(group!==filterGroup||!items.some(q=>matches(q,filter))){filter='all';filterGroup=group}
  const heading=make('div','course-heading');
- heading.append(make('h1','',group?title(group):hubLabels[language][2]),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',group?open:showHub));app.append(heading);
+ heading.append(make('h1','',group?chapter(group):hubLabels[language][2]),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',group?()=>open.level(level):open));app.append(heading);
  if(group){
    const picker=make('select','eg-chapter-picker');
    picker.setAttribute('aria-label',hubLabels[language][2]);
-   for(const [i,g] of groupOrder.entries()){
-     const option=make('option','',(i+1)+'. '+title(g));option.value=g;picker.append(option)
+   for(const [i,g] of groups.entries()){
+     const option=make('option','',(i+1)+'. '+chapter(g));option.value=g;picker.append(option)
    }
    picker.value=group;
    picker.onchange=()=>{group=picker.value;render()};
    const controls=make('div','eg-switch');
-   const pos=groupOrder.indexOf(group);
+   const pos=groups.indexOf(group);
    for(const step of [-1,1]){
-     const g=groupOrder[pos+step],arrow=button(step<0?'‹':'›',()=>{group=g;render()},'eg-switch-arrow');
+     const g=groups[pos+step],arrow=button(step<0?'‹':'›',()=>{group=g;render()},'eg-switch-arrow');
      arrow.disabled=!g;
-     arrow.setAttribute('aria-label',g?title(g):step<0?'‹':'›');
+     arrow.setAttribute('aria-label',g?chapter(g):step<0?'‹':'›');
      controls.append(arrow);if(step<0)controls.append(picker)
    }
    heading.replaceChild(controls,heading.firstElementChild)
@@ -528,11 +550,11 @@ function menu(){
  book.append(make('h1','',tr('理论残局精讲|理論殘局精講|Essential Endgame Techniques|Základy koncovek|Loppupelitekniikan perusteet|Основы эндшпильной техники|Podstawy techniki końcówek|Grundlagen der Endspieltechnik|エンドゲームの基本技術')));
  if(group){
    const nav=heading.firstElementChild;
-   const chapters=button(tr('章节|章節|Chapters|Kapitoly|Luvut|Главы|Rozdziały|Kapitel|章')+' ›',open,'eg-crumb');
+   const chapters=button(tr('章节|章節|Chapters|Kapitoly|Luvut|Главы|Rozdziały|Kapitel|章')+' ›',()=>open.level(level),'eg-crumb');
    nav.prepend(chapters);book.append(nav)
  }
  else{heading.firstElementChild.remove();book.append(make('div','',tr('章节|章節|Chapters|Kapitoly|Luvut|Главы|Rozdziały|Kapitel|章')))}
- heading.prepend(make('div','eg-cover'),book);
+ book.firstElementChild.textContent=Courses.name(level);heading.prepend(book);
  const bar=make('div','eg-bar');
  const s=d.session,old=all.find(q=>q.id===s?.id);
  for(const paused of Object.values(d.paused||{})){
@@ -544,17 +566,12 @@ function menu(){
  const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(button(tr('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習')+' · '+retry.length,()=>start(retry,'errors'),'button button-empty eg-retry'))
  const settings=studyControls();settings.open=!!wideDirectory?.matches;rail.append(bar,settings);if(items.some(q=>rec(q).due))rail.append(plan(items));
  const list=make('div',group?'eg-list':'eg-list eg-grid');
+ if(!group)list.append(Courses.intro(level));
  list.append(directoryStats(items));
  if(group){
 
- const intro=make('div','eg-intro');intro.append(make('p','',tr(lessons[group],9)),readingLink(items[0],tr(readingLabel)+' →'));list.append(intro);
+ const intro=make('div','eg-intro');intro.append(make('p','',Courses.theory(level,group,tr(lessons[group],9))),readingLink(items[0],tr(readingLabel)+' →'));list.append(intro);
 
- const models=make('div','study-models');
- for(const q of items.slice(0,2)){
-   const link=readingLink(q,caption(q));link.classList.add('study-example');
-   link.replaceChildren(Studio.diagram(q.fen),make('span','',tr(readingLabel)+' · '+caption(q)));models.append(link)
- }
- list.append(models);
  const chips=filters(items);if(chips.childElementCount>1)list.append(chips);
  items.forEach((q,i)=>{
  if(!matches(q,filter))return;
@@ -562,7 +579,7 @@ function menu(){
  row.dataset.line=q.id;
  const heading=make('strong','');const link=readingLink(q,caption(q));
  const side=tr(q.fen.split(' ')[1]==='w'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番');
- link.prepend(Studio.diagram(q.fen));heading.append(link);
+ heading.append(link);
  const notation=readingLink(q,scores.get(q.id)||'…');
  notation.classList.add('eg-score');
  notation.dataset.turn=q.fen.split(' ')[1];notation.title=side+' · '+tr(readingLabel);
@@ -593,7 +610,7 @@ function menu(){
  row.append(pause);
  const controls=make('div','eg-line-actions');
  controls.append(...row.querySelectorAll('button'));row.append(controls);list.append(row)})
- }else groupOrder.forEach((g,i)=>{
+ }else groups.forEach((g,i)=>{
  const set=items.filter(q=>q.group===g),n=set.filter(q=>rec(q).due).length;
  const row=button('',()=>{group=g;render()},'eg-row');
  const meter=make('progress');meter.max=set.length;meter.value=n;
@@ -602,10 +619,10 @@ function menu(){
  const stats=make('div','eg-count');
  const clock=make('small','eg-due',String(ready));clock.title=tr(filterNames.review);
  stats.append(make('span','',(n===set.length?'✓ ':'')+n+'/'+set.length+' '+tr('路线|路線|variations|variant|muunnelmaa|вариантов|wariantów|Varianten|変化')),clock);
- row.append(Studio.diagram(set[0].fen),make('strong','',(i+1)+'. '+title(g)),make('small','eg-percent',Math.round(100*n/set.length)+'%'),stats,meter);list.append(row)
+ row.append(make('strong','',(i+1)+'. '+chapter(g)),make('small','eg-percent',Math.round(100*n/set.length)+'%'),stats,meter);list.append(row)
  });
  const layout=make('div','eg-directory');layout.append(list,rail);app.append(layout);
- const key=group||'root';
+ const key=level+'-'+(group||'root');
  app.onscroll=()=>{if(mode==='endgames'&&!playing&&layout.isConnected)directoryOffsets.set(key,app.scrollTop)};
  app.scrollTop=directoryOffsets.get(key)||0
 }
@@ -628,7 +645,7 @@ function attemptSteps(q,s){
  return steps
 }
 function theory(q,at,k){
- return q.group==='BN'?bnNote(q,at,k):q.group==='one'?pawnPlan(q).text:notes[focus[q.id]||themes[q.id]]?tr(notes[focus[q.id]||themes[q.id]]):tr(lessons[q.group],9)
+ return q.group==='BN'?bnNote(q,at,k):q.group==='one'?pawnPlan(q).text:notes[conceptFor(q)]?tr(notes[conceptFor(q)]):tr(lessons[q.group],9)
 }
 function previewKey(event){
  if(mode!=='endgames'||!playing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;
@@ -653,7 +670,7 @@ function train(){
  const color=b.turn()==='w'?'white':'black',last=history.at(-1),expected=steps[at]?.[0];
  app.className='course-screen';
  const head=make('div','course-heading'),layout=make('div','course-grid'),left=make('section','course-board-side'),holder=make('div','course-board-holder'),panel=make('section','course-panel eg-panel');
- holder.id='course-board';head.append(make('h1','',caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{group=q.group;replay=null;playing=false;render()}));
+ holder.id='course-board';head.append(make('h1','',caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{level=levelFor(q);group=q.group;replay=null;playing=false;render()}));
  left.append(holder);layout.append(left,panel);app.append(head,layout);
  function error(){
  const mistake=s.branch?.index??at;
@@ -792,7 +809,7 @@ function train(){
    }
    ground.setAutoShapes(marks);
    const actions=make('div','eg-bar eg-reading');
-   const lines=catalog().filter(line=>line.group===q.group),index=lines.findIndex(line=>line.id===q.id);
+   const lines=catalog().filter(line=>line.group===q.group&&levelFor(line)===levelFor(q)),index=lines.findIndex(line=>line.id===q.id);
    if(index>0)actions.append(go('上一局|上一局|Previous position|Předchozí pozice|Edellinen asema|Предыдущая позиция|Poprzednia pozycja|Vorige Stellung|前の局面',()=>readLine(lines[index-1])));
    if(index+1<lines.length)actions.append(go('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面',()=>readLine(lines[index+1])));
    const kind=due(q)?'review':'learn';

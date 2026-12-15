@@ -86,7 +86,8 @@ const law = id => {
   return localized('themes.'+topic+'.1',courseLocales.themes[topic][1]);
 };
 const caseText = (example, field) => localized('cases.'+themeFor(key)+'.'+field,example[field]);
-const lessonTitle = index => t('numberedLesson',index+1,t(pageTitles[index]));
+const lessonNumber=index=>Courses.list(Courses.level(index)).indexOf(index)+1;
+const lessonTitle = index => t('numberedLesson',lessonNumber(index),t(pageTitles[index]));
 const percent = keys => Math.floor(100*keys.filter(completed).length/keys.length);
 const completed = id => Number.isInteger(saved.best[id])||!!saved.migratedComplete?.[id];
 const totalScore = () => carried+scores.reduce((sum,score)=>sum+score,0);
@@ -545,34 +546,36 @@ function studyName(id){
 }
 const sectionName=id=>{
  const lesson=pageFor(id),i=pages[lesson]?.indexOf(id)??-1;
- return i<0?name(id):(lesson+1)+'.'+(i+1)+' — '+studyName(id);
+ return i<0?name(id):lessonNumber(lesson)+'.'+(i+1)+' — '+studyName(id);
 };
 function openBasics(){mode='basics';render()}
 function basicsDirectory(overview){
  app.className='eg-menu basics-directory';
- const ids=overview?pages.flat():pages[page];
+ const level=Courses.level(page),within=Courses.list(level),ids=overview?within.flatMap(p=>pages[p]):pages[page];
  const head=make('div','course-heading'),book=make('div','eg-book lesson-heading');
- book.append(make('h1','',overview?hubLabels[language][0]:lessonTitle(page)));
+ book.append(make('h1','',overview?Courses.name(level):lessonTitle(page)));
  if(overview)book.append(make('div','',basicLabel('chapters')));
  else{
    const nav=make('nav','eg-switch');
    const picker=make('select','eg-chapter-picker lesson-select');
    picker.setAttribute('aria-label',t('chooseLesson'));
-   pages.forEach((_,i)=>picker.append(new Option(lessonTitle(i),String(i))));
+   within.forEach(i=>picker.append(new Option(lessonTitle(i),String(i))));
    picker.value=page;picker.onchange=()=>menu(Number(picker.value));
    for(const step of [-1,1]){
-     const b=button(step<0?'‹':'›',()=>menu(page+step),'eg-switch-arrow');
-     b.disabled=!pages[page+step];b.setAttribute('aria-label',t(step<0?'previousLesson':'nextLesson'));
+     const dest=within[within.indexOf(page)+step];
+     const b=button(step<0?'‹':'›',()=>menu(dest),'eg-switch-arrow');
+     b.disabled=dest===undefined;b.setAttribute('aria-label',t(step<0?'previousLesson':'nextLesson'));
      nav.append(b);if(step<0)nav.append(picker)
    }
    book.append(nav)
  }
- head.append(make('div','eg-cover'),book,button(overview?$('home').textContent:basicLabel('chapters'),overview?showHub:openBasics,'button button-empty'));
+ head.append(book,button(overview?hubLabels[language][level===4?2:0]:basicLabel('chapters'),overview?(level===4?Endgames.open:openBasics):()=>Courses.enter(level),'button button-empty'));
  const layout=make('div','eg-directory'),rail=make('aside','eg-rail'),actions=make('div','eg-actions');
  const list=make('div',overview?'eg-list eg-grid':'eg-list');
  const summary=make('div','eg-overview');
  const meter=make('progress');meter.max=ids.length;meter.value=ids.filter(completed).length;
  summary.append(make('strong','',percent(ids)+'%'),meter,make('span','',meter.value+' / '+ids.length+' '+t('complete')),make('span','',overview?ids.reduce((n,id)=>n+questions[id].length,0)+[' 题',' 題',' exercises',' úloh',' tehtävää',' упр.',' ćw.',' Aufgaben',' 問'][language]:t('lessonCount',ids.reduce((n,id)=>n+questions[id].length,0))));
+ if(overview)list.append(Courses.intro(level));
  list.append(summary);
  const active=ids.includes(saved.location?.key)&&saved.attempts[saved.location.key]?saved.location.key:ids.find(id=>saved.attempts[id]);
  const nextId=active||ids.find(id=>!completed(id));
@@ -581,8 +584,9 @@ function basicsDirectory(overview){
  const studyButton=button(nextId?(active?t('resume'):basicLabel('learn')):t('reviewTopic'),()=>topic(nextId||ids[0]),'button eg-learn');
  const history=button(coachText('history')+' · '+records.length,()=>openReviewLibrary(ids),'button eg-review');
  history.disabled=!records.length;
- const target=Mistakes.due(0).filter(c=>ids.includes(c.topic));
- const review=button(Studio.L('复习','複習','Review')+' · '+target.length,()=>Mistakes.begin(0,ids),'button eg-review');
+ const source=level===4?1:0;
+ const target=Mistakes.due(source).filter(c=>ids.includes(c.topic));
+ const review=button(Studio.L('复习','複習','Review')+' · '+target.length,()=>Mistakes.begin(source,ids),'button eg-review');
  review.disabled=!target.length;
  actions.append(studyButton,review);
  rail.append(actions);
@@ -593,13 +597,14 @@ function basicsDirectory(overview){
  tools.append(button(coachText('guide'),openCalculationGuide,'basic-next'),button($('appearance').textContent,appearance,'basic-next'));
  rail.append(tools);
  layout.append(list,rail);app.append(head,layout);
- if(overview)pages.forEach((keys,i)=>{
+ if(overview)within.forEach(i=>{
+   const keys=pages[i];
    const card=button('',()=>menu(i),'eg-row eg-chapter');
    const progress=make('progress');progress.max=keys.length;progress.value=keys.filter(completed).length;
    const topics=[...new Set(keys.map(themeFor))].map(topic=>localized('themes.'+topic+'.0',courseLocales.themes[topic][0]));
    const count=make('div','eg-count');
    count.append(make('span','',progress.value+' / '+keys.length+' '+t('complete')),make('small','',percent(keys)+'%'));
-   if(StrategyCourse.sets[keys[0]])card.append(Studio.diagram(examples(keys[0])[0].fen));
+
    card.append(make('strong','',lessonTitle(i)),make('small','eg-percent',topics.join(' · ')),count,progress);
    const feature=GameSeminars.badge(i+1);
    if(feature)card.insertBefore(make('small','basic-feature',feature),count);
@@ -616,7 +621,7 @@ function renderMenu(){
     row.classList.toggle('is-done',completed(id));
     row.classList.toggle('is-started',!!saved.attempts[id]);
     const label=make('div','course-row-label');
-    const section=make('span','course-number',(page+1)+'.'+(index+1));
+    const section=make('span','course-number',lessonNumber(page)+'.'+(index+1));
     const details=make('div','course-row-details');
     const title=button(studyName(id),()=>topic(id),'course-topic');
     row.addEventListener('click',event=>{
@@ -699,7 +704,11 @@ function result(){
   app.append(table,button(t('back'),()=>menu(),'button button-empty'),button(t('review'),()=>requestRestart(key)));
   const following=pages[page][pages[page].indexOf(key)+1];
   if(item?.strategy&&following)app.append(button(name(following),()=>topic(following)));
-  else if(page+1<pages.length)app.append(button(lessonTitle(page+1),()=>menu(page+1)));
+  else {
+    const order=Courses.list(Courses.level(page)),next=order[order.indexOf(page)+1];
+    if(next!==undefined)app.append(button(lessonTitle(next),()=>menu(next)));
+    else app.append(button(basicLabel('chapters'),()=>Courses.enter(Courses.level(page))))
+  }
 }
 const hubLabels=[
  ['新手入门','开局训练','残局训练','战术训练','复习错误','从棋子走法到战术与残局','导入棋谱，分章学习与复习','练习基本杀法和残局技巧','识别战术，计算关键走法','集中重练出错的局面','进入课程','开始训练','即将开放'],
@@ -736,12 +745,11 @@ function renderHub(){
     const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
     card.append(svg,make('strong','',i===4?GameReview.title():labels[i]),make('span','hub-summary',i===3?'Lichess · '+labels[8]:labels[5+i]),make('span','hub-action',labels[i>=2?11:10+Math.min(i,2)]));
     if(i===4){card.querySelector('.hub-summary').textContent=Studio.L('实战、战术、残局与课程','實戰、戰術、殘局與課程','Games, tactics, endgames & lessons');card.lastElementChild.id='mist-count'}
-    if(i===2){
-      const wrap=make('div','eg-hub'),shortcuts=make('div','eg-shortcuts');
-      card.lastElementChild.remove();
-      Endgames.hub(shortcuts);
-      wrap.append(card,shortcuts);grid.append(wrap)
-    }else grid.append(card);
+    if(i===2||i===0){
+      card.querySelector('.hub-summary').textContent=i===2?Studio.L('必备理论、实战与高阶残局','必備理論、實戰與高階殘局','Essentials, practical play and advanced theory'):Studio.L('规则、计算与局面战略','規則、計算與局面戰略','Rules, calculation and strategy');
+      card.lastElementChild.textContent=labels[10]
+    }
+    grid.append(card);
   });
   app.append(grid);Mistakes.badge(app);
   const last=saved.location;
@@ -753,7 +761,7 @@ function seminarDirectory(){
   return mode==='hub'||mode==='basics'||mode==='menu'
 }
 function endgameDirectory(){
-  return mode==='hub'||mode==='endgames'&&!Endgames.inTraining();
+  return mode==='hub'||mode==='end-shelf'||mode==='endgames'&&!Endgames.inTraining();
 }
 if(window.ChessCloud?.active){
   const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&(endgameDirectory()||seminarDirectory()||mode==='match-review'||mode==='mistakes'))ChessCloud.sync()};
@@ -791,7 +799,7 @@ function render(){
   if($('promotion').open)$('promotion').close();
   toolbar();
   if(renderedPanelKey?.startsWith('list:'))directoryScroll.set(renderedPanelKey,app.scrollTop);
-  const panelKey=mode==='basics'?'list:basics':mode==='menu'?'list:lesson:'+page:
+  const panelKey=mode==='volume'?'list:volume:'+Courses.level(page):mode==='basics'?'list:basics':mode==='menu'?'list:lesson:'+page:
     mode==='library'?'list:history:'+reviewFilter:[mode,key,number].join(':');
   const panelScroll=panelKey===renderedPanelKey?app.querySelector('.course-panel')?.scrollTop??0:0;
   renderedPanelKey=panelKey;
@@ -813,7 +821,8 @@ function render(){
   if(mode==='opening'){Openings.view();return;}
   if(mode==='endgames'){Endgames.view();return;}
   if(mode==='seminar'){GameSeminars.view();return;}
-  if(mode==='basics'){basicsDirectory(true);return;}
+  if(mode==='basics'||mode==='end-shelf')return Courses.shelf(mode==='end-shelf');
+  if(mode==='volume'){basicsDirectory(true);return;}
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}
   if(mode==='library'){renderReviewLibrary();return;}

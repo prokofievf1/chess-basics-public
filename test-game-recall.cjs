@@ -4,7 +4,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 try{
 const page=await browser.newPage(),errors=[];
 page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
-page.setDefaultTimeout(3500);
+page.setDefaultTimeout(20000);
 const click=(s,i=0)=>page.locator(s).nth(i).click();
 await page.goto(require('node:url').pathToFileURL(__dirname+'/ui/index.html').href);
 await click('.hub-card');

@@ -25,7 +25,7 @@ const Mistakes=(()=>{
      const at=err.ply||0;
      moves=[(path||q.line)[at],...Object.keys(offlineReplies.get(q)?.[at]||{})].filter(Boolean)
    }else if(!q.drill&&!q.answer&&q.count===undefined&&!q.targets)moves=lessonMoves(q,b);
-   return put(0,fen,moves,{topic:id,question:n,value:q.count??q.answer,drill:q.drill,mark:q.mark},seed)
+   return put(q.strategy&&Courses.level(pageFor(id))===4?1:0,fen,moves,{topic:id,question:n,value:q.count??q.answer,drill:q.drill,mark:q.mark},seed)
  }
  function tactic(s){
    const q=s.queue[s.i],b=new Chess(q.fen);
