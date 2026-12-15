@@ -19,7 +19,7 @@ const GameReview=(()=>{
      tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error)
    })
  }
- function fail(e){return T('未完成，可重试','未完成，可重試','Incomplete. Retry')+' · '+e.message}
+ function fail(e){return T('未完成，可重试','未完成，可重試','Incomplete. Retry')+' · '+e.message+' · '+T('也可输入用户名后导入 PGN','也可輸入使用者名稱後匯入 PGN','Or enter the player name and import a PGN')}
  async function get(url,nd=false){
    const headers={Accept:nd?'application/x-ndjson':'application/json'};
    if(url.startsWith('https://lichess.org/api/')&&openingAuth.token)headers.Authorization='Bearer '+openingAuth.token;
@@ -76,18 +76,37 @@ const GameReview=(()=>{
    }
    return true
  }
- async function run(){
+ async function localGames(files){
+   const records=[];
+   for(const file of files){
+     const text=await file.text();
+     for(const pgn of text.replace(/^\uFEFF/,'').split(/(?=^\[Event\s+")/m)){
+       if(!pgn.trim())continue;
+       const tag=k=>new RegExp('^\\['+k+'\\s+"([^"]*)"','m').exec(pgn)?.[1]||'';
+       if(!tag('White')||!tag('Black')||tag('Result')==='*')continue;
+       const site=tag('Link')||tag('Site');
+       const id=/^https:\/\/lichess\.org\/([a-zA-Z0-9]{8})/.exec(site)?.[1];
+       const date=Date.parse((tag('UTCDate')||tag('Date')).replaceAll('.','-'))||0;
+       const url=id||(/^https:\/\/(www\.)?chess\.com\/game\//.test(site)?site:file.name+'-'+date+'-'+Array.from(pgn).reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261));
+       records.push({url,rules:'chess',white:{username:tag('White')},black:{username:tag('Black')},end_time:date/1000,pgn})
+     }
+   }
+   if(!records.length)throw Error(T('没有找到含双方姓名的棋局','找不到含雙方姓名的棋局','No games with player names'));
+   return records
+ }
+ async function run(files){
    if(running||!profile)return;
    const p=profile;
    running=true;stop=false;message=T('读取历史对局…','讀取歷史對局…','Loading games…');refresh();
    try{
      const known=new Set(p.seen),base='https://api.chess.com/pub/player/'+p.user+'/games/';
-     const lich=p.network==='lichess';
-     let months=lich?[]:(await get(base+'archives')).archives.reverse();
+     const lich=!files&&p.network==='lichess';
+     let months=lich||files?[]:(await get(base+'archives')).archives.reverse();
      let until=Date.now();
      while(!stop){
        let batch;
-       if(lich){
+       if(files)batch=await localGames(files);
+       else if(lich){
          batch=await get('https://lichess.org/api/games/user/'+p.user+'?max=50&moves=true&clocks=false&sort=dateDesc&until='+until,true);
          if(!batch.length)break;
          const next=Math.min(...batch.map(g=>g.createdAt))-1;
@@ -103,7 +122,7 @@ const GameReview=(()=>{
          const id=lich?item.id:item.url;
          if(!id||known.has(id)||['started','created'].includes(item.status))continue;
          let game;
-         try{game=normalize(item,p)}catch{}
+         try{game=normalize(item,files?{network:"chess",user:p.user}:p)}catch{}
          const done=game&&await scan(game,p);
          if(done===undefined&&stop)break;
          if(done)p.count++;else p.skipped++;
@@ -111,7 +130,7 @@ const GameReview=(()=>{
          await persist(p);update();
          if(mode==='match-review'&&!selected&&task?.isConnected)showList(task)
        }
-       if(lich&&batch.length<50)break;
+       if(files||lich&&batch.length<50)break;
        if(!stop&&(lich||months.length))await new Promise(r=>setTimeout(r,1100))
      }
      message=stop?T('已暂停','已暫停','Paused'):T('已检查可获取的历史对局','已檢查可取得的歷史對局','Available history checked')
@@ -120,14 +139,14 @@ const GameReview=(()=>{
  }
  function refresh(){if(mode==='match-review'&&!selected)render()}
  function open(){mode='match-review';selected=null;render()}
- async function connect(network,name){
+ async function connect(network,name,files){
    if(running)return;
    const user=name.trim().toLowerCase();
    if(!/^[a-z0-9_-]{2,40}$/.test(user)){message=T('请检查用户名','請檢查使用者名稱','Check username');open();return}
    const id=prefix()+':'+network+':'+user;
    try{
      profile=(await persist({id},false))||{user,network,id,count:0,skipped:0,puzzles:[],resume:{},seen:[]};
-     localStorage.setItem(prefix(),JSON.stringify({network,user}));open();await run()
+     localStorage.setItem(prefix(),JSON.stringify({network,user}));open();await run(files)
    }catch(e){message=fail(e);open()}
  }
  async function restore(){
@@ -152,7 +171,7 @@ const GameReview=(()=>{
  function showList(box){
    box.replaceChildren();
    const list=profile.puzzles.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||b.date-a.date);let offset=0;function more(){for(const q of list.slice(offset,offset+100)){
-     const name=(q.done?'✓ ':q.missed?'↻ ':'')+'vs '+q.opponent+' · '+new Date(q.date).toLocaleDateString()+' · '+(1+(q.ply>>1))+(q.side==='b'?'...':'.');
+     const name=(q.done?'✓ ':q.missed?'↻ ':'')+'vs '+q.opponent+' · '+(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+(1+(q.ply>>1))+(q.side==='b'?'...':'.');
      box.append(btn(name,()=>practice(q)))
    }
  offset+=100;if(offset<list.length){const next=btn(t('next'),()=>{next.remove();more()});box.append(next)}}more()
@@ -169,7 +188,10 @@ const GameReview=(()=>{
    form.onsubmit=e=>{e.preventDefault();connect(network.value,name.value)};
    form.append(network,name,submit);
    const auth=btn(T('授权 Lichess','授權 Lichess','Authorize Lichess')+(openingAuth.available?'':' ↗'),authorize);
-   wrap.append(make('h1','',title()),form,auth);
+   const file=make('input');file.type='file';file.multiple=true;file.accept='.pgn,.txt';file.hidden=true;
+   const upload=btn(T('导入对局 PGN','匯入對局 PGN','Import game PGN'),()=>{if(form.reportValidity())file.click()});
+   upload.disabled=running;file.onchange=()=>{if(file.files.length)connect(network.value,name.value,[...file.files])};
+   wrap.append(make('h1','',title()),form,auth,upload,file);
    if(running){
      name.disabled=network.disabled=submit.disabled=auth.disabled=true;
      wrap.append(btn(T('暂停分析','暫停分析','Pause scan'),()=>{stop=true;controller?.abort()}))
@@ -207,7 +229,7 @@ const GameReview=(()=>{
      if(choices.length===1)return answer(choices[0]);
      const dlg=$('promotion');dlg.replaceChildren(...choices.map(m=>btn(m.san,()=>{dlg.close();answer(m)})));dlg.oncancel=render;dlg.showModal()
    }}}});
-   panel.append(make('h2','',title()),make('p','',new Date(q.date).toLocaleDateString()+' · '+turnText(q.side)),make('strong','',notice));
+   panel.append(make('h2','',title()),make('p','',(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+turnText(q.side)),make('strong','',notice));
    if(!solved){
      panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])),btn(StudyCoach.t('revealMove'),()=>{solved=true;q.missed=true;persist(profile).catch(e=>message=fail(e));pv=q.best.moves;cursor=1;render()}))
    }else{
