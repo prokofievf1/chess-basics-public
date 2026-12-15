@@ -1,6 +1,6 @@
 'use strict';
 const Courses=(()=>{
- const L=Studio.L;
+ const L=studyLexicon.label;
  const names=[
  ['从零开始','從零開始','From scratch'],
  ['计算与战术','計算與戰術','Calculation and tactics'],

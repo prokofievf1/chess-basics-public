@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {Chess}=require('./ui/vendor/chess.cjs');
 const ctx={Chess,courseLocales:{themes:{},wording:{}},studyPages:new Map(),studyGroups:{},language:0};
-const src=['position-bank','course-extension','position-course'].map(p=>fs.readFileSync('ui/'+p+'.js','utf8')).join('\n');
+const src=['position-bank','course-extension','study-language','position-course'].map(p=>fs.readFileSync('ui/'+p+'.js','utf8')).join('\n');
 const S=vm.runInNewContext(src+'\nStrategyCourse',ctx),chapters=[];
 S.register(chapters);
 const origins=new Set(),games=new Set(),positions=new Set(),topics={},kinds=[0,0,0,0];
@@ -39,7 +39,7 @@ function verify(q){
  }else{
    assert(!origins.has(unique));origins.add(unique);games.add(g.game)
  }
- for(const l of [0,1,2]){
+ for(const l of [0,1,2,3,4,5,6,7,8]){
    ctx.language=l;
    for(const msg of [S.explain(q),S.format(q,'ask'),S.caption(q)])assert(msg&&!/[{}�]|undefined/.test(msg),msg)
  }

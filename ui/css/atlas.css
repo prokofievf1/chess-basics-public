@@ -52,3 +52,20 @@ html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:u
 #course .study-models{display:flex;flex-direction:column;gap:0}
 #course .study-example{display:block;color:var(--accent);border:0;border-top:1px solid var(--directory-line);border-radius:0;text-align:left;padding:12px 0;white-space:normal}
 @media(max-width:720px){.course-trio{grid-template-columns:1fr;gap:12px;margin:10px auto}.course-volume{gap:6px;padding:16px}.course-volume span{font-size:14px}}
+
+.game-reader{position:relative;line-height:1.55;min-width:0;margin:8px 0}
+.game-reader .reader-tools,.game-reader .reader-branches{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.game-reader .reader-tools{position:sticky;top:0;background:var(--surface);z-index:2;border-bottom:1px solid var(--directory-line);padding-block:4px}
+#course .game-reader .button{font-size:14px;text-transform:none;padding:7px 10px;min-height:34px;white-space:normal;overflow-wrap:anywhere}
+.game-reader .reader-notation{display:flex;align-items:center;flex-wrap:wrap;gap:1px;max-height:116px;overflow:auto;background:var(--wash);border-radius:8px;padding:5px;margin-bottom:12px}
+#course .game-reader .reader-notation button{font-family:Consolas,monospace;font-weight:600;white-space:nowrap;min-height:29px;padding:4px 7px}
+.game-reader .reader-key{text-decoration:underline;text-underline-offset:4px}
+.game-reader .reader-text{overflow-wrap:anywhere}
+.game-reader h3{margin:12px 0 3px;font-size:1.08em}
+.game-reader .study-fact{white-space:pre-wrap;margin:5px 0}
+.game-reader .study-fact strong{color:var(--accent)}
+.game-reader .position-report{border-left:2px solid var(--accent);padding-left:12px;font-size:.95em}
+.game-reader details{margin:10px 0}
+.game-reader summary{cursor:pointer;color:var(--accent)}
+@media(max-width:750px){.game-reader .reader-tools{position:sticky;top:0}#course .game-reader .button{font-size:13px;padding:5px 7px}.game-reader .reader-notation{max-height:52px}}
+

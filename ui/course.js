@@ -852,7 +852,7 @@ function render(){
       tabs.append(b);
     });
     if(examples().length>1)side.append(tabs);
-    if(item.strategy)side.append(make('p','plan-source',StrategyCourse.caption(item)),make('p','task',questionText(item)));
+    if(item.strategy)side.append(make('p','plan-source',StrategyCourse.caption(item)));
   }
   if(mode==='play'&&questions[key].length<=20){
     const stepnav=make('div','question-progress');
@@ -967,6 +967,10 @@ function render(){
     events:{select:s=>{if(item.answer&&item.goal!=='state')answer(s);}},
   });
   paint();
+  if(item.strategy&&mode==='rules'){
+    side.querySelector('.basic-steps')?.remove();controls.firstElementChild.remove();
+    $('task-side').hidden=true;GameStudy.mount(side,item,true);side.append(controls);return
+  }
   if(solved&&item.strategy){status(StrategyCourse.explain(item));StrategyCourse.solution(item)}
   else if(solved)status(t('right'));
   else if(styledPuzzle())puzzleFeedback(wrongMove?'fail':puzzlePly?'good':'play');

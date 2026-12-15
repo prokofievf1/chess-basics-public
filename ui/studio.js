@@ -1,6 +1,6 @@
 'use strict';
 const Studio=(()=>{
- const L=(a,b,c,...more)=>[a,b,c,...more][language]||c;
+ const L=studyLexicon.label;
  const home=()=>L('训练主页','訓練首頁','Training home','Trénink','Harjoittelu','Тренировки','Trening','Training','トレーニング');
  const opening=()=>L('开局数据库','開局資料庫','Opening database','Databáze zahájení','Avaustietokanta','База дебютов','Baza debiutów','Eröffnungsdatenbank','定跡データベース');
  const help=()=>L('帮助','說明','Help','Nápověda','Ohje','Помощь','Pomoc','Hilfe','ヘルプ');

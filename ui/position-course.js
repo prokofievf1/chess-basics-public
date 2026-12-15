@@ -1,6 +1,6 @@
 'use strict';
 const StrategyCourse=(()=>{
- const text=v=>v[language]??v[2];
+ const text=v=>typeof studyLexicon==='undefined'?v[language]??v[2]:studyLexicon.label(...v);
  const parts=[
   ['观察局面','觀察局面','Read the position'],['比较候选着','比較候選著','Compare candidates'],
   ['换个角度','換個角度','A fresh perspective'],['选择计划','選擇計畫','Choose a plan'],
@@ -38,7 +38,7 @@ const StrategyCourse=(()=>{
      for(const k of keys){
        const topic='plan_'+k,d=positionBook.topics[k];
        courseLocales.themes[topic]=[d.title,d.lesson];
-       const examples=[0,1].map(i=>({...row(k,i),line:d.games[i].line}));
+       const examples=[0,1,...(typeof modelPositions==='undefined'?[]:[modelPositions[k]])].map(i=>({...row(k,i),line:d.games[i].line}));
        const sequence=[0,1,0,2,1,3,2,3],visited=new Set();
        sequence.forEach((batch,index)=>{
          const id=topic+'~'+(index+1),review=visited.has(batch);
@@ -68,7 +68,12 @@ const StrategyCourse=(()=>{
    const fields={x:g.x,y:g.y,a:g.line[0].slice(0,2),z:g.line[0].slice(2,4)};
    return text(positionBook.topics[q.strategy][key]).replace(/\{([axyz])\}/g,(_,name)=>fields[name])
  }
- function explain(q){const g=details(q);if(g.comment&&!q.mirror)return text(g.comment);return format(q,'why')+(q.idx===0?' '+format(q,'model'):'')}
+ function explain(q){
+   const g=details(q),insight=!q.mirror&&typeof studyLexicon!=='undefined'&&studyLexicon.insight(q.strategy+'_'+q.idx);
+   if(insight)return insight;
+   if(g.comment?.[language]&&!q.mirror)return text(g.comment);
+   return format(q,'why')+(q.idx===0||language>=3?' '+format(q,'model'):'')
+ }
  function title(id){
    const q=sets[id][0];
    return exam.has(id)?text(testTitle):text(positionBook.topics[q.strategy].title)+' · '+text(parts[q.part])
@@ -135,6 +140,7 @@ const StrategyCourse=(()=>{
    annotate(q);
    $('task-side').hidden=true;
    line.addEventListener('click',()=>{$('task-side').hidden=false});
+   GameStudy.mount(panel,q);
    if(q.mixed)$('feedback').textContent=text(positionBook.topics[q.strategy].title)+' · '+explain(q);
  }
  function groupRows(contents,ids){
