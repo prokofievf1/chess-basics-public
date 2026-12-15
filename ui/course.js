@@ -1367,19 +1367,24 @@ function openAnalysis(showSolution=false) {
 }
 
 function renderAnalysis() {
-  const {fen,lines,selected,loading,error,standalone}=analysis;
-  const line=lines[selected];
-  const preview=new Chess(fen);
-  const san=[];
-  const positions=[preview.fen()];
-  for(const uci of line?.moves??[]){
-    try{
-      san.push(playUci(preview,uci));
-      positions.push(preview.fen());
-    }catch{break;}
+  const {fen,lines,loading,error,standalone}=analysis;
+  let line,current;
+  const san=[],positions=[];
+  function prepareLine(){
+    line=lines[analysis.selected];
+    san.length=positions.length=0;
+    const preview=new Chess(fen);
+    positions.push(preview.fen());
+    for(const uci of line?.moves??[]){
+      try{
+        san.push(playUci(preview,uci));
+        positions.push(preview.fen());
+      }catch{break;}
   }
   analysis.ply=Math.max(0,Math.min(analysis.ply,san.length));
-  let current=new Chess(positions[analysis.ply]);
+  current=new Chess(positions[analysis.ply]);
+  }
+  prepareLine();
   let calculation=0;
   app.className='course-screen engine-studio';
   const heading=make('div','course-heading');
@@ -1396,19 +1401,23 @@ function renderAnalysis() {
   if(loading)panel.append(make('p','',t('engineWorking')));
   if(error)panel.append(make('p','',t('engineUnavailable')));
   const options=make('div','example-picker');
-  lines.forEach((entry,index)=>{
-    const score=entry.kind==='mate'
-      ? (entry.score<0?'−':'')+t('lineMate',Math.abs(entry.score))
-      : entry.kind==='cp'?(entry.score>0?'+':'')+(entry.score/100).toFixed(2):'';
-    const select=button([entry.caption||t(entry.label),score].filter(Boolean).join(' · '),()=>{
-      analysis.selected=index;
-      analysis.ply=0;
-      render();
-    },'button button-empty');
-    select.setAttribute('aria-pressed',String(index===selected));
-    options.append(select);
-  });
-  if(lines.length)panel.append(options);
+  function drawOptions(){
+    options.replaceChildren();
+    lines.forEach((entry,index)=>{
+      const score=entry.kind==='mate'
+        ? (entry.score<0?'−':'')+t('lineMate',Math.abs(entry.score))
+        : entry.kind==='cp'?(entry.score>0?'+':'')+(entry.score/100).toFixed(2):'';
+      const select=button([entry.caption||t(entry.label),score].filter(Boolean).join(' · '),()=>{
+        analysis.selected=index;
+        analysis.ply=0;
+        changeLine();
+      },'button button-empty');
+      select.setAttribute('aria-pressed',String(index===analysis.selected));
+      options.append(select);
+    });
+    options.hidden=!lines.length;
+  }
+  drawOptions();panel.append(options);
   const controls=make('div','course-controls');
   const sideLabel=make('p','task-side');
   panel.append(sideLabel);
@@ -1417,20 +1426,26 @@ function renderAnalysis() {
   const advance=button(t('nextMove'),()=>navigate(analysis.ply+1));
   for(const [el,icon] of [[previous,'‹'],[advance,'›']]){el.title=el.textContent;el.setAttribute('aria-label',el.title);el.textContent=icon}
   const jump=(glyph,n)=>button(glyph,()=>navigate(n),'button button-empty');
-  controls.append(jump('⏮',0),previous,advance,jump('⏭',san.length));
+  controls.append(jump('⏮',0),previous,advance,button('⏭',()=>navigate(san.length),'button button-empty'));
   if(standalone)controls.append(
     button(coachText('flipBoard'),()=>{
       analysis.orientation=analysis.orientation==='w'?'b':'w';
       render();
     },'button button-empty'),
-    button(t('reset'),()=>{if(analysis.returnMode==='endgames'){analysis.lines=[];analysis.ply=analysis.selected=0;render()}else openAnalysisBoard(true)},'button button-empty'));
+    button(t('reset'),()=>{if(analysis.returnMode==='endgames'||analysis.returnMode==='match-review'){analysis.lines=[];analysis.ply=analysis.selected=0;render()}else openAnalysisBoard(true)},'button button-empty'));
   panel.append(controls);
   const moves=make('div','analysis-moves');
-  san.forEach((notation,index)=>{
-    const step=renderNotation(button('',()=>navigate(index+1),'button button-empty'),notation,index);
-    moves.append(step);
-  });
-  panel.append(moves);
+  function drawMoves(){
+    moves.replaceChildren();
+    san.forEach((notation,index)=>{
+      const step=renderNotation(button('',()=>navigate(index+1),'button button-empty'),notation,index);
+      moves.append(step);
+    });
+  }
+  function changeLine(){
+    prepareLine();drawOptions();drawMoves();navigate(analysis.ply)
+  }
+  drawMoves();panel.append(moves);
   if(!standalone)appendCoaching(panel,true,analysis.returnMode==='record'?reviewEntry.id:key);
 
   const engineBox=make('section','analysis-engine');
@@ -1476,7 +1491,7 @@ function renderAnalysis() {
         if(existing>=0&&existing===request.selected){navigate(target);return}
         if(existing<0)request.lines.push({label:'bestLine',moves:path});
         request.selected=existing<0?request.lines.length-1:existing;
-        request.ply=target;render()
+        request.ply=target;changeLine()
       },'button button-empty'))
     }
     }
@@ -1496,7 +1511,7 @@ function renderAnalysis() {
         analysis.selected=analysis.lines.length-1;
       }
       analysis.ply=prefix.length+1;
-      render();
+      changeLine();
     };
     if(available.length>1){
       const dialog=$('promotion');

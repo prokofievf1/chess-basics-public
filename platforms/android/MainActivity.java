@@ -69,7 +69,7 @@ public final class MainActivity extends Activity {
         String defaultAgent = web.getSettings().getUserAgentString();
         java.util.regex.Matcher version = java.util.regex.Pattern.compile("Chrome/([0-9]+)").matcher(defaultAgent);
         String webVersion = version.find() ? version.group(1) : "83";
-        web.getSettings().setUserAgentString("ChessBasics/1.22.2 (+https://github.com/prokofievf1/chess-basics-public) AndroidWebView/" + webVersion);
+        web.getSettings().setUserAgentString("ChessBasics/1.22.3 (+https://github.com/prokofievf1/chess-basics-public) AndroidWebView/" + webVersion);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
@@ -100,7 +100,7 @@ public final class MainActivity extends Activity {
                     conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(30000);
-                    conn.setRequestProperty("User-Agent","ChessBasics/1.22.2 (+https://github.com/prokofievf1/chess-basics-public)");
+                    conn.setRequestProperty("User-Agent","ChessBasics/1.22.3 (+https://github.com/prokofievf1/chess-basics-public)");
                     conn.setRequestProperty("Accept","application/json");
                     status = conn.getResponseCode();
                     if (status == 200 && conn.getContentType() != null && conn.getContentType().contains("json")) {
