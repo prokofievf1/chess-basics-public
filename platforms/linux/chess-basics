@@ -134,7 +134,12 @@ def main():
                         worker.postMessage({text:'1.d4 d5 {centre} (1... Nf6) 2.c4 *',settings:{side:'w',field:'Auto',include:true}});
                       });
                       const result=await engineSearch('8/8/8/8/4k3/8/8/R3K2R w KQ - 0 1');
-                      document.title=result.best && pages.length===28 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
+                      previewLesson('plan_outpost~3');start();
+                      if(!item.mirror||!app.querySelector('.plan-options'))throw Error('Strategy lesson');
+                      const answer=item.moves[0];
+                      move(answer.slice(0,2),answer.slice(2,4));
+                      if(!solved||!app.querySelector('.plan-line'))throw Error('Strategy review');
+                      document.title=result.best && pages.length===40 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
                     })().catch(()=>{document.title='ChessBasics FAIL';});"""
                     view.evaluate_javascript(check,-1,None,None,None,None,None)
             def title(view, _):

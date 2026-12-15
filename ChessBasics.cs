@@ -252,9 +252,10 @@ internal sealed class ChessBasics : Form
             const options=[...document.querySelectorAll('.lesson-select option')];
             const sizes=pages.map(ids=>ids.reduce((sum,id)=>sum+questions[id].length,0));
             return document.querySelector('.lesson-heading h1').textContent==='第 2 课 · 特殊规则与吃子'
-                && options.length===28 && options.every((option,index)=>option.textContent.startsWith('第 '+(index+1)+' 课 · '))
+                && options.length===40 && options.every((option,index)=>option.textContent.startsWith('第 '+(index+1)+' 课 · '))
                 && pageFor('ladderMate')===5 && sizes[5]===89
-                && sizes.every((size,index)=>index===5||(size>=155&&size<=245));
+                && sizes.slice(0,28).every((size,index)=>index===5||(size>=155&&size<=245))
+                && sizes.slice(28).every((size,index)=>size===66*positionBook.books[index].keys.length);
         })()", "Course labels");
         await CaptureScreenshot(view, ".second.png");
         await Require(view, @"(()=>{
