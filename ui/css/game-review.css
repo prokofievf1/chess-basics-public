@@ -46,3 +46,13 @@
 .engine-studio .candidate-line{display:flex;align-items:center;overflow-x:auto;border-bottom:1px solid var(--directory-line);scrollbar-width:thin}
 .engine-studio .candidate-line strong{position:sticky;left:0;min-width:52px;padding:5px;background:var(--surface);font-size:14px;font-variant-numeric:tabular-nums;z-index:1}
 .course-app .engine-studio .course-panel .engine-pv .candidate-line button{font-size:14px;padding:2px 6px}
+.course-app .round-start,.course-app .round-next{width:100%;margin:12px 0}
+.course-app .round-start[hidden]{display:none}
+.round-meter{display:block;width:100%;height:7px;accent-color:#078574;margin:0 0 16px}
+.match-page .round-summary{max-width:570px;text-align:center;padding:clamp(22px,6vw,54px)}
+.round-score{display:block;font:700 48px/1.2 system-ui;color:var(--accent)}
+.round-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:24px auto}
+.round-dots span{padding:7px 10px;border-radius:6px;font-weight:600}
+.round-dots .clean{background:#d7f5e8;color:#056446}
+.round-dots .again{background:#fff0d6;color:#894403}
+.round-summary button{margin:4px}

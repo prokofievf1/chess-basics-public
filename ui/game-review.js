@@ -240,8 +240,52 @@ const GameReview=(()=>{
    finally{running=false;try{if(signedIn()){publish(p,true);reconcile(p,snapshot(p))}await persist(p)}catch(e){message=fail(e)}refresh()}
  }
  function refresh(){if(mode==='match-review'&&!selected)render()}
+
+ let round=null;
+ const words=()=>[
+ ['开始训练','本轮结束','独立答对','重练错题','再来一轮','对局与导入','返回首页','完成本轮'],
+ ['開始訓練','本輪結束','獨立答對','重練錯題','再來一輪','對局與匯入','返回首頁','完成本輪'],
+ ['Start training','Session complete','Solved unaided','Retry mistakes','New session','Games & import','Home','Finish session'],
+ ['Trénovat','Trénink dokončen','Bez nápovědy','Zopakovat chyby','Další kolo','Partie a import','Domů','Dokončit'],
+ ['Harjoittele','Harjoitus valmis','Ilman vihjeitä','Kertaa virheet','Uusi kierros','Pelit ja tuonti','Etusivu','Lopeta'],
+ ['Начать','Тренировка завершена','Без подсказок','Повторить ошибки','Ещё раз','Партии и импорт','Главная','Завершить'],
+ ['Trenuj','Koniec sesji','Bez pomocy','Powtórz błędy','Nowa sesja','Partie i import','Start','Zakończ'],
+ ['Training starten','Training beendet','Ohne Hilfe','Fehler üben','Neue Runde','Partien & Import','Startseite','Abschließen'],
+ ['練習開始','練習終了','自力で正解','間違いを復習','もう一度','対局とインポート','ホーム','終了']
+ ][language];
+ function startRound(retry){
+   let pool=retry||profile.puzzles.filter(q=>!q.done);
+   if(!pool.length)pool=profile.puzzles.slice();
+   if(!pool.length)return open();
+   const unique=new Map();
+   for(const q of pool)unique.set(q.fen.split(' ').slice(0,4).join(' '),q);
+   const queue=[...unique.values()];
+   for(let i=queue.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1));
+     [queue[i],queue[j]]=[queue[j],queue[i]]
+   }
+   round={queue:queue.slice(0,10),index:0,help:new Set()};
+   mode='match-review';practice(round.queue[0])
+ }
+ function advanceRound(){
+   if(!round||!solved||!selected)return;
+   if(++round.index===round.queue.length){selected=null;render()}
+   else practice(round.queue[round.index])
+ }
+ function summary(){
+   app.className='match-page';
+   const label=words(),box=make('section','match-wrap round-summary'),miss=round.queue.filter(q=>round.help.has(q));
+   box.append(make('h1','',label[1]),make('strong','round-score',String(round.queue.length-miss.length)+' / '+round.queue.length),make('p','',label[2]));
+   const dots=make('div','round-dots');
+   round.queue.forEach((q,i)=>dots.append(make('span',round.help.has(q)?'again':'clean',(i+1)+(round.help.has(q)?' ↻':' ✓'))));
+   box.append(dots);
+   if(miss.length)box.append(btn(label[3]+' · '+miss.length,()=>startRound(miss),true));
+   box.append(btn(label[4],()=>startRound(),!miss.length),btn(label[5],()=>open()),btn(label[6],showHub));
+   app.append(box)
+ }
  function back(){if(selected)open();else showHub()}
- function open(){mode='match-review';selected=null;if(profile&&!running)reconcile(profile,snapshot(profile));render()}
+
+ function open(train=false){round=null;mode='match-review';selected=null;if(profile&&!running)reconcile(profile,snapshot(profile));if(train===true&&!running&&!connecting&&profile?.puzzles.length)return startRound();render();if(train===true&&!profile&&report)report.dataset.train="1"}
  async function connect(network,name,files){
    if(running||connecting)return;
    const user=name.trim().toLowerCase();
@@ -293,6 +337,7 @@ const GameReview=(()=>{
    parent.append(row)
  }
  function showList(box){
+   if(box.previousElementSibling)box.previousElementSibling.hidden=!profile.puzzles.length;
    box.replaceChildren();
    const list=profile.puzzles.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||b.date-a.date);let offset=0;function more(){for(const q of list.slice(offset,offset+100)){
      const name=(q.done?'✓ ':q.missed?'↻ ':'')+'vs '+q.opponent+' · '+(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+(1+(q.ply>>1))+(q.side==='b'?'...':'.');
@@ -303,6 +348,7 @@ const GameReview=(()=>{
  function practice(q){selected=q;notice='';solved=false;pv=[];cursor=0;render()}
  function view(){
    if(selected)return exercise();
+   if(round)return summary();
    app.className='match-page';
    const wrap=make('section','match-wrap'),form=make('form','match-form'),network=make('select'),name=make('input');
    const accounts=signedIn()?Object.keys(saved.matchReviews||{}).filter(k=>/^(chess|lichess):[a-z0-9_-]{2,40}$/.test(k)):[];
@@ -345,14 +391,16 @@ const GameReview=(()=>{
    }
    progress=make('strong','match-progress');report=make('p','',message);report.setAttribute('role','status');
    wrap.append(progress,report,make('small','',signedIn()?T('同步错题和进度。原始棋谱文件保留在本机。','同步錯題和進度。原始棋譜檔案保留在本機。','Exercises and progress sync. Original files stay on this device.'):T('仅分析已结束的标准对局。结果保存在此设备，保持应用打开以继续分析。','僅分析已結束的標準對局。結果儲存在此裝置，保持應用開啟以繼續分析。','Finished standard games only. Results stay on this device. Keep the app open while scanning.')));
-   task=make('div','match-list');wrap.append(task);app.append(wrap);
+   task=make('div','match-list');
+   const start=btn(words()[0],()=>startRound(),true);start.hidden=!profile?.puzzles.length;start.classList.add('round-start');
+   wrap.append(start,task);app.append(wrap);
    if(profile){update();showList(task)}
-   else if(last)readAccount(last.network,last.user).then(p=>{if(p&&!profile&&wrap.isConnected){profile=p;refresh()}}).catch(e=>{report.textContent=fail(e)})
+   else if(last)readAccount(last.network,last.user).then(p=>{if(p&&!profile&&wrap.isConnected){profile=p;if(report.dataset.train&&p.puzzles.length)startRound();else refresh()}}).catch(e=>{report.textContent=fail(e)})
  }
  function exercise(){
    app.className='course-screen engine-studio';
    const q=selected,b=new Chess(q.fen),header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel');
-   header.append(make('h1','','vs '+q.opponent),btn('← '+title(),open));
+   header.append(make('h1','','vs '+q.opponent),btn('← '+(round?words()[5]:title()),()=>open()));
    grid.append(holder,panel);app.append(header,grid);
    for(const u of pv.slice(0,cursor))playUci(b,u);
    const color=q.side==='w'?'white':'black';
@@ -368,8 +416,9 @@ const GameReview=(()=>{
        good=cp(result.played)>=cp(q.best)-45
      }
      if(good){solved=true;q.done=true;notice='✓ '+move.san;pv=u===q.best.moves[0]?q.best.moves:[u];cursor=1}
-     else{q.done=false;q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
-     saveAnswer(q);render()
+     else{round?.help.add(q);q.done=false;q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
+     saveAnswer(q);render();
+     if(good&&round&&saved.autoAdvance){const session=round,token=playback;setTimeout(()=>{if(mode==='match-review'&&playback===token&&round===session&&selected===q&&saved.autoAdvance&&!document.querySelector('dialog[open]'))advanceRound()},900)}
    };
    ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:color,turnColor:b.turn()==='w'?'white':'black',check:b.isCheck(),coordinates:true,autoCastle:false,premovable:{enabled:false},movable:{free:false,color:solved?undefined:color,dests:solved?new Map():legalDestinations(b),events:{after:(from,to)=>{
      const choices=b.moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
@@ -377,8 +426,13 @@ const GameReview=(()=>{
      const dlg=$('promotion');dlg.replaceChildren(...choices.map(m=>btn(m.san,()=>{dlg.close();answer(m)})));dlg.oncancel=render;dlg.showModal()
    }}}});
    panel.append(make('h2','',title()),make('p','',(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+ (b.isCheckmate()?StudyCoach.t('mate'):b.isDraw()?T('和棋','和棋','Draw'):turnText(b.turn()))),make('strong','',notice));
+   if(round){
+     const n=round.index+1,total=round.queue.length;
+     const meter=make('progress','round-meter');meter.value=round.index+Number(solved);meter.max=total;
+     panel.querySelector('h2').textContent=title()+' · '+n+' / '+total;panel.prepend(meter)
+   }
    if(!solved){
-     panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])),btn(StudyCoach.t('revealMove'),()=>{solved=true;q.done=false;q.missed=true;saveAnswer(q);pv=q.best.moves;cursor=1;render()}))
+     panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>{round?.help.add(q);ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])}),btn(StudyCoach.t('revealMove'),()=>{round?.help.add(q);solved=true;q.done=false;q.missed=true;saveAnswer(q);pv=q.best.moves;cursor=1;render()}))
    }else{
      const score=v=>{const n=v.score*(q.side==='b'?-1:1);return v.kind==='mate'?(n<0?'−':'')+'#'+Math.abs(n):(n>0?'+':'')+(n/100).toFixed(2)};
      const tools=make('div','review-tools');
@@ -388,6 +442,10 @@ const GameReview=(()=>{
        mode='analysis';render()};
      tools.append(make('strong','',score(q.best)),make('small','','Stockfish'),btn(t('analyze'),inspect));
      panel.prepend(tools);
+     if(round){
+       const go=btn(round.index+1===round.queue.length?words()[7]:t('next'),advanceRound,true);
+       go.classList.add('round-next');tools.after(go)
+     }
      for(const [label,line] of [[T('实战','實戰','Played'),q.played],[T('推荐','推薦','Best'),q.best]]){
        const row=make('div','match-line'),board=new Chess(q.fen);row.append(make('strong','',label+' '+score(line)));
        line.moves.slice(0,12).forEach((u,i)=>{playUci(board,u);row.append(btn(((i+(q.side==='b'?1:0))%2===0?Number(q.fen.split(' ')[5])+Math.floor((i+1)/2)+'. ':i===0?'… ':'')+board.history().at(-1),()=>{pv=line.moves;cursor=i+1;render()},pv===line.moves&&cursor===i+1))});panel.append(row)
@@ -398,7 +456,7 @@ const GameReview=(()=>{
      }
      panel.append(nav,btn(StudyCoach.t('tryAgain'),()=>practice(q)));
      const next=profile.puzzles.find(a=>!a.done&&a!==q);
-     if(next)panel.append(btn(t('next'),()=>practice(next),true))
+     if(!round&&next)panel.append(btn(t('next'),()=>practice(next),true))
    }
  }
  return {open,view,title,accountButtons,restore,loginLabel,receive,back}

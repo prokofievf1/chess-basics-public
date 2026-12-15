@@ -708,7 +708,7 @@ function renderHub(){
   app.className='training-hub';
   const labels=hubLabels[language]||hubLabels[2];
   const grid=make('div','hub-grid');
-  const actions=[openBasics,Openings.open,Endgames.open,null,GameReview.open];
+  const actions=[openBasics,Openings.open,Endgames.open,null,()=>GameReview.open(true)];
   hubPaths.forEach((d,i)=>{
     const card=button('',actions[i]||null,'hub-card');
     card.disabled=!actions[i];

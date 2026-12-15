@@ -53,6 +53,43 @@ await a.waitForSelector('.match-line');await sync(a);await sync(b);
 assert(await b.locator('.match-line').count());
 await b.evaluate(()=>GameReview.open());
 assert((await b.locator('.match-list').innerText()).includes('✓'));
+await b.evaluate(()=>showHub());
+await b.locator('.hub-card').last().click();
+await b.waitForSelector('.round-meter');
+await b.getByText('显示走法',{exact:true}).click();
+await b.locator('.round-next').click();
+assert.equal(await b.locator('.round-score').innerText(),'0 / 1');
+await b.locator('.round-summary button').first().click();
+await b.evaluate(()=>saved.autoAdvance=true);
+const bb=await b.locator('cg-board').boundingBox();
+for(const i of [0,2])await b.mouse.click(bb.x+(move.charCodeAt(i)-96.5)*bb.width/8,bb.y+(8.5-Number(move[i+1]))*bb.height/8);
+await b.waitForSelector('.round-summary');
+assert.equal(await b.locator('.round-score').innerText(),'1 / 1');
+console.log('PASS direct training, reveal, finish, retry, auto completion');
+await a.evaluate(()=>{
+ const items=saved.matchReviews['chess:abc'].items;
+ for(const [i,san] of new Chess().moves().slice(0,13).entries()){
+   const c=new Chess();c.move(i===12?'a3':san);
+   const id='round'+i;
+   items['x'+id+':1']={id,opponent:id,side:'b',ply:1,fen:c.fen(),done:false,updated:Date.now(),best:{kind:'cp',score:40,moves:['e7e5']},played:{kind:'cp',score:-320,moves:['f7f6']}};
+ }
+ showHub()
+});
+await a.locator('.hub-card').last().click();
+const seen=new Set();
+for(let i=0;i<10;i++){
+ const meter=a.locator('.round-meter');
+ assert.equal(await meter.getAttribute('max'),'10');
+ assert.equal(await meter.getAttribute('value'),String(i));
+ const position=await a.evaluate(()=>ground.getFen());
+ assert(!seen.has(position));seen.add(position);
+ assert(await a.locator('.course-heading h1').innerText().then(s=>s.includes('round')));
+ await a.getByText('显示走法',{exact:true}).click();
+ await a.locator('.round-next').click();
+}
+assert.equal(await a.locator('.round-score').innerText(),'0 / 10');
+assert.equal(await a.locator('cg-board').count(),0);
+console.log('PASS 10 distinct unsolved positions, end of queue');
 assert(!errors.length);
 console.log('PASS real Stockfish, isolated browsers, mock transport, PGN privacy, retry and solved in both directions')
 }finally{await browser.close();server.close()}})()
