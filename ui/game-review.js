@@ -2,7 +2,7 @@
 const GameReview=(()=>{
  const T=(a,b,c)=>[a,b][language]||c;
  const loginLabel=()=>['登录','登入','Sign in','Přihlásit','Kirjaudu','Войти','Zaloguj','Anmelden','ログイン'][language];
- const title=()=>['实战复盘','實戰復盤','Game review','Rozbor partií','Pelianalyysi','Разбор партий','Analiza partii','Partieanalyse','対局分析'][language];
+ const title=()=>['错题复习','錯題複習','Mistake review','Opakování chyb','Virheiden kertaus','Повторение ошибок','Powtórka błędów','Fehlertraining','ミスの復習'][language];
  const site='https://prokofievf1.github.io/chess-basics-public/';
  const prefix=()=> 'game-review-v1:'+(window.ChessCloud?.userId||'guest');
  let connecting=false,db,profile,running=false,stop=false,controller,message='',task,report,progress,selected,notice='',solved=false,pv=[],cursor=0;
@@ -35,7 +35,7 @@ const GameReview=(()=>{
      delete p.resume[id]
    }
    if((remote.scan?.updated||0)>(p.scanTime||0)){
-     p.scanTime=remote.scan.updated;
+     p.scanTime=remote.scan.updated;p.checked=remote.scan.checked||0;
      p.checkpoint=remote.scan.checkpoint?JSON.parse(JSON.stringify(remote.scan.checkpoint)):null;
      for(const [id,n] of Object.entries(remote.scan.resume||{}))if(!seen.has(id))p.resume[id]=Math.max(n,p.resume[id]||0)
    }
@@ -56,13 +56,13 @@ const GameReview=(()=>{
    remote.legacySkipped=Math.max(p.skipped,remote.legacySkipped||0);
    if(scanChanged||!remote.scan){
      p.scanTime=Date.now();
-     remote.scan={updated:p.scanTime,checkpoint:p.checkpoint?JSON.parse(JSON.stringify(p.checkpoint)):null,resume:{...p.resume}}
+     remote.scan={updated:p.scanTime,checked:p.checked||0,checkpoint:p.checkpoint?JSON.parse(JSON.stringify(p.checkpoint)):null,resume:{...p.resume}}
    }
    remember()
  }
  function receive(){
    if(!signedIn()||running||connecting||selected)return;
-   if(profile)reconcile(profile,snapshot(profile));
+   if(profile){reconcile(profile,snapshot(profile));Mistakes.games(profile);Mistakes.refresh()}
    if(mode==='match-review'&&!app.querySelector('.match-form :focus'))refresh()
  }
  function empty(network,user){return {network,user,id:prefix()+':'+network+':'+user,count:0,skipped:0,puzzles:[],resume:{},seen:[]}}
@@ -128,6 +128,7 @@ const GameReview=(()=>{
    return {id:lich?g.id:g.url,side:side[0],opponent:name(side==='white'?'black':'white')||'?',date:lich?g.createdAt:g.end_time*1000,moves}
  }
  function update(){
+   if(typeof Mistakes!=='undefined'&&mode==='hub'&&running)Mistakes.refresh();
    if(!progress?.isConnected||!profile)return;
    progress.textContent=profile.count+' '+T('盘已分析','盤已分析','games scanned')+' · '+profile.puzzles.length+' '+T('处明显错误','處明顯錯誤','blunders')+' · '+profile.skipped+' '+T('盘跳过','盤跳過','skipped');
    report.textContent=message;
@@ -141,6 +142,8 @@ const GameReview=(()=>{
      try{move=b.move(g.moves[i])}catch{return false}
      if(!own||i<(p.resume[g.id]||0))continue;
      message='vs '+g.opponent+' · '+(1+(i>>1))+(own&&g.side==='b'?'... ':'. ')+move.san+' · '+(i+1)+' / '+g.moves.length;update();
+     while(!stop&&typeof Mistakes!=='undefined'&&!['hub','match-review','help','basics','menu'].includes(mode))await new Promise(r=>setTimeout(r,700));
+     if(stop)return;
      const result=await engineSearch(fen,move.from+move.to+(move.promotion||''));
      if(result.terminal)return false;
      if(result.error||!result.best||!result.played)throw Error(T('引擎分析中断','引擎分析中斷','Engine interrupted'));
@@ -177,7 +180,7 @@ const GameReview=(()=>{
    if(!records.length)throw Error(T('没有找到含双方姓名的棋局','找不到含雙方姓名的棋局','No games with player names'));
    return records
  }
- async function run(files){
+ async function run(files,automatic=false){
    if(running||!profile)return;
    const p=profile;
    running=true;stop=false;message=T('读取历史对局…','讀取歷史對局…','Loading games…');refresh();
@@ -186,7 +189,8 @@ const GameReview=(()=>{
      const lich=!files&&p.network==='lichess';
      if(!files&&!p.checkpoint){
        const months=lich?[]:(await get(base+'archives')).archives.map(url=>url.slice(-7)).reverse();
-       p.checkpoint={months,until:Date.now()};
+       const since=automatic&&p.checked?Math.max(0,p.checked-86400000):0;
+       p.checkpoint={since,started:Date.now(),months:months.filter(m=>!since||m>=new Date(since).toISOString().slice(0,7).replace('-','/')),until:Date.now()};
        await persist(p)
      }
      const checkpoint=files?{months:[]}:p.checkpoint;
@@ -196,7 +200,7 @@ const GameReview=(()=>{
        let batch;
        if(files)batch=await localGames(files);
        else if(lich){
-         batch=await get('https://lichess.org/api/games/user/'+p.user+'?max=50&moves=true&clocks=false&sort=dateDesc&until='+until,true);
+         batch=await get('https://lichess.org/api/games/user/'+p.user+'?max=50&moves=true&clocks=false&sort=dateDesc&until='+until+(checkpoint.since?'&since='+checkpoint.since:''),true);
          if(!batch.length)break;
          const next=Math.min(...batch.map(g=>g.createdAt))-1;
          if(!Number.isFinite(next)||next>=until)throw Error('Lichess · date');
@@ -235,12 +239,30 @@ const GameReview=(()=>{
        await persist(p);
        if(!stop&&(lich||months.length))await new Promise(r=>setTimeout(r,1100))
      }
-     if(!stop&&!files)delete p.checkpoint;
+     if(!stop&&!files){p.checked=checkpoint.started||Date.now();delete p.checkpoint}
      message=stop?T('已暂停','已暫停','Paused'):T('已检查可获取的历史对局','已檢查可取得的歷史對局','Available history checked')
    }catch(e){message=stop?T('已暂停','已暫停','Paused'):fail(e)}
-   finally{running=false;try{if(signedIn()){publish(p,true);reconcile(p,snapshot(p))}await persist(p)}catch(e){message=fail(e)}refresh()}
+   finally{running=false;try{if(typeof Mistakes!=='undefined')Mistakes.games(p);if(signedIn()){publish(p,true);reconcile(p,snapshot(p))}await persist(p)}catch(e){message=fail(e)}refresh()}
  }
- function refresh(){if(mode==='match-review'&&!selected)render()}
+ open.info=()=>profile?profile.user+' · '+(running?T('正在扫描','正在掃描','Scanning')+' · '+profile.count:message)+' · '+profile.puzzles.length+' '+T('处失误','處失誤','mistakes') : message;
+ function bind(network,user,auto){
+   const player={network,user,auto,updated:Date.now()};
+   localStorage.setItem(prefix(),JSON.stringify(player));saved.scanPlayer=player;remember()
+ }
+ open.boot=async()=>{
+   if(profile||running||connecting)return;
+   try{
+     const owner=prefix(),[network,user]=(Object.keys(saved.matchReviews||{})[0]||'').split(':');
+     const last=saved.scanPlayer||JSON.parse(localStorage.getItem(owner)||'null')||(user?{network,user}:null);
+     if(!last||!['lichess','chess'].includes(last.network)||!/^[a-z0-9_-]{2,40}$/.test(last.user))return;
+     const p=await readAccount(last.network,last.user);
+     if(owner!==prefix()||profile||connecting)return;
+     profile=p;Mistakes.games(p);
+     if(!saved.scanPlayer)bind(last.network,last.user,last.auto!==false);
+     if(last.auto!==false)await run(null,true);else refresh()
+   }catch(e){message=fail(e);refresh()}
+ };
+ function refresh(){if(typeof Mistakes!=='undefined')Mistakes.refresh();if(mode==='match-review'&&!selected)render()}
 
  let round=null;
  const words=()=>[
@@ -327,7 +349,7 @@ const GameReview=(()=>{
    connecting=true;
    try{
      profile=await readAccount(network,user);
-     localStorage.setItem(prefix(),JSON.stringify({network,user}));open();await run(files)
+     bind(network,user,saved.scanPlayer?.user===user&&saved.scanPlayer.network===network?!!saved.scanPlayer.auto:!files);open();await run(files)
    }catch(e){message=fail(e);open()}finally{connecting=false}
  }
  async function restore(){
@@ -400,7 +422,7 @@ const GameReview=(()=>{
        try{
          const [net,user]=chooser.value.split(':');
          profile=await readAccount(net,user);
-         localStorage.setItem(prefix(),JSON.stringify({network:net,user}));message='';open()
+         bind(net,user,true);Mistakes.games(profile);message='';open()
        }catch(e){report.textContent=fail(e)}finally{connecting=false}
      };
      wrap.append(chooser)
@@ -419,7 +441,12 @@ const GameReview=(()=>{
    const file=make('input');file.type='file';file.multiple=true;file.accept='.pgn,.txt';file.hidden=true;
    const upload=btn(T('导入对局 PGN','匯入對局 PGN','Import game PGN'),()=>{if(form.reportValidity())file.click()});
    upload.disabled=running;file.onchange=()=>{if(file.files.length)connect(network.value,name.value,[...file.files])};
-   wrap.append(make('h1','',title()),form,auth,upload,file);
+   wrap.append(make('h1','',title()),btn('← '+T('到期错题','到期錯題','Due mistakes'),Mistakes.open),form,auth,upload,file);
+   if(profile){
+     const label=make('label'),auto=make('input');auto.type='checkbox';auto.checked=saved.scanPlayer?.auto!==false;
+     auto.onchange=()=>bind(profile.network,profile.user,auto.checked);
+     label.append(auto,' '+T('启动时检查新对局','啟動時檢查新對局','Check new games on launch')+' · '+profile.user);wrap.append(label)
+   }
    if(running){
      name.disabled=network.disabled=submit.disabled=auth.disabled=true;
      wrap.append(btn(T('暂停分析','暫停分析','Pause scan'),()=>{stop=true;controller?.abort()}))

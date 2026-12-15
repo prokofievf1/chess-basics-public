@@ -549,6 +549,12 @@ function menu(){
 
  const intro=make('div','eg-intro');intro.append(make('p','',tr(lessons[group],9)),readingLink(items[0],tr(readingLabel)+' →'));list.append(intro);
 
+ const models=make('div','study-models');
+ for(const q of items.slice(0,2)){
+   const link=readingLink(q,caption(q));link.classList.add('study-example');
+   link.replaceChildren(Studio.diagram(q.fen),make('span','',tr(readingLabel)+' · '+caption(q)));models.append(link)
+ }
+ list.append(models);
  const chips=filters(items);if(chips.childElementCount>1)list.append(chips);
  items.forEach((q,i)=>{
  if(!matches(q,filter))return;
@@ -556,7 +562,7 @@ function menu(){
  row.dataset.line=q.id;
  const heading=make('strong','');const link=readingLink(q,caption(q));
  const side=tr(q.fen.split(' ')[1]==='w'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番');
- heading.append(link);
+ link.prepend(Studio.diagram(q.fen));heading.append(link);
  const notation=readingLink(q,scores.get(q.id)||'…');
  notation.classList.add('eg-score');
  notation.dataset.turn=q.fen.split(' ')[1];notation.title=side+' · '+tr(readingLabel);
@@ -596,7 +602,7 @@ function menu(){
  const stats=make('div','eg-count');
  const clock=make('small','eg-due',String(ready));clock.title=tr(filterNames.review);
  stats.append(make('span','',(n===set.length?'✓ ':'')+n+'/'+set.length+' '+tr('路线|路線|variations|variant|muunnelmaa|вариантов|wariantów|Varianten|変化')),clock);
- row.append(make('strong','',(i+1)+'. '+title(g)),make('small','eg-percent',Math.round(100*n/set.length)+'%'),stats,meter);list.append(row)
+ row.append(Studio.diagram(set[0].fen),make('strong','',(i+1)+'. '+title(g)),make('small','eg-percent',Math.round(100*n/set.length)+'%'),stats,meter);list.append(row)
  });
  const layout=make('div','eg-directory');layout.append(list,rail);app.append(layout);
  const key=group||'root';
@@ -651,6 +657,7 @@ function train(){
  left.append(holder);layout.append(left,panel);app.append(head,layout);
  function error(){
  const mistake=s.branch?.index??at;
+ if(expected&&typeof Mistakes!=='undefined')Mistakes.put(1,b.fen(),[expected,...steps[at][1].filter(u=>u!==expected)],{label:caption(q)});
  if(s.kind==='test')return;
  if(!s.errors.includes(mistake))s.errors.push(mistake);
  d.records[q.id]={...rec(q),lastK:s.k,errors:[...new Set([...(rec(q).errors||[]),mistake])].sort((a,b)=>a-b)};saveSession()

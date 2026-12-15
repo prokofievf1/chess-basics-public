@@ -185,7 +185,7 @@ function playMoveSound(){
 }
 function theme(){
   const background=['light','dark',...Object.keys(pageThemes)].includes(saved.background)?saved.background:'light';
-  const dark=background==='dark'||background==='ocean'||background==='forest'||(background==='system'&&darkDeviceTheme.matches);
+  const dark=['nova','ember'].includes(background)||background==='dark'||background==='ocean'||background==='forest'||(background==='system'&&darkDeviceTheme.matches);
   document.documentElement.dataset.pageTheme=background;
   for(const el of [document.documentElement,document.body]){
     el.classList.toggle('light',!dark);
@@ -214,11 +214,12 @@ function toolbar(){
     $('analysis-board').textContent='Analysis';
     $('review-library').textContent='History';
   }
-  for(const [id,active] of [['opening',mode==='opening'],['home',!['opening','library'].includes(mode)&&!(mode==='analysis'&&analysis?.standalone)&&!(mode==='record'&&reviewFrom==='library')],['analysis-board',mode==='analysis'&&analysis?.standalone],
+  for(const [id,active] of [['help',mode==='help'],['opening',mode==='database'],['home',!['database','help','library'].includes(mode)&&!(mode==='analysis'&&analysis?.standalone)&&!(mode==='record'&&reviewFrom==='library')],['analysis-board',mode==='analysis'&&analysis?.standalone],
     ['review-library',mode==='library'||(mode==='record'&&reviewFrom==='library')]]){
     if(active)$(id).setAttribute('aria-current','page');
     else $(id).removeAttribute('aria-current');
   }
+  Studio.nav();
   document.body.classList.toggle('reader-default',!saved.boardStyle&&saved.boardDepth!=='dimensional');
   applyBoardArtwork(appearanceChoices(saved));
   theme();
@@ -579,9 +580,14 @@ function basicsDirectory(overview){
  const wrong=records.filter(needsReview);
  const studyButton=button(nextId?(active?t('resume'):basicLabel('learn')):t('reviewTopic'),()=>topic(nextId||ids[0]),'button eg-learn');
  const history=button(coachText('history')+' · '+records.length,()=>openReviewLibrary(ids),'button eg-review');
- history.disabled=!records.length;actions.append(studyButton,history);
+ history.disabled=!records.length;
+ const target=Mistakes.due(0).filter(c=>ids.includes(c.topic));
+ const review=button(Studio.L('复习','複習','Review')+' · '+target.length,()=>Mistakes.begin(0,ids),'button eg-review');
+ review.disabled=!target.length;
+ actions.append(studyButton,review);
  rail.append(actions);
  const tools=make('div','basic-tools');
+ if(records.length)tools.append(history);
  if(nextId)tools.append(button(sectionName(nextId),()=>topic(nextId),'basic-next'));
  if(wrong.length)tools.append(button(coachText('wrongQuestions')+' · '+wrong.length,()=>openReviewLibrary(ids,'wrong'),'basic-next'));
  tools.append(button(coachText('guide'),openCalculationGuide,'basic-next'),button($('appearance').textContent,appearance,'basic-next'));
@@ -593,6 +599,7 @@ function basicsDirectory(overview){
    const topics=[...new Set(keys.map(themeFor))].map(topic=>localized('themes.'+topic+'.0',courseLocales.themes[topic][0]));
    const count=make('div','eg-count');
    count.append(make('span','',progress.value+' / '+keys.length+' '+t('complete')),make('small','',percent(keys)+'%'));
+   if(StrategyCourse.sets[keys[0]])card.append(Studio.diagram(examples(keys[0])[0].fen));
    card.append(make('strong','',lessonTitle(i)),make('small','eg-percent',topics.join(' · ')),count,progress);
    const feature=GameSeminars.badge(i+1);
    if(feature)card.insertBefore(make('small','basic-feature',feature),count);
@@ -720,7 +727,7 @@ function renderHub(){
   app.className='training-hub';
   const labels=hubLabels[language]||hubLabels[2];
   const grid=make('div','hub-grid');
-  const actions=[openBasics,Openings.open,Endgames.open,LichessTraining.open,()=>GameReview.open(true)];
+  const actions=[openBasics,Openings.open,Endgames.open,LichessTraining.open,Mistakes.open];
   hubPaths.forEach((d,i)=>{
     const card=button('',actions[i]||null,'hub-card');
     card.disabled=!actions[i];
@@ -728,6 +735,7 @@ function renderHub(){
     svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
     const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
     card.append(svg,make('strong','',i===4?GameReview.title():labels[i]),make('span','hub-summary',i===3?'Lichess · '+labels[8]:labels[5+i]),make('span','hub-action',labels[i>=2?11:10+Math.min(i,2)]));
+    if(i===4){card.querySelector('.hub-summary').textContent=Studio.L('实战、战术、残局与课程','實戰、戰術、殘局與課程','Games, tactics, endgames & lessons');card.lastElementChild.id='mist-count'}
     if(i===2){
       const wrap=make('div','eg-hub'),shortcuts=make('div','eg-shortcuts');
       card.lastElementChild.remove();
@@ -735,7 +743,7 @@ function renderHub(){
       wrap.append(card,shortcuts);grid.append(wrap)
     }else grid.append(card);
   });
-  app.append(grid);
+  app.append(grid);Mistakes.badge(app);
   const last=saved.location;
   if(last?.screen==='play'&&saved.attempts[last.key]&&questions[last.key]){
     app.append(button(t('resume')+' · '+name(last.key)+' →',()=>topic(last.key),'hub-resume'));
@@ -748,8 +756,9 @@ function endgameDirectory(){
   return mode==='hub'||mode==='endgames'&&!Endgames.inTraining();
 }
 if(window.ChessCloud?.active){
-  const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&(endgameDirectory()||seminarDirectory()||mode==='match-review'))ChessCloud.sync()};
+  const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&(endgameDirectory()||seminarDirectory()||mode==='match-review'||mode==='mistakes'))ChessCloud.sync()};
   window.addEventListener('focus',checkProgress);
+  window.addEventListener('card-sync',()=>{if(window.__courseReady&&ChessCloud.takeCards(saved))Mistakes.refresh()});
   window.addEventListener('match-sync',()=>{
     if(window.__courseReady&&ChessCloud.takeMatches(saved))GameReview.receive()
   });
@@ -795,6 +804,9 @@ function render(){
     if(panel)panel.scrollTop=panelScroll;
     else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;
   });
+  if(mode==='help')return Studio.manual();
+  if(mode==='database')return Studio.explorer();
+  if(mode==='mistakes')return Mistakes.view();
   if(mode==='hub'){renderHub();return;}
   if(mode==='lichess-training'){LichessTraining.view();return;}
   if(mode==='match-review'){GameReview.view();return;}
@@ -1696,7 +1708,8 @@ $('theme').onchange=()=>{saved.background=$('theme').value;remember();toolbar();
 darkDeviceTheme.addEventListener('change',theme);
 $('appearance').onclick=appearance;
 $('settings-close').onclick=()=>$('appearance-dialog').close();
-$('opening').onclick=Openings.open;
+$('opening').onclick=()=>Studio.go('database');
+
 $('home').onclick=showHub;
 $('analysis-board').onclick=()=>openAnalysisBoard();
 $('review-library').onclick=()=>openReviewLibrary();
@@ -1722,7 +1735,8 @@ courseStorage.initialize(saved).then(()=>{
   if(courseLanguages[saved.language])language=saved.language;
   upgradeScores();
   migrateGroups();
+  Mistakes.seed();
   restoreLanding();
   window.__courseReady=true;
-  if(!LichessTraining.restore())GameReview.restore();
+  if(!LichessTraining.restore())GameReview.restore().finally(GameReview.open.boot);else GameReview.open.boot();
 });

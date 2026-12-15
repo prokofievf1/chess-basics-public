@@ -1,0 +1,134 @@
+'use strict';
+const Mistakes=(()=>{
+ const {L,uci,go}=Studio;
+ const source=i=>[L('新手与中局','新手與中局','Beginner & strategy'),L('残局','殘局','Endgames'),L('战术','戰術','Tactics'),L('实战','實戰','Games')][i];
+ const all=()=>Object.values(saved.mistakeCards||{});
+ const due=(i=-1)=>all().filter(c=>(i<0||c.source===i)&&c.streak<5&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
+ const wait=[0,4,24,72,168];
+ let queue=[],index=0,passed=false,notice='',hint=false;
+ function put(source,fen,moves,extra={},seed=false){
+   if(!fen||!moves?.length&&extra.value===undefined&&!extra.drill)return;
+   const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').replaceAll('.','_');
+   const cards=saved.mistakeCards??={};
+   if(seed&&cards[id])return;
+   const updated=Date.now();
+   cards[id]={id,source,fen,moves,...extra,updated,due:updated,streak:0};
+   if(!seed)remember();
+   return true
+ }
+ function lesson(q,id,n,err,path,seed=false){
+   const fen=err.fen||q.fen,b=lessonPosition(q,fen);
+   let moves=q.moves;
+   if(isDevelopment(q.goal)){
+     const d=developmentOptions(b,q.goal);moves=d.options.filter(v=>v.score===d.best).map(v=>uci(v.move))
+   }else if(q.line&&!q.drill){
+     const at=err.ply||0;
+     moves=[(path||q.line)[at],...Object.keys(offlineReplies.get(q)?.[at]||{})].filter(Boolean)
+   }else if(!q.drill&&!q.answer&&q.count===undefined&&!q.targets)moves=lessonMoves(q,b);
+   return put(0,fen,moves,{topic:id,question:n,value:q.count??q.answer,drill:q.drill,mark:q.mark},seed)
+ }
+ function tactic(s){
+   const q=s.queue[s.i],b=new Chess(q.fen);
+   for(const u of q.moves.slice(0,s.cursor))playUci(b,u);
+   put(2,b.fen(),[q.moves[s.cursor]],{label:'#'+q.id})
+ }
+ function games(p){
+   let changed=false;
+   for(const q of p.puzzles)if(!q.done&&q.best?.moves?.length)changed=put(3,q.fen,[q.best.moves[0]],{label:p.user+' · '+q.opponent},true)||changed;
+   if(changed)remember()
+ }
+ function seed(){
+   if(saved.reviewSeeded)return;
+   for(const r of Object.values(saved.reviewLog||{})){
+     for(const e of r.mistakes||[])try{lesson(r.question,r.id,r.index,e,r.solution,true)}catch{}
+   }
+   for(const [id,r] of Object.entries(saved.endgames?.records||{})){
+     if(!r.errors?.length)continue;
+     const raw=EndgameData.find(x=>x.id===id);if(!raw)continue;
+     const q=Endgames.transform(raw,(r.lastK??1)^1),b=new Chess(q.fen);
+     for(const [i,[u,answers]] of q.steps.entries()){
+       if(answers&&r.errors.includes(i))put(1,b.fen(),[u,...answers.filter(a=>a!==u)],{label:id},true);
+       if(i>=Math.max(...r.errors)||!u)break;
+       try{playUci(b,u)}catch{break}
+     }
+   }
+   saved.reviewSeeded=true;remember()
+ }
+ function schedule(c,ok){
+   const streak=ok?Math.min(5,c.streak+1):0,updated=Date.now();
+   saved.mistakeCards[c.id]={...c,streak,updated,due:streak===5?0:updated+wait[streak]*3600000};remember()
+ }
+ function reset(){notice='';passed=false;hint=false}
+ function open(){queue=[];reset();go('mistakes')}
+ function begin(i=-1,ids){queue=due(i).filter(c=>!ids||ids.includes(c.topic)).slice(0,10).map(c=>c.id);index=0;reset();go('mistakes')}
+ function view(){
+   if(queue.length&&index<queue.length)return train(saved.mistakeCards[queue[index]]);
+   const box=Studio.directory(GameReview.title()),ready=due().length;
+   if(queue.length)box.append(make('p','','✓ '+index+' / '+queue.length));
+   const first=button(L('重做到期错题','重做到期錯題','Retry due mistakes')+' · '+ready,()=>begin());first.disabled=!ready;box.append(first);
+   const list=make('div','mist-sources');
+   for(let i=0;i<4;i++){
+     const n=due(i).length,items=all().filter(c=>c.source===i),upcoming=items.filter(c=>c.streak<5&&c.due>Date.now()).sort((a,b)=>a.due-b.due)[0];
+     const row=button('',()=>begin(i),'mist-source');row.disabled=!n;
+     row.append(make('strong','',source(i)),make('span','',L('到期 ','到期 ','Due ')+n+'  ·  '+L('掌握 ','掌握 ','Mastered ')+items.filter(c=>c.streak>=5).length+' / '+items.length));
+     if(upcoming)row.append(make('small','','◷ '+new Date(upcoming.due).toLocaleString()));
+     list.append(row)
+   }
+   box.append(list,button(L('实战对局与扫描','實戰對局與掃描','Games & scanning'),()=>GameReview.open()),button(Studio.help(),()=>go('help'),'button button-empty'));
+   const gameRound=button(L('实战专项重练','實戰專項重練','Game drills'),()=>GameReview.open(true),'button button-empty');gameRound.id='game-drills';box.append(gameRound);
+   badge(box)
+ }
+ function badge(box){
+   const msg=make('p','scan-status');msg.id='scan-status';msg.setAttribute('role','status');box.append(msg);refresh()
+ }
+ function refresh(){
+   if(mode==='mistakes'&&!queue.length&&$('scan-status')&&app.dataset.due!==String(due().length)){app.dataset.due=String(due().length);render();return}
+   const msg=$('scan-status');if(msg)msg.textContent=GameReview.open.info?.()||'';
+   const n=$('mist-count');if(n)n.textContent=L('到期 ','到期 ','Due ')+due().length
+ }
+ function train(c){
+   if(!c||(!passed&&(c.due>Date.now()||c.streak===5)))return open();
+   const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,open);
+   panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move'))));
+   const status=make('p','',notice);status.setAttribute('role','status');
+   let checking=false;
+   function result(ok,san){
+     if(passed||!holder.isConnected)return;
+     schedule(c,ok&&!hint);
+     if(!ok||hint){notice=(!ok?san+' · ':'')+L('请独立重试','請獨立重試','Try again unaided');hint=false;render();return}
+     passed=true;ground.stop();ground.set({fen:b.fen()});
+     status.textContent='✓ '+san+(q?.strategy?' · '+StrategyCourse.explain(q):'');
+     panel.querySelectorAll('button').forEach(el=>el.disabled=true);
+     panel.append(button(index+1===queue.length?L('完成','完成','Finish'):t('next'),()=>{index++;reset();render()}));
+   }
+   const answer=v=>result(v===c.value,String(v));
+   if(q?.goal==='state'||q?.count!==undefined){
+     for(const v of q.count!==undefined?[0,1,2,3,4,5]:['draw','win','play'])panel.append(button(typeof v==='number'?String(v):t('state'+v[0].toUpperCase()+v.slice(1)),()=>answer(v),'button button-empty'))
+   }
+   async function choose(m){
+     if(checking||passed||!holder.isConnected)return;
+     checking=true;b.move(m);
+     let ok=c.moves?.includes(uci(m))||(!q?.strategy&&(c.source!==0||q?.line)&&b.isCheckmate());
+     if(!ok&&(c.drill||c.source===3)){
+       status.textContent=t('engineWorking');
+       try{
+         const r=await engineSearch(c.fen,uci(m)),cp=v=>v.kind==='mate'?Math.sign(v.score)*10000:v.score;
+         ok=c.drill?cp(r.played)>=150:cp(r.played)>=cp(r.best)-45
+       }catch{if(holder.isConnected){notice=t('engineUnavailable');render()}return}
+     }
+     result(ok,m.san)
+   }
+   Studio.mount(holder,b,b.turn()==='w'?'white':'black',c.value===undefined?choose:null,undefined,s=>{if(typeof c.value==='string'&&q?.goal!=='state')answer(s)});
+   if(c.mark)ground.setAutoShapes([{orig:c.mark,brush:'blue'}]);
+   if(q?.strategy)for(const [u] of StrategyCourse.details(q).options){
+     const m=b.moves({verbose:true}).find(m=>uci(m)===u);if(m)panel.append(button(m.san,()=>choose(m),'button button-empty'))
+   }
+   panel.append(status);
+   if(c.moves?.length)panel.append(button(t('hint'),()=>{
+     if(checking)return;
+     hint=true;const u=c.moves[0];ground.setAutoShapes([{orig:u.slice(0,2),dest:u.slice(2,4),brush:'green'}])
+   },'button button-empty'))
+ }
+ setInterval(()=>{if(window.__courseReady&&['hub','mistakes'].includes(mode))refresh()},30000);
+ return {seed,begin,lesson,tactic,games,put,open,view,refresh,badge,due,schedule}
+})();

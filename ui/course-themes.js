@@ -83,6 +83,7 @@ const pieceStyles = {flat: {
   "Wood":"Wood",
 }};
 const pageThemes = {
+  nova:['星云','星雲','Nova','Nova','Nova','Новая','Nova','Nova','星雲'],ember:['余烬','餘燼','Ember','Žár','Hehku','Угли','Żar','Glut','残光'],
   system:['跟随系统','跟隨系統','System','Systém','Järjestelmä','Системная','Systemowy','System','システム'],
   paper:['纸白','紙白','Paper','Papír','Paperi','Бумага','Papier','Papier','ペーパー'],
   ocean:['深海','深海','Ocean','Oceán','Meri','Океан','Ocean','Ozean','オーシャン'],

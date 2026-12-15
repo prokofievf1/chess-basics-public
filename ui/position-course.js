@@ -151,10 +151,21 @@ const StrategyCourse=(()=>{
        section.open=group.includes(active);
        const summary=make('summary'),count=group.reduce((n,k)=>n+sets[k].length,0);
        summary.append(make('strong','',text(positionBook.topics[q.strategy].title)),make('small','',group.filter(completed).length+' / '+group.length+' · '+count+text([' 题',' 題',' exercises'])));
-       section.append(summary);contents.insertBefore(section,row)
+       section.append(summary,make('p','study-theory',text(positionBook.topics[q.strategy].lesson)));
+       const models=make('div','study-models');
+       demos.get(id).forEach((eg,i)=>{
+         const card=button('',()=>previewLesson(id,i),'study-example');
+         card.append(Studio.diagram(eg.fen),make('span','',Studio.L('查看例局','查看例局','View game')+' '+(i+1)+' · '+caption(eg)));
+         models.append(card)
+       });
+       section.append(models);contents.insertBefore(section,row)
      }
      row.querySelector('.course-topic').textContent=text(parts[q.part]);
-     if(q.part)row.querySelector('.basic-preview')?.remove();
+     row.querySelector('.basic-preview')?.remove();
+     if(!saved.attempts[id]&&!completed(id)){
+       const solve=button(Studio.L('练习','練習','Solve')+' · '+sets[id].length,()=>{page=pageFor(id);key=id;start()},'button button-empty');
+       row.querySelector('.topic-count')?.remove();row.append(solve)
+     }
      section.append(row)
    }
  }

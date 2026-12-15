@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 240">
+ <defs>
+  <linearGradient id="l" x2=".4" y2="1"><stop stop-color="#caffaa"/><stop offset="1" stop-color="#27cb92"/></linearGradient>
+  <radialGradient id="r"><stop stop-color="#27cb92" stop-opacity=".48"/><stop offset="1" stop-color="#27cb92" stop-opacity="0"/></radialGradient>
+ </defs>
+ <circle cx="150" cy="120" r="119" fill="url(#r)"/>
+ <g stroke="url(#l)" fill="none">
+  <circle cx="150" cy="120" r="104" stroke-dasharray="36 5 4 5"/>
+  <circle cx="150" cy="120" r="96" stroke-width="4" stroke-dasharray="1 9"/>
+  <ellipse cx="150" cy="120" rx="134" ry="43" transform="rotate(-25 150 120)"/>
+  <path d="M87 189l16-18 25-7h44l25 7 16 18-63-7z M118 154h64l-12-19q39-27-20-78-59 51-20 78z M125 133h50m-39-54 15 24 M150 42a6 6 0 1 0 .1 0" stroke-width="12" opacity=".2"/>
+  <path d="M87 189l16-18 25-7h44l25 7 16 18-63-7z M118 154h64l-12-19q39-27-20-78-59 51-20 78z M125 133h50m-39-54 15 24 M150 42a6 6 0 1 0 .1 0" fill="url(#l)" fill-opacity=".26" stroke-width="3.7" stroke-linejoin="round"/>
+ </g>
+ <path fill="#caffaa" d="M56 35l3 11 11 3-11 3-3 11-3-11-11-3 11-3zm182 130 3 12 12 3-12 3-3 12-3-12-12-3 12-3z"/>
+</svg>

@@ -54,11 +54,14 @@
 <script defer src="game-review.js"></script>
 <script defer src="position-bank.js"></script>
 <script defer src="position-course.js"></script>
+<script defer src="studio.js"></script>
+<script defer src="mistakes.js"></script>
 <script defer src="course.js"></script>
 <link rel="stylesheet" href="css/openings.css">
 <link rel="stylesheet" href="css/studio.css">
 <link rel="stylesheet" href="css/endgames.css">
 <link rel="stylesheet" href="css/game-review.css">
+<link rel="stylesheet" href="css/atlas.css">
 </head>
 <body class="course-app light brown cburnett coords-out is2d">
 <header id="top">
@@ -67,6 +70,7 @@
     <button class="course-nav-button" id="opening" type="button"></button>
     <button class="course-nav-button" id="analysis-board" type="button"></button>
     <button class="course-nav-button" id="review-library" type="button"></button>
+    <button class="course-nav-button" id="help" type="button"></button>
   </nav>
   <button class="course-nav-button" id="appearance" type="button" aria-haspopup="dialog"></button>
   <button class="course-nav-button" id="cloud-open" type="button" aria-haspopup="dialog">Sign in</button>
@@ -95,7 +99,7 @@
     <span id="settings-theme-label"></span>
     <select id="theme">
       <option value="light">白底</option><option value="dark">黑底</option><option value="system">跟隨系統</option>
-      <option value="paper">紙白</option><option value="ocean">深海</option><option value="forest">森林</option>
+      <option value="nova">Nova</option><option value="ember">Ember</option><option value="paper">紙白</option><option value="ocean">深海</option><option value="forest">森林</option>
     </select>
   </label>
   <div class="settings-sound">

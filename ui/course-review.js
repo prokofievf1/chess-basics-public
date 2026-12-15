@@ -28,6 +28,7 @@ function recordQuestion(score,mistake){
     mistake.ply=takenLine.length;
     mistake.prefix=[...takenLine];
   }
+  if(mistake)Mistakes.lesson(item,key,number,mistake,puzzlePath);
   if(mistake&&!record.mistakes.some(previous=>previous?.fen===mistake.fen&&previous.uci===mistake.uci&&previous.answer===mistake.answer
     &&String(previous.prefix??'')===String(mistake.prefix??''))){
     record.mistakes=record.mistakes.slice(-5).concat(mistake);

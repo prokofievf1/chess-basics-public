@@ -78,6 +78,7 @@ const LichessTraining=(()=>{
    finally{waiting=false;redraw()}
  }
  function record(s,win){
+   if(!win&&typeof Mistakes!=='undefined')Mistakes.tactic(s);
    if(s.results[s.i])return;
    const q=s.queue[s.i],item={win,id:q.id,pending:s.auth};
    s.results.push(item);

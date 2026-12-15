@@ -54,7 +54,7 @@ assert(await b.locator('.match-line').count());
 await b.evaluate(()=>GameReview.open());
 assert((await b.locator('.match-list').innerText()).includes('✓'));
 await b.evaluate(()=>showHub());
-await b.locator('.hub-card').last().click();
+await b.locator('.hub-card').last().click();await b.locator('#game-drills').click();
 await b.waitForSelector('.round-meter');
 await b.getByText('显示走法',{exact:true}).click();
 await b.locator('.round-next').click();
@@ -75,7 +75,7 @@ await a.evaluate(()=>{
  }
  showHub()
 });
-await a.locator('.hub-card').last().click();
+await a.locator('.hub-card').last().click();await a.locator('#game-drills').click();
 const seen=new Set();
 for(let i=0;i<10;i++){
  const meter=a.locator('.round-meter');
@@ -84,12 +84,12 @@ for(let i=0;i<10;i++){
  if(i===4){
    const before=await a.evaluate(()=>ground.getFen());
    await a.evaluate(()=>showHub());
-   await a.locator('.hub-card').last().click();
+   await a.locator('.hub-card').last().click();await a.locator('#game-drills').click();
    assert.equal(await a.evaluate(()=>ground.getFen()),before);
    assert.equal(await meter.getAttribute('value'),'4');
    await sync(a);await sync(b);
    await b.evaluate(()=>showHub());
-   await b.locator('.hub-card').last().click();
+   await b.locator('.hub-card').last().click();await b.locator('#game-drills').click();
    await b.waitForSelector('.round-meter');
    assert.equal(await b.locator('.round-meter').getAttribute('value'),'4');
    assert.equal(await b.evaluate(()=>ground.getFen()),before);
