@@ -25,6 +25,24 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
 }
 (async()=>{
  {
+   const a=await device('reviewuser');
+   const name='chess:abc';
+   a.state.matchReviews={[name]:{items:{'g1:2':{updated:10,missed:true}},finished:{g1:1}}};
+   a.save();assert(await a.cloud.sync());
+   const b=await device('reviewuser');
+   b.state.matchReviews[name].items['g1:2']={updated:20,missed:true,done:false};
+   b.state.matchReviews[name].items['g2:3']={updated:22,missed:true};
+   b.state.matchReviews[name].finished.g2=1;
+   b.save();
+   a.state.matchReviews[name].items['g1:2']={updated:30,done:true};
+   a.save();assert(await a.cloud.sync());assert(await b.cloud.sync());
+   const result=(await device('reviewuser')).state.matchReviews[name];
+   assert(result.items['g1:2'].done&&result.items['g1:2'].missed);
+   assert(result.items['g2:3'].missed&&result.finished.g1&&result.finished.g2);
+   assert(!(await device('other-user')).state.matchReviews);
+   console.log('PASS game reviews, stale device, isolated profile and independent positions')
+ }
+ {
  const first=await device('seminars');
  const key='6-16-16';
  first.state.seminarMoves={[key]:{pending:true,last:10,misses:1,solved:0}};

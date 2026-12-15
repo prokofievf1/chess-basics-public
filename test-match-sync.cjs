@@ -1,0 +1,47 @@
+const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{
+const server=require('http').createServer((req,res)=>{const path='ui'+new URL(req.url,'http://localhost').pathname;if(path.includes('..')||!fs.existsSync(path)||!fs.statSync(path).isFile()){res.writeHead(404);res.end();return}res.setHeader('Content-Type',path.endsWith('.wasm')?'application/wasm':path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.html')?'text/html':'image/svg+xml');fs.createReadStream(path).pipe(res)});
+await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try{
+const remote={},errors=[];
+const url="http://127.0.0.1:"+server.address().port+"/index.html";
+async function openPage(width){
+ const p=await browser.newPage({viewport:{width,height:820}});
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+ p.setDefaultTimeout(5000);
+ const origin=require('node:fs').readFileSync(__dirname+'/ui/cloud.js','utf8').match(/const origin='([^']+)'/)[1];
+ await p.addInitScript(origin=>localStorage.setItem('chess-auth:'+origin,JSON.stringify({access_token:'test',expires_at:9e10,user:{id:'local-mock'}})),origin);
+ await p.route('https://*.supabase.co/**',async route=>{
+  const req=route.request(),q=new URL(req.url()).searchParams;
+  const body=req.postDataJSON(),k=q.get('section')?.slice(3)||body?.section;
+  let result;
+  if(req.method()==='GET')result=k?[remote[k]]:Object.values(remote);
+  else if(req.method()==='PATCH'&&remote[k].revision!==Number(q.get('revision').slice(3)))result=[];
+  else result=[remote[k]={section:k,revision:1,...body}];
+  await route.fulfill({json:result})
+ });
+ await p.goto(url);await p.waitForFunction(()=>window.__courseReady&&ChessCloud.active);
+ await p.evaluate(()=>menu(12));return p
+}
+const a=await openPage(1280),b=await openPage(390);
+const sync=async p=>assert(await p.evaluate(()=>ChessCloud.sync()));
+await a.evaluate(()=>GameReview.open());await a.fill('.match-form input','abc');
+await a.locator('.match-form ~ input[type=file]').setInputFiles({name:'one.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "NOT_FOR_UPLOAD"]\n[White "abc"]\n[Black "xyz"]\n[Result "0-1"]\n\n1.f3 e5 2.g4 Qh4# 0-1')});
+await a.waitForSelector('.match-list button',{timeout:30000});
+await sync(a);assert(!JSON.stringify(remote).includes('NOT_FOR_UPLOAD'));
+await sync(b);await b.evaluate(()=>GameReview.open());await b.locator('.match-list button').first().click();
+await b.getByText('显示走法',{exact:true}).click();
+await sync(b);await sync(a);
+await a.waitForFunction(()=>document.querySelector('.match-list')?.innerText.includes('↻'));
+await a.locator('.match-list button').first().click();
+const move=await a.evaluate(()=>{const q=Object.values(saved.matchReviews['chess:abc'].items)[0];return q.best.moves[0]});
+const box=await a.locator('cg-board').boundingBox();
+for(const i of [0,2])await a.mouse.click(box.x+(move.charCodeAt(i)-96.5)*box.width/8,box.y+(8.5-Number(move[i+1]))*box.height/8);
+await a.waitForSelector('.match-line');await sync(a);await sync(b);
+assert(await b.locator('.match-line').count());
+await b.evaluate(()=>GameReview.open());
+assert((await b.locator('.match-list').innerText()).includes('✓'));
+assert(!errors.length);
+console.log('PASS real Stockfish, isolated browsers, mock transport, PGN privacy, retry and solved in both directions')
+}finally{await browser.close();server.close()}})()

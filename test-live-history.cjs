@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),vm=require('vm'),fs=require('fs'),{Chess}=require('./ui/vendor/chess.cjs');
-const src=fs.readFileSync('ui/game-review.js','utf8').replace('return {open,view,title,accountButtons,restore,loginLabel}','return {normalize}')+'\nGameReview';
+const src=fs.readFileSync('ui/game-review.js','utf8').replace('return {open,view,title,accountButtons,restore,loginLabel,receive}','return {normalize}')+'\nGameReview';
 const {normalize}=vm.runInNewContext(src,{Chess});
 async function get(url,nd){
 const res=await fetch(url,{headers:{'User-Agent':'ChessBasics/1.22.1 (+https://github.com/prokofievf1/chess-basics-public)',Accept:nd?'application/x-ndjson':'application/json'},signal:AbortSignal.timeout(30000)});

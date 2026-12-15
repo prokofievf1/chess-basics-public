@@ -11,6 +11,73 @@ const GameReview=(()=>{
    q.onupgradeneeded=()=>q.result.createObjectStore('accounts');
    q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)
  });
+ const signedIn=()=>typeof window!=='undefined'&&window.ChessCloud?.active;
+ const slot=p=>p.network+':'+p.user;
+ const encodeId=id=>'g'+encodeURIComponent(id).replaceAll('.','%2E');
+ const itemId=q=>encodeId(q.id)+':'+q.ply;
+ const snapshot=p=>signedIn()?saved.matchReviews?.[slot(p)]:null;
+ function reconcile(p,remote){
+   if(!remote)return p;
+   const byKey=new Map(p.puzzles.map(q=>[itemId(q),q]));
+   for(const [key,q] of Object.entries(remote.items||{})){
+     const local=byKey.get(key);
+     if(!local){p.puzzles.push({...q});continue}
+     const missed=!!(q.missed||local.missed);
+     if((q.updated||0)>(local.updated||0))Object.assign(local,q,{done:!!q.done});
+     local.missed=missed
+   }
+   const seen=new Set(p.seen);
+   for(const [key,result] of Object.entries(remote.finished||{})){
+     const id=decodeURIComponent(key.slice(1));
+     if(seen.has(id))continue;
+     seen.add(id);p.seen.push(id);
+     if(result===-1)p.skipped++;else p.count++;
+     delete p.resume[id]
+   }
+   if((remote.scan?.updated||0)>(p.scanTime||0)){
+     p.scanTime=remote.scan.updated;
+     p.checkpoint=remote.scan.checkpoint?JSON.parse(JSON.stringify(remote.scan.checkpoint)):null;
+     for(const [id,n] of Object.entries(remote.scan.resume||{}))if(!seen.has(id))p.resume[id]=Math.max(n,p.resume[id]||0)
+   }
+   if(remote.legacySkipped>0&&p.skipped<remote.legacySkipped){
+     const n=Math.min(p.count,remote.legacySkipped-p.skipped);p.count-=n;p.skipped+=n
+   }
+   return p
+ }
+ function publish(p,scanChanged=false){
+   if(!signedIn()||!p.id.startsWith(prefix()+':'))return;
+   const all=saved.matchReviews??={},remote=all[slot(p)]??={items:{},finished:{}};
+   for(const q of p.puzzles){
+     const k=itemId(q),prev=remote.items[k];
+     if(!prev||(q.updated||0)>(prev.updated||0))remote.items[k]={...q,done:!!q.done,updated:q.updated||0}
+   }
+   const skipped=new Set(p.skippedIds);
+   for(const id of p.seen)remote.finished[encodeId(id)]??=skipped.has(id)?-1:1;
+   remote.legacySkipped=Math.max(p.skipped,remote.legacySkipped||0);
+   if(scanChanged||!remote.scan){
+     p.scanTime=Date.now();
+     remote.scan={updated:p.scanTime,checkpoint:p.checkpoint?JSON.parse(JSON.stringify(p.checkpoint)):null,resume:{...p.resume}}
+   }
+   remember()
+ }
+ function receive(){
+   if(!signedIn()||running||connecting||selected)return;
+   if(profile)reconcile(profile,snapshot(profile));
+   if(mode==='match-review'&&!app.querySelector('.match-form :focus'))refresh()
+ }
+ function empty(network,user){return {network,user,id:prefix()+':'+network+':'+user,count:0,skipped:0,puzzles:[],resume:{},seen:[]}}
+ async function readAccount(network,user){
+   const initial=empty(network,user);
+   const p=(await persist(initial,false))||initial;
+   reconcile(p,snapshot(p));
+   if(p.puzzles.length||p.seen.length)publish(p);
+   return p
+ }
+ function saveAnswer(q){
+   q.updated=Date.now();
+   publish(profile);
+   persist(profile).catch(e=>{message=fail(e)})
+ }
  async function persist(p,write=true){
    const store=await requestDB();
    return new Promise((resolve,reject)=>{
@@ -70,9 +137,12 @@ const GameReview=(()=>{
      const result=await engineSearch(fen,move.from+move.to+(move.promotion||''));
      if(result.terminal)return false;
      if(result.error||!result.best||!result.played)throw Error(T('引擎分析中断','引擎分析中斷','Engine interrupted'));
-     if(loss(result))p.puzzles.push({id:g.id,opponent:g.opponent,date:g.date,side:g.side,ply:i,fen,actual:move.san,best:result.best,played:result.played});
+     if(loss(result)&&!p.puzzles.some(q=>q.id===g.id&&q.ply===i))p.puzzles.push({id:g.id,opponent:g.opponent,date:g.date,side:g.side,ply:i,fen,actual:move.san,best:result.best,played:result.played});
      p.resume[g.id]=i+1;
-     if(i%20<2||loss(result))await persist(p)
+     if(i%20<2||loss(result)){
+       await persist(p);
+       if(Date.now()-(p.scanTime||0)>30000)publish(p,true)
+     }
    }
    return true
  }
@@ -145,9 +215,9 @@ const GameReview=(()=>{
          if(game)game.id=id;
          const done=game&&await scan(game,p);
          if(done===undefined&&stop)break;
-         if(done)p.count++;else p.skipped++;
+         if(done)p.count++;else{p.skipped++;(p.skippedIds??=[]).push(id)}
          delete p.resume[id];known.add(id);p.seen.push(id);
-         await persist(p);update();
+         await persist(p);if(p.seen.length%5===0)publish(p,true);update();
          if(mode==='match-review'&&!selected&&task?.isConnected)showList(task)
        }
        if(files||stop)break;
@@ -160,18 +230,17 @@ const GameReview=(()=>{
      if(!stop&&!files)delete p.checkpoint;
      message=stop?T('已暂停','已暫停','Paused'):T('已检查可获取的历史对局','已檢查可取得的歷史對局','Available history checked')
    }catch(e){message=stop?T('已暂停','已暫停','Paused'):fail(e)}
-   finally{running=false;try{await persist(p)}catch(e){message=fail(e)}refresh()}
+   finally{running=false;try{if(signedIn()){publish(p,true);reconcile(p,snapshot(p))}await persist(p)}catch(e){message=fail(e)}refresh()}
  }
  function refresh(){if(mode==='match-review'&&!selected)render()}
- function open(){mode='match-review';selected=null;render()}
+ function open(){mode='match-review';selected=null;if(profile&&!running)reconcile(profile,snapshot(profile));render()}
  async function connect(network,name,files){
    if(running||connecting)return;
    const user=name.trim().toLowerCase();
    if(!/^[a-z0-9_-]{2,40}$/.test(user)){message=T('请检查用户名','請檢查使用者名稱','Check username');open();return}
    connecting=true;
-   const id=prefix()+':'+network+':'+user;
    try{
-     profile=(await persist({id},false))||{user,network,id,count:0,skipped:0,puzzles:[],resume:{},seen:[]};
+     profile=await readAccount(network,user);
      localStorage.setItem(prefix(),JSON.stringify({network,user}));open();await run(files)
    }catch(e){message=fail(e);open()}finally{connecting=false}
  }
@@ -207,7 +276,25 @@ const GameReview=(()=>{
    if(selected)return exercise();
    app.className='match-page';
    const wrap=make('section','match-wrap'),form=make('form','match-form'),network=make('select'),name=make('input');
-   const last=profile||JSON.parse(localStorage.getItem(prefix())||'null');
+   const accounts=signedIn()?Object.keys(saved.matchReviews||{}).filter(k=>/^(chess|lichess):[a-z0-9_-]{2,40}$/.test(k)):[];
+   const [networkId,userId]=(accounts[0]||'').split(':');
+   const last=profile||JSON.parse(localStorage.getItem(prefix())||'null')||(userId?{network:networkId,user:userId}:null);
+   if(accounts.length){
+     const chooser=make('select','match-accounts');
+     chooser.add(new Option(T('已同步棋手','已同步棋手','Synced players'),''));
+     for(const id of accounts)chooser.add(new Option(id.replace(/^chess:/,'Chess.com · ').replace(/^lichess:/,'Lichess · '),id));
+     chooser.disabled=running;
+     chooser.onchange=async()=>{
+       if(!chooser.value||connecting||running)return;
+       connecting=true;
+       try{
+         const [net,user]=chooser.value.split(':');
+         profile=await readAccount(net,user);
+         localStorage.setItem(prefix(),JSON.stringify({network:net,user}));message='';open()
+       }catch(e){report.textContent=fail(e)}finally{connecting=false}
+     };
+     wrap.append(chooser)
+   }
    network.add(new Option('Chess.com','chess'));network.add(new Option('Lichess','lichess'));network.value=last?.network||'chess';
    name.placeholder=T('棋手用户名','棋手使用者名稱','Player username');name.value=last?.user||'';name.required=true;
    const submit=btn(T('扫描历史对局','掃描歷史對局','Scan all games'),null,true);submit.type='submit';
@@ -228,10 +315,10 @@ const GameReview=(()=>{
      wrap.append(btn(T('暂停分析','暫停分析','Pause scan'),()=>{stop=true;controller?.abort()}))
    }
    progress=make('strong','match-progress');report=make('p','',message);report.setAttribute('role','status');
-   wrap.append(progress,report,make('small','',T('仅分析已结束的标准对局。结果保存在此设备，保持应用打开以继续分析。','僅分析已結束的標準對局。結果儲存在此裝置，保持應用開啟以繼續分析。','Finished standard games only. Results stay on this device. Keep the app open while scanning.')));
+   wrap.append(progress,report,make('small','',signedIn()?T('同步错题和进度。原始棋谱文件保留在本机。','同步錯題和進度。原始棋譜檔案保留在本機。','Exercises and progress sync. Original files stay on this device.'):T('仅分析已结束的标准对局。结果保存在此设备，保持应用打开以继续分析。','僅分析已結束的標準對局。結果儲存在此裝置，保持應用開啟以繼續分析。','Finished standard games only. Results stay on this device. Keep the app open while scanning.')));
    task=make('div','match-list');wrap.append(task);app.append(wrap);
    if(profile){update();showList(task)}
-   else if(last)persist({id:prefix()+':'+last.network+':'+last.user},false).then(p=>{if(p&&!profile&&wrap.isConnected){profile=p;refresh()}}).catch(e=>{report.textContent=fail(e)})
+   else if(last)readAccount(last.network,last.user).then(p=>{if(p&&!profile&&wrap.isConnected){profile=p;refresh()}}).catch(e=>{report.textContent=fail(e)})
  }
  function exercise(){
    app.className='course-screen';
@@ -252,8 +339,8 @@ const GameReview=(()=>{
        good=cp(result.played)>=cp(q.best)-45
      }
      if(good){solved=true;q.done=true;notice='✓ '+move.san;pv=[u];cursor=1}
-     else{q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
-     persist(profile).catch(e=>{message=fail(e)});render()
+     else{q.done=false;q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
+     saveAnswer(q);render()
    };
    ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:color,turnColor:b.turn()==='w'?'white':'black',check:b.isCheck(),coordinates:true,autoCastle:false,premovable:{enabled:false},movable:{free:false,color:solved?undefined:color,dests:solved?new Map():legalDestinations(b),events:{after:(from,to)=>{
      const choices=b.moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
@@ -262,7 +349,7 @@ const GameReview=(()=>{
    }}}});
    panel.append(make('h2','',title()),make('p','',(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+turnText(q.side)),make('strong','',notice));
    if(!solved){
-     panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])),btn(StudyCoach.t('revealMove'),()=>{solved=true;q.missed=true;persist(profile).catch(e=>message=fail(e));pv=q.best.moves;cursor=1;render()}))
+     panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])),btn(StudyCoach.t('revealMove'),()=>{solved=true;q.done=false;q.missed=true;saveAnswer(q);pv=q.best.moves;cursor=1;render()}))
    }else{
      const score=v=>v.kind==='mate'?'#'+v.score:(v.score/100).toFixed(2);
      for(const [label,line] of [[T('实战','實戰','Played'),q.played],[T('推荐','推薦','Best'),q.best]]){
@@ -274,5 +361,5 @@ const GameReview=(()=>{
      if(next)panel.append(btn(t('next'),()=>practice(next),true))
    }
  }
- return {open,view,title,accountButtons,restore,loginLabel}
+ return {open,view,title,accountButtons,restore,loginLabel,receive}
 })();

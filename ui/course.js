@@ -736,8 +736,11 @@ function endgameDirectory(){
   return mode==='hub'||mode==='endgames'&&!Endgames.inTraining();
 }
 if(window.ChessCloud?.active){
-  const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&(endgameDirectory()||seminarDirectory()))ChessCloud.sync()};
+  const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&(endgameDirectory()||seminarDirectory()||mode==='match-review'))ChessCloud.sync()};
   window.addEventListener('focus',checkProgress);
+  window.addEventListener('match-sync',()=>{
+    if(window.__courseReady&&ChessCloud.takeMatches(saved))GameReview.receive()
+  });
   window.addEventListener('seminar-sync',()=>{
     if(!window.__courseReady||!seminarDirectory())return;
     if(ChessCloud.takeSeminars(saved)&&mode==='menu'){

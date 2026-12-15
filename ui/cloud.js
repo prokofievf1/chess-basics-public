@@ -34,6 +34,10 @@ window.ChessCloud=(()=>{
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
    if(/^course\.seminarMoves\.[^.]+$/.test(path)&&a&&b)return newer(a,b,'last');
+   if(/^course\.matchReviews\.[^.]+\.(items\.[^.]+|scan)$/.test(path)&&a&&b){
+     const latest=newer(a,b,'updated');
+     return path.endsWith('.scan')?latest:{...latest,missed:!!(a.missed||b.missed)}
+   }
    if(path==='course.endgames'&&a&&b)return mergeEndgames(base,a,b);
    if(path==='course.endgames.session'||path.startsWith('course.endgames.paused.'))return newer(a,b,'updated');
    if(/^egFields\.records\.[^.]+$/.test(path)&&a&&b){
@@ -113,7 +117,8 @@ window.ChessCloud=(()=>{
        if(ready&&!same(c.value,value)){
          if(k==='course'&&value?.endgames&&!same(c.value?.endgames,value.endgames))incomingEndgames=true;
          if(k==='course'&&value?.seminarMoves&&!same(c.value?.seminarMoves,value.seminarMoves))incomingSeminars=true;
-         if(k!=='course'||!same({...c.value,endgames:null,seminarMoves:null},{...value,endgames:null,seminarMoves:null}))changed=true;
+         if(k==='course'&&value?.matchReviews&&!same(c.value?.matchReviews,value.matchReviews))incomingMatches=true;
+         if(k!=='course'||!same({...c.value,endgames:null,seminarMoves:null,matchReviews:null},{...value,endgames:null,seminarMoves:null,matchReviews:null}))changed=true;
        }
        Object.assign(c,{base:remote,value,rev:row.revision});await persist(k);
      }
@@ -127,7 +132,17 @@ window.ChessCloud=(()=>{
    }
  }
  // Adopt only the endgame slice, and only at a safe navigation boundary.
- let incomingEndgames=false,incomingSeminars=false;
+ let incomingEndgames=false,incomingSeminars=false,incomingMatches=false;
+ function takeMatches(state){
+   const current=cache.course?.value?.matchReviews;
+   if(!ready||!uid||!incomingMatches||!current)return false;
+   check();
+   incomingMatches=false;
+   const next=merge(shown.course?.matchReviews,state.matchReviews||{},current,'course.matchReviews');
+   shown.course??={};shown.course.matchReviews=copy(current);
+   if(same(state.matchReviews,next))return false;
+   state.matchReviews=copy(next);return true
+ }
  function takeSeminars(state){
    const current=cache.course?.value?.seminarMoves;
    if(!ready||!uid||!incomingSeminars||!current)return false;
@@ -158,7 +173,8 @@ window.ChessCloud=(()=>{
        if(sections.every(k=>same(cache[k].value,cache[k].base))){
          if(incomingEndgames&&typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('endgame-sync'));
          if(incomingSeminars&&typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('seminar-sync'));
-         status(changed||incomingEndgames||incomingSeminars?t('有新进度，点击同步载入','有新進度，點擊同步載入','New progress available. Sync to reload.'):t('已同步','已同步','Synced'));
+         if(incomingMatches&&typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('match-sync'));
+         status(changed||incomingEndgames||incomingSeminars||incomingMatches?t('有新进度，点击同步载入','有新進度，點擊同步載入','New progress available. Sync to reload.'):t('已同步','已同步','Synced'));
          document.getElementById('cloud-open').textContent=label();return true;
        }
      }
@@ -266,7 +282,7 @@ window.ChessCloud=(()=>{
    GameReview.accountButtons(form,()=>d.close());
    document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
  }
- return {active:!!uid,userId:uid,storage,panel,label,sync,takeEndgames,takeSeminars,books:()=>copy(shown.books),
+ return {active:!!uid,userId:uid,storage,panel,label,sync,takeEndgames,takeSeminars,takeMatches,books:()=>copy(shown.books),
  async commitBooks(data){
    check();
    if(!ready||!db)throw Error('Storage unavailable');
