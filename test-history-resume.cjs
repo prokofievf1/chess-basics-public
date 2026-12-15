@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const {Chess}=require('./ui/vendor/chess.cjs');
 const source=fs.readFileSync('ui/game-review.js','utf8')
  .replace('async function persist(p,write=true){','async function persist(p,write=true){return save(p);')
- .replace('return {open,view,title,accountButtons,restore,loginLabel,receive}', 'return {canonical,async start(p,files){profile=p;await run(files);return message}}')+'\nGameReview';
+ .replace('return {open,view,title,accountButtons,restore,loginLabel,receive,back}', 'return {canonical,async start(p,files){profile=p;await run(files);return message}}')+'\nGameReview';
 const user='abc';
 const base={user,count:0,skipped:0,puzzles:[],seen:[],resume:{}};
 async function test(network){

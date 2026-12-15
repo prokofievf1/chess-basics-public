@@ -66,7 +66,10 @@ public final class MainActivity extends Activity {
         }
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " ChessBasics/1.22.1 (+https://github.com/prokofievf1/chess-basics-public)");
+        String defaultAgent = web.getSettings().getUserAgentString();
+        java.util.regex.Matcher version = java.util.regex.Pattern.compile("Chrome/([0-9]+)").matcher(defaultAgent);
+        String webVersion = version.find() ? version.group(1) : "83";
+        web.getSettings().setUserAgentString("ChessBasics/1.22.1 (+https://github.com/prokofievf1/chess-basics-public) AndroidWebView/" + webVersion);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
@@ -84,6 +87,38 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (!"GET".equals(request.getMethod()) || !url.startsWith(BASE + "pub/player/")) return null;
+                String path = url.substring(BASE.length());
+                if (!path.matches("pub/player/[a-z0-9_-]{2,40}/games/(archives|[0-9]{4}/(0[1-9]|1[0-2]))")) return null;
+                HttpURLConnection conn = null;
+                int status = 502;
+                byte[] result = new byte[0];
+                try {
+                    conn = (HttpURLConnection)new URL("https://api.chess.com/" + path).openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    conn.setRequestProperty("User-Agent","ChessBasics/1.22.1 (+https://github.com/prokofievf1/chess-basics-public)");
+                    conn.setRequestProperty("Accept","application/json");
+                    status = conn.getResponseCode();
+                    if (status == 200 && conn.getContentType() != null && conn.getContentType().contains("json")) {
+                        try (InputStream input = conn.getInputStream(); ByteArrayOutputStream data = new ByteArrayOutputStream()) {
+                            byte[] buf = new byte[16384];
+                            int n;
+                            while ((n = input.read(buf)) != -1) {
+                                if (data.size() + n > 32000000) throw new IOException("Archive too large");
+                                data.write(buf,0,n);
+                            }
+                            result = data.toByteArray();
+                        }
+                    } else if (status < 400 || status > 599) status = 502;
+                } catch (IOException unavailable) { status = 502; }
+                finally { if (conn != null) conn.disconnect(); }
+                return new android.webkit.WebResourceResponse("application/json","UTF-8",status,
+                    status == 200 ? "OK" : "Archive unavailable",java.util.Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(result));
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !request.getUrl().toString().startsWith(BASE);
             }
@@ -194,6 +229,8 @@ public final class MainActivity extends Activity {
             + "const dialogs = document.querySelectorAll('dialog[open]');"
             + "const dialog = dialogs[dialogs.length - 1];"
             + "if (dialog) { if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close(); return true; }"
+            + "if (typeof mode !== 'undefined' && mode === 'match-review') { GameReview.back(); return true; }"
+            + "if (typeof mode !== 'undefined' && mode === 'hub') return false;"
             + "if (typeof mode !== 'undefined' && mode !== 'menu') { menu(); return true; }"
             + "return false;"
             + "})()", handled -> {

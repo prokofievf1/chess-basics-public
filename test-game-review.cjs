@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const {Chess}=require('./ui/vendor/chess.cjs');
-const src=fs.readFileSync('ui/game-review.js','utf8').replace('return {open,view,title,accountButtons,restore,loginLabel,receive}', 'return {normalize,loss}')+'\nGameReview';
+const src=fs.readFileSync('ui/game-review.js','utf8').replace('return {open,view,title,accountButtons,restore,loginLabel,receive,back}', 'return {normalize,loss}')+'\nGameReview';
 const {loss,normalize}=vm.runInNewContext(src,{Chess});
 const cp=score=>({kind:'cp',score}),mate=score=>({kind:'mate',score});
 assert(loss({best:cp(40),played:cp(-300)}));

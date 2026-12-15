@@ -93,7 +93,8 @@ const GameReview=(()=>{
    controller=new AbortController();
    const timeout=setTimeout(()=>controller.abort(),60000);
    try{
-     const r=await fetch(url,{headers,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal});
+     const nativeArchive=typeof location!=='undefined'&&location.origin==='http://127.0.0.1:39735'&&url.startsWith('https://api.chess.com/pub/player/');
+     const r=await fetch(nativeArchive?new URL(url).pathname:url,{headers,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal});
      if(!r.ok)throw Error('HTTP '+r.status+(r.status===429?' · '+T('请稍后再试','請稍後再試','Please wait before retrying'):''));
      return nd?(await r.text()).trim().split(/\r?\n/).filter(Boolean).map(s=>JSON.parse(s)):await r.json()
    }finally{clearTimeout(timeout)}
@@ -233,6 +234,7 @@ const GameReview=(()=>{
    finally{running=false;try{if(signedIn()){publish(p,true);reconcile(p,snapshot(p))}await persist(p)}catch(e){message=fail(e)}refresh()}
  }
  function refresh(){if(mode==='match-review'&&!selected)render()}
+ function back(){if(selected)open();else showHub()}
  function open(){mode='match-review';selected=null;if(profile&&!running)reconcile(profile,snapshot(profile));render()}
  async function connect(network,name,files){
    if(running||connecting)return;
@@ -338,7 +340,7 @@ const GameReview=(()=>{
        if(!result.played){notice=T('请重试','請重試','Please retry');render();return}
        good=cp(result.played)>=cp(q.best)-45
      }
-     if(good){solved=true;q.done=true;notice='✓ '+move.san;pv=[u];cursor=1}
+     if(good){solved=true;q.done=true;notice='✓ '+move.san;pv=u===q.best.moves[0]?q.best.moves:[u];cursor=1}
      else{q.done=false;q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
      saveAnswer(q);render()
    };
@@ -347,7 +349,7 @@ const GameReview=(()=>{
      if(choices.length===1)return answer(choices[0]);
      const dlg=$('promotion');dlg.replaceChildren(...choices.map(m=>btn(m.san,()=>{dlg.close();answer(m)})));dlg.oncancel=render;dlg.showModal()
    }}}});
-   panel.append(make('h2','',title()),make('p','',(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+turnText(q.side)),make('strong','',notice));
+   panel.append(make('h2','',title()),make('p','',(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+ (b.isCheckmate()?StudyCoach.t('mate'):b.isDraw()?T('和棋','和棋','Draw'):turnText(b.turn()))),make('strong','',notice));
    if(!solved){
      panel.append(make('p','',T('找出比实战更好的走法。','找出比實戰更好的走法。','Find a better move than in the game.')),btn(t('hint'),()=>ground.setAutoShapes([{orig:q.best.moves[0].slice(0,2),brush:'blue'}])),btn(StudyCoach.t('revealMove'),()=>{solved=true;q.done=false;q.missed=true;saveAnswer(q);pv=q.best.moves;cursor=1;render()}))
    }else{
@@ -361,5 +363,5 @@ const GameReview=(()=>{
      if(next)panel.append(btn(t('next'),()=>practice(next),true))
    }
  }
- return {open,view,title,accountButtons,restore,loginLabel,receive}
+ return {open,view,title,accountButtons,restore,loginLabel,receive,back}
 })();

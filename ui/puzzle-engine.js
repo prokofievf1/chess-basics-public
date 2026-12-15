@@ -9,7 +9,7 @@ const webview = window.chrome?.webview;
 webview?.addEventListener('message', ({data}) => engineRequests.get(data?.id)?.(data));
 
 let portableWorker;
-const androidWebViewVersion=/Android.*; wv\).*Chrome\/(\d+)/.exec(navigator.userAgent);
+const androidWebViewVersion=/AndroidWebView\/(\d+)/.exec(navigator.userAgent)||/Android.*; wv\).*Chrome\/(\d+)/.exec(navigator.userAgent);
 const workerPath=androidWebViewVersion && Number(androidWebViewVersion[1])<97 && location.port==='39735'
   ? 'engine/stockfish-18-asm.js' : 'engine/stockfish-18-lite-single.js';
 function portablePosition(fen){
