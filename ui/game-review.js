@@ -111,7 +111,12 @@ const GameReview=(()=>{
    const side=['white','black'].find(s=>name(s)?.toLowerCase()===p.user);
    if(!side)return;
    let moves;
-   if(lich)moves=g.moves.trim().split(/\s+/);
+   if(lich){
+     moves=g.moves.trim().split(/\s+/);
+     // Validate the entire sequence before saving any partial puzzle.
+     const check=new Chess();
+     for(const san of moves)check.move(san)
+   }
    else{
      const board=new Chess();
      board.loadPgn(g.pgn.replace(/\{[^}]*\}/g,''));
@@ -210,8 +215,9 @@ const GameReview=(()=>{
          }
          if(!id||known.has(id)||['started','created'].includes(item.status))continue;
          let game;
-         try{game=normalize(item,files?{network:"chess",user:p.user}:p)}catch(e){
-           if(!files)throw Error('PGN · '+id+' · '+e.message)
+         try{game=normalize(item,files?{network:"chess",user:p.user}:p)}catch{
+           // Bad notation skips this record only. Network and engine failures still pause the scan.
+           game=undefined
          }
          if(game)game.id=id;
          const done=game&&await scan(game,p);

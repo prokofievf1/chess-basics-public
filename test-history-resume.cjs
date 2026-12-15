@@ -17,8 +17,8 @@ async function test(network){
    const isFirst=l?until>=g(0).createdAt:url.endsWith(months[1]);
    if(isFirst)first++;
    if(!isFirst&&interrupted){interrupted=false;throw Error('offline')}
-   if(l)return new Response((isFirst?Array.from({length:50},(_,i)=>g(i)):[g(49),g(50)]).map(x=>JSON.stringify(x)).join('\n'));
-   return Response.json({games:isFirst?[game(1)]:[game(2),game(1)]})
+   if(l)return new Response((isFirst?Array.from({length:50},(_,i)=>g(i)):[g(49),{...g(50),id:'badgame1',moves:'f3 e5 g4 Qa9'},g(51)]).map(x=>JSON.stringify(x)).join('\n'));
+   return Response.json({games:isFirst?[game(1)]:[game(2),{...game(3),pgn:pgn.replace('Qh4#','Qa9')},game(1)]})
  };
  const boot=()=>vm.runInNewContext(source,{Chess,language:2,mode:'hub',fetch,openingAuth:{},AbortController,clearTimeout,setTimeout:(f,n)=>setTimeout(f,n===1100?0:n),save:p=>disk=structuredClone(p),engineSearch:async()=>{calls++;return {best:{score:100},played:{score:-400}}}});
  assert.match(await boot().start(structuredClone(disk)),/offline/);
@@ -26,6 +26,8 @@ async function test(network){
  await boot().start(structuredClone(disk));
  assert(!disk.checkpoint);assert.equal(first,1);
  assert.equal(disk.count,network==='lichess'?51:2);
+ assert.equal(disk.skipped,1);
+ assert.deepEqual(disk.skippedIds,[network==='lichess'?'badgame1':game(3).url]);
  assert.equal(disk.count*2,calls);
  assert.equal(disk.puzzles.length,calls);
  const file=name=>({name,text:async()=>pgn});

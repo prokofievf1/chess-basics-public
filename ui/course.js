@@ -1471,8 +1471,12 @@ function renderAnalysis() {
       let m;try{m=playUci(probe,uci)}catch{break}
       if(!m)break;
       row.append(button(m.san,()=>{
-        request.lines.push({label:'bestLine',moves:prefix.concat(candidate.moves)});
-        request.selected=request.lines.length-1;request.ply=prefix.length+i+1;render()
+        const path=prefix.concat(candidate.moves),target=prefix.length+i+1;
+        const existing=request.lines.findIndex(x=>x.moves.length===path.length&&x.moves.every((m,j)=>m===path[j]));
+        if(existing>=0&&existing===request.selected){navigate(target);return}
+        if(existing<0)request.lines.push({label:'bestLine',moves:path});
+        request.selected=existing<0?request.lines.length-1:existing;
+        request.ply=target;render()
       },'button button-empty'))
     }
     }
