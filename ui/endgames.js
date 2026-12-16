@@ -1258,7 +1258,11 @@ function compareAtBoard(q,index,holder,panel,history,targets){
    if(m)shapes.push({orig:m.from,dest:m.to,brush:isBranch?(m===branch[0]?'red':'blue'):'green'});
    ground.setAutoShapes(shapes);
    for(const {el,m:step} of [{el:base,m:null},...entries]){
-     if(step===m)el.setAttribute('aria-current','step');
+     if(step===m){
+       el.setAttribute('aria-current','step');
+       // WebKit does not always focus a button when it is clicked.
+       el.focus({preventScroll:true})
+     }
      else el.removeAttribute('aria-current')
    }
    original.hidden=!model;
@@ -1277,8 +1281,7 @@ function compareAtBoard(q,index,holder,panel,history,targets){
    const list=variation?history.slice(0,-1).concat(branch):history;
    const at=list.indexOf(selected);
    const target=e.key==='Home'?-1:e.key==='End'?list.length-1:Math.min(list.length-1,Math.max(-1,at+(e.key==='ArrowLeft'?-1:1)));
-   select(list[target]||null,true);
-   (target<0?base:entries.find(x=>x.m===selected).el).focus({preventScroll:true})
+   select(list[target]||null,true)
  }
  main.onkeydown=other.onkeydown=navigate;
  requestAnimationFrame(()=>{if(main.isConnected&&selected===last)main.scrollTop=main.scrollHeight})
