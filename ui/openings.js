@@ -565,6 +565,11 @@ const Openings=(()=>{
    if(adding){
      wrap.classList.add('ac-import');
      const file=make('input');file.type='file';file.multiple=true;file.accept='.pgn,.txt';file.className='ac-file';
+     const selectPGN=Studio.L('选择 PGN 文件','選擇 PGN 檔案','Choose PGN files','Vybrat soubory PGN','Valitse PGN-tiedostot','Выбрать файлы PGN','Wybierz pliki PGN','PGN-Dateien auswählen','PGNファイルを選択');
+     const picker=make('label','ac-pgn-picker'),chosen=make('span','ac-pgn-name');
+     file.setAttribute('aria-label',selectPGN);
+     chosen.setAttribute('aria-live','polite');
+     picker.append(file,make('span','',selectPGN),chosen);
      const side=make('select'),group=make('select'),area=make('textarea'),branches=make('input'),status=make('p');
      branches.type='checkbox';area.placeholder=T('或在这里粘贴 PGN 棋谱','或在這裡貼上 PGN 棋譜','Or paste PGN here');
      for(const [k,v] of [['w',white()],['b',black()]])side.add(new Option(v,k));
@@ -614,7 +619,12 @@ const Openings=(()=>{
        }catch{/* Leave the regular importer available for errors and retries. */}
        finally{guard.disconnect()}
      }
-     file.onchange=group.onchange=encoding.onchange=inspect;
+     file.onchange=()=>{
+       const names=Array.from(file.files,f=>f.name);
+       chosen.textContent=(names.length>1?names.length+' · ':'')+names.slice(0,2).join(' · ')+(names.length>2?' …':'');
+       inspect()
+     };
+     group.onchange=encoding.onchange=inspect;
      area.oninput=()=>{if(!file.files.length)resetIndex()};
      area.onchange=()=>{if(!file.files.length)inspect()};
      resetIndex();
@@ -721,7 +731,7 @@ const Openings=(()=>{
      },true);
      const options=make('details');
      options.append(make('summary','',T('分章与旁线','分章與旁線','Chapters and variations')),row(label(T('分章字段','分章欄位','Group chapters by')),group),row(label(encodingName),encoding),row(branches,label(T('将旁线单独列为练习','將旁線單獨列為練習','Train variations separately'))));
-     wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),file,area,row(label(T('执棋方','執棋方','Play as')),side),options,chapter,limits,submit,status,meter,abort,details);return
+     wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),picker,area,row(label(T('执棋方','執棋方','Play as')),side),options,chapter,limits,submit,status,meter,abort,details);return
    }
    const books=data.books.filter(x=>x.chapters?.length);
    if(!books.includes(book)&&books.length){book=books[0];data.active=data.books.indexOf(book)}
@@ -773,7 +783,10 @@ const Openings=(()=>{
      checkpoint(s);
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
      const group=cat.groups.get(x.name)||[],trainable=group.filter(y=>steps(y).length||y.article),finished=trainable.filter(y=>state(y).due||state(y).readAt).length;
-     const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+trainable.length)),meter(finished,trainable.length),menu);
+     // Heading fallbacks often contain the entire variation. Keep them in the reader.
+     const blind=!reading&&!s.guide;
+     const safeName=(name,fallback)=>!reading&&/\b(?:[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8]|O-O|0-0)\b/i.test(name)?fallback:name;
+     const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(safeName(book.name,lib))),div('ac-category',label(safeName(x.name,chapterText)),make('strong','',finished+' / '+trainable.length)),meter(finished,trainable.length),menu);
      const stage=div('reader-stage',holder),grid=div('course-grid reader-grid',stage,panel),layout=div('ac-layout',rail,grid);
      layout.classList.toggle('is-review',s.kind==='review'||s.kind==='mistakes');
      const tabs=div('reader-tabs');
@@ -787,7 +800,7 @@ const Openings=(()=>{
      if(cat.groups.size>1){
        const chooser=make('select','reader-picker');
        chooser.setAttribute('aria-label',chapterText);
-       for(const [name,lines] of cat.groups)if(lines.length)chooser.add(new Option(name,name));
+       for(const [name,lines] of cat.groups)if(lines.length)chooser.add(new Option(safeName(name,chapterText+' '+(chooser.length+1)),name));
        chooser.value=x.name;
        chooser.onchange=()=>{shelfGroup=chooser.value;begin(cat.groups.get(shelfGroup)[0],'read')};
        rail.insertBefore(chooser,rail.querySelector('.ac-category'))
@@ -819,9 +832,11 @@ const Openings=(()=>{
      closeMenu.setAttribute('aria-label',back);closeMenu.classList.add('ac-menu-close');
      tabs.append(closeMenu);
      const pos=group.findIndex(y=>y.key===x.key);
-     const blind=!reading&&!s.guide;
-     const routeName=(y,n)=>blind?T('路线','路線','Line')+' '+(n+1):y.title;
-     if(blind)header.querySelector('h3').textContent=lineText;
+     const routeName=(y,n)=>{
+       const numbered=T('路线','路線','Line')+' '+(n+1);
+       return blind?numbered:safeName(y.title,numbered)
+     };
+     if(!reading)header.querySelector('h3').textContent=blind?lineText:safeName(x.title,lineText);
      const jump=y=>{if(y===x){dismiss();return}
        const kind=reading||!steps(y).length||state(y).paused?'read':due(y)?'review':state(y).due?'extra':'learn';
        begin(y,kind)

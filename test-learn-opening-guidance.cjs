@@ -12,10 +12,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.waitForFunction(()=>window.__courseReady);
   await page.locator('.hub-card').nth(1).click();
   await btn('＋ 导入课程');
-  await page.locator('.ac-file').setInputFiles({name:'Test.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "Test"]\n\n1.e4 {central pawn} (1.d4?! {Compare the alternative here} d5) e5 {counterclaim} 2.Nf3 {pressure} Nc6 *')});
+  await page.locator('.ac-file').setInputFiles({name:'2.Nf3.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "2.Nf3"]\n\n1.e4 {central pawn} (1.d4?! {Compare the alternative here} d5) e5 {counterclaim} 2.Nf3 {pressure} Nc6 *')});
+  assert.equal(await page.locator('.ac-pgn-name').textContent(),'2.Nf3.pgn');
   await btn('导入课程');
   await btn('学习新路线 · 1');
 
+  const headers=()=>page.locator('.ac-header,.ac-brand,.ac-category,.ac-link').evaluateAll(nodes=>nodes.map(el=>el.textContent+' '+el.title).join(' '));
+  assert.doesNotMatch(await headers(),/Nf3|Nc6/);
   async function play(uci){
     const board=page.locator('.course-board-holder cg-board:visible').first();
     await board.waitFor();const box=await board.boundingBox();
@@ -25,6 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await page.locator('.ac-recall').click();
     await panel.getByText('白方走',{exact:true}).waitFor();
     assert.doesNotMatch(await panel.innerText(),/e4|Nf3|pressure|counterclaim|central pawn/);
+    assert.doesNotMatch(await headers(),/e4|Nf3|Nc6/);
     assert.equal(await page.locator('cg-board square.selected').count(),0);
   };
   await check(/central pawn/);await page.clock.fastForward(1400);
