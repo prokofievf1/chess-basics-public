@@ -50,7 +50,14 @@ for(const [color,width,height] of [['w',320,568],['b',390,844]]){
    const a=await title.boundingBox(),b=await score.boundingBox();
    assert.ok(a.x+a.width<=b.x+1||a.y+a.height<=b.y+1,'Title and score overlap: '+i)
  }
- await p.locator('.puzzle-review-tree .fail').tap();await p.locator('.puzzle__solution-nav button:nth-child(2)').tap();
+ await p.locator('.puzzle-review-tree .fail').tap();
+ const wrongBoard=await act('ground.getFen()');
+ await p.locator('#appearance').tap();
+ await p.locator('#language').selectOption('2');
+ await p.locator('#settings-close').tap();
+ assert.equal(await act('ground.getFen()'),wrongBoard);
+ assert.equal(await p.locator('.puzzle-review-tree .fail').getAttribute('aria-pressed'),'true');
+ await p.locator('.puzzle__solution-nav button:nth-child(2)').tap();
  assert.equal(await act('ground.getFen()'),await act('board.history({verbose:true}).at(-1).before.split(" ")[0]'));
  console.log('Touch drag, tap, hint, correction, replay',color)
 }

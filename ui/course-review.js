@@ -378,11 +378,15 @@ function mountPuzzleReview(layout,holder,panel,record,initialPly,onContinue){
     navigation.append(control);
   }
   panel.append(tree,navigation);
+  const reviewPath=()=>{
+    const path=[];
+    for(let node=active;node.parent;node=node.parent)path.unshift(node.uci);
+    return path
+  };
+  panel.captureView=()=>({reviewPath:reviewPath()});
   panel.append(button(t('analyze'),()=>{
     const color=root.fen.split(' ')[1];
-    const reviewPath=[];
-    for(let node=active;node.parent;node=node.parent)reviewPath.unshift(node.uci);
-    analysis={fen:active.fen,lines:[],selected:0,ply:0,orientation:color,returnMode:mode,reviewPath};
+    analysis={fen:active.fen,lines:[],selected:0,ply:0,orientation:color,returnMode:mode,reviewPath:reviewPath()};
     mode='analysis';
     render();
   },'button button-empty'));

@@ -225,8 +225,9 @@ function refreshStudyPreferences(){
   const snapshot=app.querySelector('.course-panel,.ac-import')?.captureView?.();
   const hinted=styledPuzzle()&&hintVisible;
   const last=styledPuzzle()&&ground?.state.lastMove;
+  if(snapshot?.reviewPath)returningReviewPath=snapshot.reviewPath;
   render();
-  if(snapshot)app.querySelector('.course-panel,.ac-import')?.restoreView?.(snapshot);
+  if(snapshot&&!snapshot.reviewPath)app.querySelector('.course-panel,.ac-import')?.restoreView?.(snapshot);
   if(last&&styledPuzzle()&&!wrongMove)ground.set({lastMove:last});
   if(hinted&&styledPuzzle()&&!wrongPreview)hint()
 }
