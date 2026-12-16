@@ -18,11 +18,14 @@ try{
 
  const input=p.locator('.ac-file'),supply=(text)=>input.setInputFiles({name:'Cut.pgn',mimeType:'text/plain',buffer:Buffer.from(text)});
  await supply('[Event "A"]\n1.e4 {cut');await pick.waitFor();
- await supply('[Event "B"]\n1.d4 *\n[Event "C"]\n1.Qh9 *\n[Event "D"]\n1.e4 {cut');
+ await supply('[Event "B"]\n1.d4 d5 (1...Nf6.2.c4) (1...d4) 2.c4 (2.Nf3 Z0 3.e3) *\n[Event "C"]\n1.Qh9 *\n[Event "D"]\n1.e4 {cut');
  await pick.locator('option').first().filter({hasText:'3'}).waitFor({state:'attached'});
  await btn();
  const result=p.locator('.ac-import-result');await result.waitFor();
  await result.locator('summary').click();
+ await result.locator('pre').filter({hasText:'Joined moves'}).waitFor();
+ assert.match(await result.innerText(),/Variation practice stops before this move · 1...d4/);
+ assert.match(await result.innerText(),/reading only · 2...Z0/);
  assert.match(await result.innerText(),/#2 · Unrecognized move · Qh9/);
  assert.match(await result.innerText(),/#3 · Incomplete record/);
  assert.match(await result.innerText(),/2 main lines/);

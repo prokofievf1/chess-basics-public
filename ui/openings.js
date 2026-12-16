@@ -679,13 +679,24 @@ const Openings=(()=>{
          if(reason==='article-null')return prefix+L('空着演示，仅供阅读','空著示範，僅供閱讀','Null move example saved for reading','Ukázka s nulovým tahem pouze pro čtení','Nollasiirtoesimerkki vain luettavaksi','Пример с нулевым ходом только для чтения','Przykład z pustym ruchem tylko do czytania','Beispiel mit Nullzug nur zum Lesen','パスを含む例は閲覧専用です');
        if(reason==='Null move')return prefix+L('无法训练空着','無法訓練空著','Null moves cannot be trained','Nulový tah nelze trénovat','Nollasiirtoa ei voi harjoitella','Нулевой ход нельзя тренировать','Nie można ćwiczyć pustego ruchu','Nullzüge sind nicht trainierbar','パスは練習できません');
          if(!prefix)return reason;
-         return prefix+L('请核对变例','請核對變例','Check variation','Zkontrolujte variantu','Tarkista muunnelma','Проверьте вариант','Sprawdź wariant','Variante prüfen','変化を確認してください')+' · '+reason
+         const fallback=L('请核对变例','請核對變例','Check variation','Zkontrolujte variantu','Tarkista muunnelma','Проверьте вариант','Sprawdź wariant','Variante prüfen','変化を確認してください');
+         return prefix+reason.split(', ').map(token=>{
+           let label=fallback;
+           if(/^\d+\.+Z0$/.test(token))
+             label=L('空着之后的走法仅供阅读','空著之後的走法僅供閱讀','Moves after a null move are for reading only','Tahy po nulovém tahu jsou jen ke čtení','Nollasiirron jatko on vain luettavaksi','После нулевого хода продолжение доступно только для чтения','Ruchy po pustym ruchu są tylko do odczytu','Fortsetzung nach Nullzug nur zum Lesen','パス後の手順は閲覧のみです');
+           else if(/^[a-zA-Z0-9+#=!?-]+\.\d+\./.test(token))
+             label=L('走法粘连，后半段保留在评注里','走法連寫，後半段保留在評註裡','Joined moves. Continuation kept as a note','Spojené tahy. Pokračování je v komentáři','Yhteen kirjoitetut siirrot. Jatko on kommentissa','Ходы написаны слитно. Продолжение в комментарии','Połączone ruchy. Dalszy ciąg w komentarzu','Zusammengeschriebene Züge. Fortsetzung im Kommentar','指し手が連結されています。続きはコメントに保存しました');
+           else if(/^\d+\.+[a-zA-Z]/.test(token))
+             label=L('变例从此处停止训练','變化從此處停止訓練','Variation practice stops before this move','Procvičování končí před tímto tahem','Harjoitus päättyy ennen tätä siirtoa','Тренировка заканчивается перед этим ходом','Ćwiczenie kończy się przed tym ruchem','Übung endet vor diesem Zug','この手の直前で練習が終了します');
+           return label+' · '+token
+         }).join(' / ')
        }
        const showReport=()=>{
          const items=failed.concat(warnings);
          details.hidden=!items.length;
          summary.textContent=T('导入详情','匯入詳情','Import details')+' · '+items.length;
-         log.textContent=items.slice(0,100).join('\n')+(items.length>100?'\n…':'')
+         const populate=()=>{if(details.open&&!log.textContent)log.textContent=items.join('\n')};
+         log.textContent='';details.ontoggle=populate;populate()
        };
        try{
          for(const [index,f] of inputs.entries()){
