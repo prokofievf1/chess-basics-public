@@ -3,7 +3,7 @@
 #course .learn-card .course-volume:hover{background:var(--wash)}
 .learn-actions{display:flex;gap:8px;padding:0 18px 16px}
 #course .learn-actions button,#course .learn-toggle,#course .learn-rail button,#course .learn-branch button{font:inherit;text-shadow:none;text-transform:none;box-shadow:none;border:0;letter-spacing:normal;cursor:pointer}
-#course .learn-actions button{flex:1;padding:9px 5px;color:white;background:#235bbd;border-radius:5px;font-weight:600;font-size:15px;min-height:40px}
+#course .learn-actions button{flex:1;text-align:center;padding:9px 5px;color:white;background:#235bbd;border-radius:5px;font-weight:600;font-size:15px;min-height:40px}
 #course .learn-actions .eg-review{background:#087753}
 #course .learn-actions button:disabled{background:var(--wash);color:var(--directory-muted);opacity:.7;cursor:default}
 #course .learn-actions button:enabled:hover{filter:brightness(1.13)}
@@ -16,7 +16,7 @@
 #course.rail-hidden .learn-rail{display:none}
 #course .learn-rail .learn-actions{padding:0;gap:0}
 #course .learn-rail .learn-actions button{border-radius:0;color:var(--directory-muted);background:transparent;border-bottom:3px solid transparent}
-#course .learn-rail button[aria-current=page]{border-color:#3781e3;color:var(--accent)}
+#course .learn-rail button[aria-pressed=true]{border-color:#3781e3;color:var(--accent)}
 #course .learn-rail :is(.rail-title,.rail-item){background:transparent;color:inherit;width:100%;text-align:left;padding:13px 15px;white-space:normal;border-radius:0;border-bottom:1px solid var(--directory-line)}
 #course .learn-rail .rail-title{font-weight:700;line-height:1.55}
 #course .learn-rail .learn-actions{flex-shrink:0}
@@ -51,4 +51,19 @@
  #course.learn-workspace .course-board-holder{margin:0}
  #course.learn-workspace .eg-panel{padding:12px;font-size:15px}
  #course .learn-card .course-volume{min-height:110px;padding:12px 16px}
+}
+
+#course .rail-empty{margin:18px;font-size:15px;line-height:1.55;color:var(--directory-muted)}
+#course .rail-shade{position:absolute;inset:50px 0 0;background:#08142755;z-index:29;box-shadow:none;border:0}
+.hub-course{min-width:0;display:flex;flex-direction:column;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--directory-line);border-top:2px solid color-mix(in srgb,var(--accent) 45%,var(--surface));overflow:hidden}
+#course .hub-course .hub-card{flex:1;box-shadow:none;border:0;padding-bottom:0;border-radius:0;transform:none}
+#course .hub-course .hub-card:hover strong{color:var(--accent)}
+#course .hub-course .learn-actions{padding:0 12px clamp(18px,2vw,34px);gap:6px;flex-wrap:wrap}
+#course .hub-course .learn-actions button{white-space:normal;overflow-wrap:anywhere;line-height:1.25;min-width:70px;font-size:14px;min-height:52px}
+@media(max-width:1000px){.hub-course{grid-column:span 3}}
+@media(max-width:640px),(max-height:490px) and (max-width:1000px){
+ .hub-course{grid-column:1}
+ #course .hub-course .hub-card{grid-template-columns:44px minmax(0,1fr);padding:12px}
+ #course .hub-course .learn-actions{padding-bottom:10px}
+ #course .hub-course .learn-actions button{min-height:40px}
 }

@@ -285,7 +285,7 @@ function fitBoard(){
   if(app.style.getPropertyValue('--board-fit')!==value)app.style.setProperty('--board-fit',value);
 }
 function saveScreen(screen){
-  saved.location={page,screen,key,chapter:pageTitles[page]};
+  saved.location={page,screen,key,chapter:pageTitles[page],updated:Date.now()};
   remember();
 }
 function saveAttempt(){
@@ -751,7 +751,11 @@ function renderHub(){
     if(i===4){card.querySelector('.hub-summary').textContent=Studio.L('实战、战术、残局与课程','實戰、戰術、殘局與課程','Games, tactics, endgames & lessons');card.lastElementChild.id='mist-count'}
     if(i===2||i===0){
       card.querySelector('.hub-summary').textContent=i===2?Studio.L('必备理论、实战与高阶残局','必備理論、實戰與高階殘局','Essentials, practical play and advanced theory'):Studio.L('规则、计算与局面战略','規則、計算與局面戰略','Rules, calculation and strategy');
-      card.lastElementChild.textContent=labels[10]
+      card.lastElementChild.remove();
+      const item=make('article','hub-course'),buttons=make('div','learn-actions');
+      item.append(card,buttons);grid.append(item);
+      Courses.quickStart(i===2,buttons);
+      return
     }
     grid.append(card);
   });
