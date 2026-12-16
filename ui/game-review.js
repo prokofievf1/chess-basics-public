@@ -409,7 +409,7 @@ const GameReview=(()=>{
      for(let i=0;i<items.length;i+=10){
        const set=items.slice(i,i+10),todo=set.filter(q=>!q.done),card=btn('',()=>startRound(todo.length?todo:set));
        const bar=make('progress');bar.max=set.length;bar.value=set.length-todo.length;
-       card.append(make('strong','',labels[k]+' '+(1+i/10)),make('small','',bar.value+' / '+set.length+' · '+(todo.length?words()[0]:T('复习','複習','Review'))),bar);grid.append(card)
+       card.append(make('strong','',labels[k]+' '+(1+i/10)),make('small','',(todo.length?(todo.some(q=>q.missed)?'↻ ':''):'✓ ')+bar.value+' / '+set.length+' · '+(todo.length?words()[0]:T('复习','複習','Review'))),bar);grid.append(card)
      }
      box.append(section)
    }
