@@ -54,6 +54,9 @@ export function renderSvg(state: State, els: cg.Elements): void {
     bounds = state.dom.bounds(),
     nonPieceAutoShapes = d.autoShapes.filter(autoShape => !autoShape.piece);
 
+  // A freshly mounted lesson can receive shapes before its first layout.
+  if (!bounds.width || !bounds.height) return;
+
   for (const s of d.shapes.concat(nonPieceAutoShapes).concat(cur ? [cur] : [])) {
     if (!s.dest) continue;
     const sources = dests.get(s.dest) ?? new Set(),

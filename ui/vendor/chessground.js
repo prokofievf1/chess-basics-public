@@ -1432,6 +1432,7 @@ var LocalChessground = (() => {
   }
   function renderSvg(state, els) {
     const d = state.drawable, curD = d.current, cur = curD && curD.mouseSq ? curD : void 0, dests = /* @__PURE__ */ new Map(), bounds = state.dom.bounds(), nonPieceAutoShapes = d.autoShapes.filter((autoShape) => !autoShape.piece);
+    if (!bounds.width || !bounds.height) return;
     for (const s of d.shapes.concat(nonPieceAutoShapes).concat(cur ? [cur] : [])) {
       if (!s.dest) continue;
       const sources = dests.get(s.dest) ?? /* @__PURE__ */ new Set(), from = pos2user(orient(key2pos(s.orig), state.orientation), bounds), to = pos2user(orient(key2pos(s.dest), state.orientation), bounds);
@@ -1820,6 +1821,7 @@ var LocalChessground = (() => {
         updateBounds(state);
         renderResized2(state);
         if (elements.autoPieces) renderResized(state);
+        if (state.dom.elements.shapes) renderSvg(state, state.dom.elements);
       };
       const state = maybeState;
       state.dom = {

@@ -32,6 +32,7 @@ export function Chessground(element: HTMLElement, config?: Config): Api {
         updateBounds(state);
         renderResized(state);
         if (elements.autoPieces) autoPieces.renderResized(state);
+        if (state.dom.elements.shapes) svg.renderSvg(state, state.dom.elements);
       };
     const state = maybeState as State;
     state.dom = {
