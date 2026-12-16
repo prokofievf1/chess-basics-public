@@ -1,147 +1,147 @@
 const localizedCoaching = {
   "cs": {
     "labels": {
-      "scan": "Identifikujte hrozbu soupeře a poté vypište pohyby kandidáta.",
-      "forcing": "Zkontrolujte všechny kontroly, zachycení a přímé hrozby. Před výpočtem vyberte dva slibné tahy.",
-      "replies": "Po každém pohybu vyměňte strany v hlavě a hledejte nejsilnější odpověď. Na konci spočítejte získaný nebo ztracený materiál a zkontrolujte oba krále.",
-      "candidates": "Porovnejte Nxb5 s Nd5+. Jeden vyhraje pěšce. Druhý nutí černého, ​​aby odpověděl na šek, a nechal rytíře vzít královnu jako další. Hledejte odpověď, která zachrání krále i královnu.",
-      "countercheck": "Černý může nejprve vzít pěšce e4 nebo dát šach na věž. Porovnejte řádky a všimněte si, kdy bílý může dát šek z e7.",
-      "candidateTitle": "Porovnejte kontrolu a zajetí",
-      "counterTitle": "Co se změní, když změníte pořadí tahu?",
+      "scan": "Co hrozí soupeř? Které tahy připadají v úvahu?",
+      "forcing": "Prověřte šachy, braní a přímé hrozby. Pak porovnejte dva nejslibnější tahy.",
+      "replies": "Po každém tahu hledejte nejsilnější odpověď druhé strany. Na konci porovnejte materiál a bezpečí obou králů.",
+      "candidates": "Nxb5 získá pěšce. Nd5+ napadá krále i dámu. Dokáže černý odvrátit šach a zároveň zachránit dámu?",
+      "countercheck": "Černý může nejdřív vzít pěšce e4 nebo dát šach věží. Ve které variantě může bílá věž odpovědět protišachem z e7?",
+      "candidateTitle": "Šach, nebo braní?",
+      "counterTitle": "Co změní opačné pořadí tahů?",
       "basicEndgames": "Základní koncovky"
     },
     "topics": {
       "squareLoose": [
-        "Sledujte pozice, soubory a diagonály zpět od cíle. Poté zkontrolujte jezdce, pěšce a krále. Připnutý kus nemusí být možné znovu zachytit.",
-        "Pojmenujte zdánlivého obránce a zkontrolujte, zda je jeho opětovné zajetí skutečně legální."
+        "Od cíle sledujte řadu, sloupec a obě diagonály. Pak prověřte jezdce, pěšce a krále.",
+        "Může zdánlivý obránce brát zpět, nebo je ve vazbě?"
       ],
       "freeCapture": [
-        "Najděte nechráněný kus a pak hledejte protější kontrolu nebo zajetí jinde.",
-        "Vypočítejte jednu odpověď dále. Odhalilo se odebráním kousku cennější?"
+        "Najděte nekrytý kámen, který už napadáte. Ověřte bezpečí svého krále.",
+        "Nemá soupeř po braní šach nebo silnější hrozbu?"
       ],
       "counting": [
-        "Počítejte pouze s legálními útočníky a obránci. Zvažte, zda nezačít s nejméně cenným útočníkem a po každém dopadení provést přepočet.",
-        "Vypište každý zachycený kus a zkontrolujte, zda nejsou otevřené čáry nebo mezitím. Samotné počty hlav nerozhodují o výměnách."
+        "Spočítejte útočníky a obránce. Potom přehrávejte v duchu výměnu tah za tahem.",
+        "Otevře se po některém braní linie pro další figuru?"
       ],
       "developMixed": [
-        "Vylučte vývoj, který upustí kousek. Porovnejte centrální ovládání, mobilitu a to, zda vám pohyb pomáhá hradit.",
-        "Porovnejte centrální čtverec s okrajovým čtvercem. Počítejte užitečné cíle a otestujte okamžitá zachycení nebo útoky."
+        "Najděte bezpečná pole pro vývin jezdce a střelce.",
+        "Odkud bude figura lépe ovládat střed a mít více možností?"
       ],
       "fork": [
-        "Najděte dva cíle, na které by mohla jedna figurka zaútočit. Pokud je jeden král, hledejte nejprve kontrolní vidličku.",
-        "Může soupeř zachytit figurku rozvětvení nebo bránit oba cíle jedním tahem?"
+        "Které dva cíle může napadnout jediný kámen? Pokud je jedním z nich král, soupeř musí nejdřív odvrátit šach.",
+        "Lze útočníka vzít nebo oba cíle ubránit jedním tahem?"
       ],
       "pin": [
-        "Hledejte dva kusy na řádku. Pokud je král za prvním, může být pohyb této figurky nezákonný.",
-        "Pokud zadní figurka není král, vyzkoušejte, co se stane, když soupeř přesto pohne přední figurkou."
+        "Co stojí za napadeným kamenem? Odkryl by jeho ústup šach vlastnímu králi?",
+        "Může vázaná figura táhnout po linii vazby nebo vzít útočníka?"
       ],
       "skewer": [
-        "Sledujte čáry věže, střelce a dámy. Hledejte cenný přední díl, který lze vytlačit a odhalit díl za ním.",
-        "Před nárokováním zadního kusu otestujte bloky, zajetí útočníka a kontroly."
+        "Hledejte dva cíle na jedné linii. Donuťte přední figuru k ústupu.",
+        "Je zadní kámen po ústupu předního opravdu nekrytý?"
       ],
       "xray": [
-        "Hledejte za první figurkou na řadě skrytý útok nebo obranu.",
-        "Po první výměně znovu sestavte linku. Který kus nyní může zaútočit nebo získat zpět?"
+        "Představte si pozici bez překážky. Kam až dosáhne věž, střelec nebo dáma?",
+        "Kdo bude po otevření linie krýt cílové pole?"
       ],
       "discovery": [
-        "Najděte přátelskou figurku blokující vaši věž, střelce nebo královnu. Zeptejte se, jakou druhou hrozbu by mohl blokátor pohybem vytvořit.",
-        "Identifikujte pohybující se kus a nově otevřený útok. Hledejte odpověď, která se zabývá oběma hrozbami."
+        "Který vlastní kámen stojí v cestě věži, střelci nebo dámě? Kam může ustoupit s další hrozbou?",
+        "Může soupeř odrazit oba útoky současně?"
       ],
       "discoveredCheck": [
-        "Všimněte si figurky blokující šek zezadu. Když se pohne stranou, soupeř musí odpovědět na šek.",
-        "Použijte tuto vynucenou odpověď k testování materiálního zisku. Ověřte bloky a zajetí i tahy krále pomocí jediné kontroly."
+        "Odkryjte útok na krále. Odtahující figura přitom může napadnout druhý cíl.",
+        "Může soupeř odvrátit šach a zachránit i druhý cíl?"
       ],
       "doubleCheck": [
-        "Najděte tah, který odkryje šek a zároveň dá šek s pohyblivým dílem.",
-        "Pouze královské tahy mohou odpovídat na dvojitou kontrolu. Mezi možné útěky zahrňte zajetí krále."
+        "Dvě figury šachují současně. Hledejte jen tahy králem.",
+        "Může král některou šachující figuru bezpečně vzít?"
       ],
       "removeGuard": [
-        "Identifikujte zamýšlený cíl a jeho obránce. Porovnejte zajetí, zahnání nebo odříznutí toho obránce.",
-        "Zkontrolujte, zda lze cenu následně skutečně převzít. Zahrňte znovuzískání soupeře."
+        "Který kámen brání zamýšlenému braní nebo matu? Můžete ho odstranit?",
+        "Dokáže jiná figura převzít jeho úkol?"
       ],
       "overload": [
-        "Hledejte jednu figurku, která hlídá dva cíle, nebo střeží figurku i párovací pole. Nejprve zaútočte na jednu odpovědnost.",
-        "Přehrajte nejlepší odpověď obránce. Ukažte na jinou práci, kterou už nemůže dělat."
+        "Najděte obránce se dvěma úkoly. Donuťte ho řešit jeden z nich.",
+        "Který cíl zůstane po první hrozbě nekrytý?"
       ],
       "defendPiece": [
-        "Porovnejte ústup, přidání obránce, výměnu a protiútok. Vylučte tahy, které figurku okamžitě ztratí.",
-        "Lze nového obránce přišpendlit nebo odlákat? Pokud provedete protiútok, může soupeř jednoduše vzít vaši figurku?"
+        "Porovnejte ústup, krytí, výměnu a protiútok.",
+        "Je napadená figura v bezpečí i po nejlepší soupeřově odpovědi?"
       ],
       "defendKing": [
-        "Najděte nejsilnější šek nyní nebo při příštím tahu. Zvažte královské tahy, zachycení útočníka a blokování linie.",
-        "Po obraně hlavní hrozby zkontrolujte, zda další kontrola obnoví útok."
+        "Najděte nejnebezpečnější šach. Porovnejte ústup krále, braní útočníka a zakrytí šachu.",
+        "Hrozí i potom mat?"
       ],
       "decoy": [
-        "Rozhodněte, kterou figurku chcete na kterém poli. Hledejte zachycení nebo kontrolu, která to tam nutí.",
-        "Co když protivník odmítne návnadu? Přepočítejte proti nejsilnější dostupné obraně."
+        "Na kterém poli by byla soupeřova figura zranitelná? Jak ji tam přilákáte?",
+        "Musí soupeř oběť přijmout?"
       ],
       "interference": [
-        "Najděte linii, která nese klíčovou obranu. Vyzkoušejte, zda můžete umístit figurku mezi obránce a jeho cíl.",
-        "Zkontrolujte, zda lze blokující prvek zachytit a zda toto zachycení umožňuje jinou hrozbu."
+        "Která linie spojuje obránce s cílem? Postavte na ni překážku.",
+        "Které krytí zmizí, když soupeř vložený kámen vezme?"
       ],
       "trap": [
-        "Před útokem uveďte seznam bezpečných polí cíle. Hledejte útok, který také přeruší jeho útěk.",
-        "Otestujte každý možný únik a obchod. Legální místo určení nemusí být nutně bezpečné."
+        "Projděte všechna ústupová pole figury. Můžete uzavřít poslední bezpečnou cestu?",
+        "Nemá soupeř mezitah, který figuru zachrání?"
       ],
       "zwischen": [
-        "Pauza před zřejmým znovuzískáním. Nejprve vyhledejte kontrolu, páření nebo zajetí cennějšího kusu.",
-        "Dokážete poté původní znovu zachytit? Pokud ne, porovnejte výsledný materiál."
+        "Než vezmete zpět, hledejte šach nebo silnější hrozbu.",
+        "Jak vynucená odpověď změní původní výměnu?"
       ],
       "promotionTactics": [
-        "Počítejte tahy k povýšení a hledejte pokroky pomocí šeku. Porovnejte královnu s ostatními možnostmi povýšení.",
-        "Způsobila by královna patovou situaci nebo byla zajata? Dal by rytíř šek nebo vytvořil vidličku? Vypočítejte skutečnou odpověď."
+        "Spočítejte tahy do proměny. Prověřte šachy i soupeřovy volné pěšce.",
+        "Dává proměna v jezdce šach? Vyhne se proměna ve věž patu?"
       ],
       "drawTactics": [
-        "Když je horší, hledejte neustálou kontrolu, opakování nebo patovou situaci. Určete, který mechanismus kreslení zde může fungovat.",
-        "Před reklamací remízy vyzkoušejte, zda se soupeř může odchýlit, zablokovat check nebo nechat legální tah."
+        "Hledejte věčný šach, pat nebo přechod do remízové koncovky.",
+        "Může se soupeř vyhnout opakování pozice a přesto vyhrát?"
       ],
       "mateOne": [
-        "Uveďte všechny kontroly. U každého vyzkoušejte úniková pole, zajetí kontrolního dílku a bloků.",
-        "Pojmenujte blokovaná úniková pole a figurky, které je zakrývají. Jedna právní odpověď stačí k vyloučení kamaráda."
+        "Prověřte každý šach. Může král ustoupit, lze vzít útočníka nebo zakrýt šach?",
+        "Které ústupové pole je ještě volné?"
       ],
       "mateTwo": [
-        "Hledejte první pohyb, který přeruší útěk nebo vynutí obranu. Připravte páření proti každé právní odpovědi.",
-        "Čtěte řádek jako svůj tah, jejich tah, svého partnera. Testujte obrany, které nespolupracují."
+        "Hledejte úvodní tah, po kterém na každou odpověď následuje mat.",
+        "Jak dáte mat po nejméně očekávané obraně?"
       ],
       "mateNets": [
-        "Zmapujte králova úniková pole a figurky, které je zakrývají. Obráncovi vlastní pěšci mohou také boxovat krále.",
-        "Pojmenujte kontrolní díl a stráže únikového pole. Zkontrolujte, zda je konečná pozice spojena, nikoli patová."
+        "Které figury berou králi ústupová pole? Která může dát rozhodující šach?",
+        "Lze matující figuru vzít?"
       ],
       "endWinPiece": [
-        "Ve zmenšeném materiálu může tah změnit závod o postup. Zkontrolujte zajetí a kontroly a poté počítejte tahy pro každého prošlého pěšce.",
-        "Zhodnoťte pozici po výměně. Stačí materiál navíc nebo rychlejší propagace k vítězství?"
+        "Na volné šachovnici se cíl útoku rychle mění. Hledejte nekryté kameny na obou křídlech.",
+        "Spočítejte materiál po posledním braní."
       ],
       "mixed": [
-        "Identifikujte hrozbu soupeře, uveďte dva kandidáty a vypočítejte z nejsilnější odpovědi.",
-        "Najděte první odpověď, kterou jste přehlédli. Vraťte se na tuto pozici a porovnejte, kde se kandidát pohybuje."
+        "Co hrozí soupeř? Projděte své šachy, braní a přímé hrozby.",
+        "Která odpověď vyvrací váš první nápad?"
       ],
       "ladderMate": [
-        "Použijte jednu věž k zablokování hodnosti, zatímco druhá dává šach. Střídejte jejich role, abyste zmenšili králův prostor.",
-        "Pokud se král přiblíží k věži, zachovejte vzdálenost. Než pohnete s věží, ověřte si, že ta druhá stále přerušuje únik."
+        "Jedna věž odřízne králi návrat, druhá ho šachem zažene k okraji. Potom si role vymění.",
+        "Přiblíží-li se král k věži, můžete s ní přejít na druhé křídlo?"
       ],
       "queenMate": [
-        "Schránku krále s královnou, pak přiveďte svého vlastního krále blíž. Připravte družku, jakmile bude soupeřící král na okraji.",
-        "Po zmenšení krabice zkontrolujte, zda má obránce stále povolený tah, pokud není pod kontrolou."
+        "Omezte krále dámou. Dokud může táhnout, přiveďte vlastního krále na pomoc.",
+        "Zbývá soupeři před matovým tahem alespoň jeden dovolený tah?"
       ],
       "rookMate": [
-        "Odřízněte desku věží a použijte svého krále k pokrytí klíčových polí. Zmenšete dostupný prostor a spojte se na hraně.",
-        "Pokud je věž pronásledována, odsuňte ji daleko. Ověřte, že váš král kryje úniková pole za linií páření."
+        "Odřízněte věží řadu nebo sloupec. Přibližte krále a zatlačte soupeře k okraji.",
+        "Je věž v bezpečí? Donutí šach krále ustoupit?"
       ],
       "bishopsMate": [
-        "Ovládejte sousední úhlopříčky s biskupy a zakryjte mezery svým králem. Zažeň obránce do rohu.",
-        "Před přesunutím střelce se ujistěte, že krabici znovu neotevřete a krále nezastavíte do patové situace."
+        "Střelci ovládají pole opačných barev. Uzavřete dvě sousední diagonály a zapojte krále.",
+        "Kterou diagonálu můžete změnit, aniž král unikne do středu?"
       ],
       "kingPawn": [
-        "Zkontrolujte vzdálenost králů od pěšce a pole postupu. Pokuste se obsadit klíčová pole svým králem, než zatlačíte.",
-        "Porovnejte stejnou pozici s druhou stranou, abyste se posunuli. Opozice a patová situace mohou záviset na tomto jediném tempu."
+        "Porovnejte cesty králů k pěšci a k poli proměny. Nejprve obsaďte klíčová pole.",
+        "Kdo má opozici? Změnil by se výsledek, kdyby byl na tahu soupeř?"
       ],
       "check1": [
-        "Najděte legální tah, který hned napadá krále. Projděte otevřené linie a potom šachy jezdcem a pěšcem.",
-        "Určete šachující figuru a všechny možnosti obrany."
+        "Projděte otevřené linie k soupeřovu králi. Nezapomeňte na šach jezdcem nebo pěšcem.",
+        "Která figura šachuje a jak může soupeř odpovědět?"
       ],
       "check2": [
-        "Najděte bezpečný přípravný tah, po kterém můžete dát šach. Prověřte, zda soupeř může brát nebo zavřít linii.",
-        "Ověřte šach ve druhém tahu i proti jiné obraně."
+        "Připravte šach. Může soupeř vzít útočníka nebo zablokovat linii?",
+        "Dokážete dát druhým tahem šach po každé odpovědi?"
       ]
     }
   },
