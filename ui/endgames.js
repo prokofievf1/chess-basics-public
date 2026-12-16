@@ -796,6 +796,52 @@ function lessonRail(q,s){
  }
  return {rail,toggle}
 }
+function turnLesson(q,other){
+ const b=new Chess(q.fen),pawn=b.board().flat().find(p=>p?.type==='p');
+ const rank=pawn.color==='w'?Number(pawn.square[1]):9-Number(pawn.square[1]);
+ const defender=b.board().flat().find(p=>p?.type==='k'&&p.color!==pawn.color);
+ const promotion=pawnDiagram(b).promotion;
+ if(q.win&&other.win)return tr('两种走法都赢。攻王已经站上关键格。轮到它走，就沿横线换一个关键格；轮到守王走，它必须让出通道。|兩種走法都贏。攻王已經站上關鍵格。輪到它走，就沿橫線換另一個關鍵格；輪到守王走，它必須讓出通道。|Both turns win for the pawn. Its king already occupies a key square. It can sidestep to another one or wait for the defending king to give way.|Pěšec vyhraje v obou případech. Jeho král už stojí na klíčovém poli. Může přejít na sousední klíčové pole, nebo musí ustoupit obránce.|Sotilas voittaa kummallakin siirtovuorolla. Kuningas on jo avainruudussa. Se voi siirtyä viereiseen avainruutuun tai puolustajan on väistyttävä.|В обоих случаях сторона с пешкой выигрывает. Её король уже на ключевом поле. Он может перейти на соседнее ключевое поле, а при ходе соперника тот вынужден уступить дорогу.|Strona z pionem wygrywa w obu przypadkach. Jej król już zajmuje pole kluczowe. Może przejść na sąsiednie pole kluczowe lub skorzystać z ustąpienia obrońcy.|Die Bauernseite gewinnt in beiden Fällen. Ihr König steht schon auf einem Schlüsselfeld und kann seitlich auf ein weiteres ziehen. Am Zug muss der Verteidiger weichen.|どちらの手番でもポーン側の勝ちです。攻めのキングはすでに重要なマスにいます。自分の手番なら隣の重要なマスへ移り、相手の手番なら守りのキングが道を空けます。');
+ if('ah'.includes(pawn.square[0]))return tr('边兵只有一侧可供绕行。守王先走就能赶到 {p}。攻王先走，可以沿相邻的线封住入口，再推兵。|邊兵只有一側可供繞行。守王先走就能趕到 {p}。攻王先走，可以沿相鄰的線封住入口，再推兵。|A rook pawn has only one flank. Moving first, the defender reaches {p}. The attacking king can instead move first along the adjacent file to cut off that route before pushing.|Krajní pěšec má jen jedno křídlo. Je-li obránce na tahu, stihne {p}. Útočící král může prvním tahem po sousedním sloupci cestu odříznout.|Reunasotilaalla on vain yksi sivusta. Puolustaja ehtii ruutuun {p}, jos se aloittaa. Hyökkäävä kuningas voi ensin katkaista reitin viereistä linjaa pitkin.|У крайней пешки только один фланг. При своём ходе защитник успевает на {p}. Если ходит атакующий король, он по соседней вертикали отрезает этот путь.|Skrajny pion ma tylko jedną flankę. Obrońca na ruchu zdąży na {p}. Jeśli zaczyna atakujący król, odcina tę drogę na sąsiedniej linii.|Ein Randbauer hat nur eine Flanke. Der Verteidiger am Zug erreicht {p}. Zieht der angreifende König zuerst, kann er auf der Nachbarlinie den Weg abschneiden.|端のポーンは片側しか回り込めません。守りの先手なら {p} に間に合います。攻めが先ならキングを隣の筋で前進させ、道を塞いでからポーンを進めます。').replace('{p}',promotion);
+ if(rank===6)return tr('比较兵推进到第七横线时有没有将军。不带将时守王必须让开；带将时它反而能退到 {p}，让护兵的王面临逼和。|比較兵推進到第七橫線時有沒有將軍。不帶將時守王必須讓開；帶將時它反而能退到 {p}，讓護兵的王面臨逼和。|Compare the push to the seventh with and without check. Without check, the king must step aside. With check it can retreat to {p}, threatening stalemate if the other king follows.|Porovnejte postup na sedmou řadu se šachem a bez něj. Bez šachu musí král uhnout. Po šachu ustoupí na {p} a při přiblížení soupeřova krále hrozí pat.|Vertaa seitsemännelle riville etenemistä shakilla ja ilman. Ilman shakkia kuningas joutuu väistymään. Shakista se pääsee ruutuun {p}, ja vastustajan kuninkaan lähestyessä uhkaa patti.|Сравните ход пешки на седьмую горизонталь с шахом и без него. Без шаха король вынужден отойти в сторону. С шахом он отступит на {p}, и приближение второго короля грозит патом.|Porównaj wejście pionem na siódmą linię z szachem i bez. Bez szacha król musi ustąpić. Po szachu wraca na {p} i zbliżenie drugiego króla grozi patem.|Vergleiche den Vorstoß auf die siebte Reihe mit und ohne Schach. Ohne Schach muss der König zur Seite. Mit Schach kann er nach {p} zurück, und beim Nachrücken des anderen Königs droht Patt.|ポーンが第7段に進むとき、チェックになるかを比べます。チェックでなければ守りのキングは横へ退きます。チェックなら {p} に戻れ、攻めのキングが近づくとステイルメイトが生じます。').replace('{p}',promotion);
+ if(Math.abs(pawn.square.charCodeAt(0)-defender.square.charCodeAt(0))>2)return tr('兵还要走四步。守王离 {p} 有五步，先走才赶得上。别在升变处停算，还要看王能否马上吃后。|兵還要走四步。守王離 {p} 有五步，先走才趕得上。別在升變處停算，還要看王能否馬上吃后。|The pawn needs four moves. The king needs five to reach {p}, so it must start first. Calculate one move beyond promotion to see if the king can take the queen.|Pěšec potřebuje čtyři tahy, král k poli {p} pět. Král tedy musí začít. Zkontrolujte, zda po proměně může vzít dámu.|Sotilas tarvitsee neljä siirtoa, kuningas viisi ruutuun {p}. Kuninkaan on aloitettava. Voiko se lyödä daamin heti korotuksen jälkeen?|Пешке нужны четыре хода, королю до {p} — пять. Король успевает только при своём ходе. Проверьте, сможет ли он сразу взять нового ферзя.|Pion potrzebuje czterech ruchów, król do {p} pięciu. Król musi zacząć. Sprawdź, czy tuż po przemianie może zbić hetmana.|Der Bauer braucht vier Züge, der König bis {p} fünf. Der König muss also beginnen. Prüfe, ob er die neue Dame sofort schlagen kann.|ポーンはあと4手、キングは {p} まで5手。キングが先なら間に合います。昇格の直後にクイーンを取れるかまで読みましょう。').replace('{p}',promotion);
+ return tr('两王之间隔一格。守王先走就给攻王让出入口；攻王先走，守王可以跟着横移，继续挡住关键格。先比较两条路线中第一对王步。|兩王之間隔一格。守王先走就給攻王讓出入口；攻王先走，守王可以跟著橫移，繼續擋住關鍵格。先比較兩條路線中第一對王步。|One square separates the kings. If the defender moves first, the attacking king gets in. If the attacker moves first, the defender can mirror its sidestep and deny the key squares. Compare the first two moves of each line.|Krále dělí jedno pole. Když začíná obránce, útočící král pronikne. Když začíná útočník, obránce kopíruje jeho krok stranou a brání klíčová pole. Porovnejte první dva tahy.|Kuninkaiden välissä on yksi ruutu. Puolustajan siirtovuoro avaa hyökkääjälle tien. Jos hyökkääjä aloittaa, puolustaja voi seurata sivulle ja estää pääsyn avainruutuihin. Vertaa ensimmäisiä siirtoja.|Между королями одно поле. Если ход защитника, атакующий король проходит. Если первым ходит атакующий, защитник повторяет его шаг в сторону и закрывает ключевые поля. Сравните первые два хода.|Króle dzieli jedno pole. Ruch obrońcy otwiera drogę królowi strony atakującej. Jeśli zaczyna atakujący, obrońca kopiuje ruch w bok i broni pól kluczowych. Porównaj pierwsze dwa ruchy.|Zwischen den Königen liegt ein Feld. Zieht der Verteidiger zuerst, dringt der andere König ein. Zieht der Angreifer zuerst, kann der Verteidiger den Schritt zur Seite spiegeln und die Schlüsselfelder sperren. Vergleiche die ersten beiden Züge.|キングの間は1マスです。守る側が先なら攻めのキングが侵入できます。攻める側が先なら守りのキングは横の動きに合わせて重要なマスを守れます。最初の2手を比べましょう。')
+}
+function compareTurns(q,s,holder,panel){
+ const raw=partners.get(q.id);
+ if(!raw)return;
+ const twin=transform(raw,s.k^1);
+ const box=make('details','turn-study'),title=make('summary','',tr('换方先走会怎样？|換方先走會怎樣？|What if the other side moves first?|Co když začíná soupeř?|Entä jos vastustaja aloittaa?|Что изменит очередь хода?|Co zmieni kolejność ruchu?|Was ändert das Zugrecht?|手番が逆なら？'));
+ const note=make('p','',turnLesson(q,twin));
+ const position=make('p','eg-time');
+ position.setAttribute('role','status');
+ box.append(title,note);
+ function inspect(fen,m,btn){
+   if(!holder.isConnected)return;
+   const b=new Chess(fen);
+   ground.set({fen,turnColor:b.turn()==='w'?'white':'black',lastMove:m?[m.from,m.to]:[],check:b.isCheck()});
+   ground.setAutoShapes((pawnDiagram(b)?.targets||[]).map(orig=>({orig,brush:'blue'})));
+   position.textContent=b.isGameOver()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):turnText(b.turn());
+   for(const e of box.querySelectorAll('button'))e.removeAttribute('aria-current');
+   btn?.setAttribute('aria-current','step')
+ }
+ for(const v of [q,twin]){
+   const b=new Chess(v.fen);
+   const result=v.win?tr('兵方胜|兵方勝|Pawn wins|Pěšec vyhraje|Sotilas voittaa|Пешка выигрывает|Pion wygrywa|Bauer gewinnt|ポーン側の勝ち'):tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け');
+   const group=make('div','learn-branch');
+   const base=button(turnText(b.turn())+' · '+result,()=>inspect(v.fen,null,base),'turn-base');
+   group.append(base);
+   for(const [u] of v.steps){
+     const m=move(b,u),fen=b.fen();
+     const btn=renderNotation(button('',()=>inspect(fen,m,btn),'turn-step'),m,group.childElementCount-1);
+     group.append(btn)
+   }
+   box.append(group)
+ }
+ box.append(position);
+ box.ontoggle=()=>{if(!box.open)inspect(q.fen,null)};
+ panel.append(box)
+}
 function compareAtBoard(q,index,holder,panel){
  if(q.contrast?.[0]!==index||!q.contrast[1].length)return;
  const root=new Chess(q.fen);
@@ -936,7 +982,8 @@ function train(){
      if(intro)s.preview='key';else delete s.preview;
      cursor=null;update()
    },'button eg-advance');
-   if(!intro)compareAtBoard(q,s.ply,holder,panel);
+   if(intro)compareTurns(q,s,holder,panel);
+   else compareAtBoard(q,s.ply,holder,panel);
    left.append(advance);
    return
  }

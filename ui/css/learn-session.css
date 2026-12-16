@@ -177,3 +177,9 @@
 
 #course .reader-nav .recall-help{margin-inline-start:auto;min-width:0;min-height:36px;font-size:14px;line-height:1.2;padding:4px 8px;white-space:normal;text-transform:none}
 #course .previous-decision{display:flex;align-items:center;gap:4px;padding-block:4px;color:var(--accent)}
+
+#course .turn-study{border-top:1px solid var(--directory-line);margin-top:16px;padding:12px 0}
+#course .turn-study summary{color:var(--accent);font-weight:600;cursor:pointer}
+#course .turn-study .turn-base{width:100%;text-align:left;padding-block:9px}
+#course .turn-study .turn-step{font-size:15px;min-height:36px;align-items:center}
+#course .turn-study .learn-branch [aria-current] *{color:white;opacity:1}
