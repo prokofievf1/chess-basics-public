@@ -29,6 +29,16 @@ const play=async u=>{
 };
 const right=()=>act('(()=>{const {points,history}=ModelLesson.build(item);return history[points[saved.modelLessons[item.strategy+"_"+item.idx].index]].lan})()');
 assert.equal(await right(),'h1d1');
+const baseFen=await act("ground.getFen()");
+await play('f4f5');
+await p.click('.model-refutation');
+await p.waitForSelector('.model-analysis [aria-current]');
+assert.match(await p.locator('.model-analysis [aria-current]').innerText(),/Nxd4/);
+assert.equal(await act('ground.state.movable.dests.size'),0);
+assert.notEqual(await act('ground.getFen()'),baseFen);
+await go();
+assert.equal(await act('ground.getFen()'),baseFen);
+assert.equal((await state()).stage,'ask');
 await play('h1g1');
 assert.deepEqual((await state()).missed,[0]);
 assert.match(await p.locator('.model-feedback').innerText(),/Legal/);
@@ -80,7 +90,7 @@ assert.equal(await act('mode'),'mistakes');
 await play('h1d1');
 await p.waitForSelector('.mist-explanation',{timeout:3000});
 assert.match(await p.locator('.mist-explanation').innerText(),/Tal/);
-assert.equal(await p.locator('.mist-trace .fail').count(),1);
+assert.equal(await p.locator('.mist-trace .fail').count(),2);
 assert.equal(await act(card+'.streak'),2);
 console.log('Assisted retry, reload, four-hour recall, historic alternative OK');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})

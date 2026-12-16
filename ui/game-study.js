@@ -260,6 +260,8 @@ const GameStudy=(()=>{
 // Guided decisions use the two unscored games, never a future exercise.
 const ModelLesson=(()=>{
  const words={
+  reply:'看对手如何应对|看對手如何應對|See the reply|Zobrazit odpověď|Katso vastaus|Посмотреть ответ|Zobacz odpowiedź|Antwort ansehen|応手を見る',
+  replyTitle:'对手的应对|對手的應對|Opponent’s reply|Soupeřova odpověď|Vastustajan vastaus|Ответ соперника|Odpowiedź przeciwnika|Antwort des Gegners|相手の応手',
   replay:'回看决策|回看決策|Review decisions|Projít rozhodnutí|Katso ratkaisut|Разбор решений|Przegląd decyzji|Entscheidungen ansehen|判断を振り返る',
   played:'你的走法|你的走法|Your move|Váš tah|Oma siirto|Ваш ход|Twój ruch|Dein Zug|あなたの手',
   also:'这步也可以。再比较实战。|這步也可以。再比較實戰。|This works too. Compare the game move.|I tento tah funguje. Porovnejte jej s partií.|Tämäkin käy. Vertaa pelisiirtoon.|Так тоже можно. Сравните с партией.|Ten ruch też działa. Porównaj z partią.|Das geht auch. Vergleiche den Partiezug.|この手も可能です。実戦と比べましょう。',
@@ -341,7 +343,7 @@ const ModelLesson=(()=>{
      for(const btn of bar.children)btn.removeAttribute('aria-current');
      bar.children[j].setAttribute('aria-current','step')
    };
-   const head=make('strong','',word(active?'also':'compare'));
+   const head=make('strong','',word(!entry.ok?'replyTitle':active?'also':'compare'));
    for(const [j,a] of line.entries())bar.append(button(notation(a),()=>choose(j),'button button-empty'));
    const show=()=>{
      box.hidden=false;choose(0);
@@ -349,11 +351,11 @@ const ModelLesson=(()=>{
    };
    if(done){
      const hide=button('↩ '+notation(m),()=>{box.hidden=true;done()},'button button-empty');
-     tabs.append(button(studyLexicon.t('alternative')+' · '+line[0].san,show,'button button-empty'));
+     tabs.append(button((entry.ok?studyLexicon.t('alternative'):word('reply'))+' · '+line[0].san,show,'button button-empty'));
      box.append(hide);panel.append(tabs)
    }
    box.append(head,bar,note);panel.append(box);box.hidden=!active;
-   if(active)requestAnimationFrame(show)
+   if(active)requestAnimationFrame(()=>{if(box.isConnected)choose(entry.ok?0:Math.min(1,line.length-1))})
  }
  function persist(){
    const {stage,index,missed,help,errors,redo,dirty,first,choices,complete,alternative,played}=session;
@@ -402,7 +404,7 @@ const ModelLesson=(()=>{
    const box=make('details','model-bridge'),moves=make('div','reader-notation'),note=make('p','reader-purpose');
    const title=make('summary','',notation(history[start])+' – '+notation(history[end-1]));
    function preview(j){
-     if(!holder.isConnected)return;
+     if(!holder.isConnected||!box.isConnected)return;
      const a=history[j],b=new Chess(a.after),color=b.turn()==='w'?'white':'black',live=j===end-1;
      ground.set({fen:a.after,turnColor:color,lastMove:[a.from,a.to],check:b.isCheck(),
        draggable:{enabled:live},selectable:{enabled:live},movable:{free:false,color:live?color:undefined,dests:live?legalDestinations(b):new Map()}});
@@ -428,11 +430,12 @@ const ModelLesson=(()=>{
  const notation=m=>m.before.split(' ')[5]+(m.color==='b'?'…':'. ')+m.san;
  function view(heading,grid,left,holder){
    const s=session,{points,history,index,stage}=s,i=points[index],m=history[i];
-   const quiz=stage==='ask',done=stage==='done';
+   const done=stage==='done';
    const options=analysed(item,i,m);
    const insight=coaching[tag(item)+'-'+i];
    const improvement=insight&&options.find(x=>x.ok&&x.path[0]===insight.u);
-   const alternate=stage==='alternative'&&options.find(x=>x.path[0]===s.alternative);
+   const alternate=stage==='alternative'&&options.find(x=>x.ok&&x.path[0]===s.alternative);
+   const quiz=stage==='ask'||stage==='alternative'&&!alternate;
    const panel=make('section','course-panel model-panel game-reader line-reader'),nav=make('div','study-result-tools eg-finish-actions');
    const go=(txt,fn,primary=true)=>nav.append(button(txt,()=>{if(holder.isConnected)fn()},primary?'button':'button button-empty'));
    const show=()=>{persist();render()};
@@ -441,7 +444,8 @@ const ModelLesson=(()=>{
      if(!s.missed.includes(index))s.missed.push(index);
      if(move){
        const list=s.choices[index]??=[];
-       if(!list.includes(move.lan)&&list.length<5)list.push(move.lan)
+       const prev=list.indexOf(move.lan);if(prev>=0)list.splice(prev,1);
+       list.push(move.lan);if(list.length>5)list.shift()
      }
      s.dirty=true;s.errors++;if(s.complete)s.relearn=true;persist()
    };
@@ -455,6 +459,20 @@ const ModelLesson=(()=>{
    const reason=(a,j,detail)=>coaching[tag(item)+'-'+j]?.lead?.[language]||ConversionStudies.text(item.study?.why[j])||(j===0?StrategyCourse.explain(item):detail.text||a.san+' · '+a.from+' → '+a.to);
    const cue=improvement?.path[0]||m.lan;
    const mark=()=>ground.setAutoShapes(s.help?[{orig:cue.slice(0,2),...(s.help>1?{dest:cue.slice(2,4)}:{}),brush:'green'}]:[]);
+   function offerReply(uci){
+     const result=options.find(x=>!x.ok&&x.path[0]===uci&&x.path.length>1);
+     if(!result||protectedFen(playUci(new Chess(m.before),uci).after))return;
+     const reply=button(word('reply'),()=>{
+       if(!holder.isConnected)return;
+       const prior=Array.from(panel.children);
+       ground.set({draggable:{enabled:false},selectable:{enabled:false},movable:{color:undefined,dests:new Map()}});
+       ground.selectSquare(null);ground.setAutoShapes([]);
+       panel.replaceChildren(...prior.slice(0,2));nav.replaceChildren();
+       comparison(panel,holder,m,result,null,true);
+       go(t('retryMove'),show)
+     },'button button-empty model-refutation');
+     feedback.append(' ',reply)
+   }
    function attempt(from,to,promotion){
      if(!holder.isConnected||!quiz)return;
      const choices=boardAt.moves({square:from,verbose:true}).filter(x=>x.to===to);
@@ -469,11 +487,12 @@ const ModelLesson=(()=>{
      if(evaluated?.ok){s.played[index]??=chosen.lan;s.alternative=chosen.lan;s.stage='alternative';playMoveSound();show();return}
      miss(chosen);feedback.textContent=(chosen?chosen.san+' · ':'')+word('other')+' '+(ConversionStudies.text(item.study?.ask[i])||'');
      ground.set({fen:m.before,turnColor:color,movable:{color,dests:legalDestinations(boardAt)}});
-     ground.selectSquare(null);mark()
+     ground.selectSquare(null);mark();offerReply(chosen?.lan)
    }
    if(quiz){
      panel.append(make('strong','',turnText(m.color)),feedback);
      feedback.textContent=improvement?insight.ask[language]:ConversionStudies.text(item.study?.ask[i])||word('try');
+     if(s.dirty&&s.choices[index]?.length)offerReply(s.choices[index].at(-1));
      const restore=index?bridge(panel,history,points[index-1],i,holder,mark):null;
      go(t('hint'),()=>{restore?.();s.help=Math.min(2,s.help+1);miss();mark()},false);
      go(studyLexicon.t('see'),()=>{miss();s.stage='show';show()},false)
@@ -496,6 +515,10 @@ const ModelLesson=(()=>{
        tabs.children[j].setAttribute('aria-current','step');
        body.replaceChildren(make('p','reader-purpose',reason(a,k,detail)));
        const responses=analysed(item,k,a);
+       for(const uci of s.choices[j]||[]){
+         const missed=responses.find(x=>!x.ok&&x.path[0]===uci);
+         if(missed)comparison(body,holder,a,missed,()=>showMove(a),false,k)
+       }
        const picked=responses.find(x=>x.ok&&x.path[0]===s.played[j]);
        const better=responses.find(x=>x.ok&&x.path[0]===coaching[tag(item)+'-'+k]?.u);
        if(picked||better){
