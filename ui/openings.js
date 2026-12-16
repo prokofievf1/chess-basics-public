@@ -144,7 +144,7 @@ const Openings=(()=>{
    });
  }
  function save(){
-   clearTimeout(lessonSave);
+   clearTimeout(lessonSave);dirtyLesson=null;
    if(window.ChessCloud?.active){ChessCloud.saveBooks(data);return}
    function failed(){$('save-warning').hidden=false;$('save-warning').textContent=coachText('saveWarning')}
    try{if(db){const tx=db.transaction('books','readwrite');tx.onabort=failed;tx.objectStore('books').put(data,1)}
@@ -452,7 +452,16 @@ const Openings=(()=>{
  let shelfGroup='',lesson=null,adding=false,term='';
  // Keep only the decision cursor here. The book already owns the PGN and annotations.
  // A small synchronous journal bridges reloads without cloning the whole library on each ply.
- let lessonSave;
+ let lessonSave,dirtyLesson;
+ function flushLesson(){
+   if(dirtyLesson)saveLesson(dirtyLesson.book,dirtyLesson.route)
+ }
+ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden)flushLesson()});
+ function saveLesson(target,route){
+   clearTimeout(lessonSave);dirtyLesson=null;
+   if(window.ChessCloud?.active&&ChessCloud.saveOpeningProgress(saved,target,route))return;
+   save()
+ }
  function journalId(b){
    const signature=b.cloudId||JSON.stringify([b.name,b.side,b.chapters.length,b.chapters[0]?.line]);
    let h=2166136261;
@@ -461,6 +470,8 @@ const Openings=(()=>{
  }
  function checkpoint(s){
    if(!s||s.kind==='read'||s.kind==='probe'||s.done)return;
+   if(dirtyLesson&&(dirtyLesson.book!==book||dirtyLesson.route!==s.item.key))flushLesson();
+   dirtyLesson={book,route:s.item.key};
    const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro}=s;
    const snapshot={kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
@@ -468,7 +479,7 @@ const Openings=(()=>{
      firstPass:[...s.firstPass],streak:[...s.streak]};
    book.openingSession={updated:Date.now(),snapshot};
    try{localStorage.setItem(journalId(book),JSON.stringify({...book.openingSession,record:book.progress?.[s.item.key]}))}catch{}
-   clearTimeout(lessonSave);lessonSave=setTimeout(save,1800)
+   clearTimeout(lessonSave);lessonSave=setTimeout(flushLesson,1800)
  }
  function endCheckpoint(){
    clearTimeout(lessonSave);
@@ -513,7 +524,17 @@ const Openings=(()=>{
    if(target){e.preventDefault();target.click()}
  });
  let reviewTimer,historyBoard,outline;
+ function takePractice(){
+   if(!window.ChessCloud?.active)return;
+   flushLesson();
+   const fresh=ChessCloud.takeOpenings(saved,data);
+   if(!fresh?.books?.length)return;
+   const previous=book?.cloudId;
+   data=fresh;book=data.books.find(b=>b.cloudId===previous)||data.books[data.active]||data.books[0];
+   data.active=data.books.indexOf(book)
+ }
  function library(){
+   if(!lesson&&!adding)takePractice();
    clearTimeout(reviewTimer);historyBoard?.destroy();historyBoard=null;
    const T=tr,lib=T('我的课程','我的課程','My courses'),learn=T('学习新路线','學習新路線','Learn new lines'),daily=T('到期复习','到期複習','Due review'),again=T('提前复习','提前複習','Practice again'),read=T('读谱','讀譜','Read'),back=T('返回','返回','Back'),nextText=T('下一步','下一步','Next'),finish=T('完成','完成','Done');
    const btn=(s,f,on=false)=>button(s,f,on?'button':'obbtn'),div=(c,...kids)=>{const a=make('div',c);a.append(...kids);return a};
@@ -522,7 +543,7 @@ const Openings=(()=>{
    const chapterText=T('章节','章節','Chapters'),lineText=T('路线','路線','Lines');
    const meter=(n,total)=>{const a=make('progress','ac-meter');a.max=total||1;a.value=n;a.setAttribute('aria-label',n+' / '+total);return a};
    const cover=side=>{const el=div('ac-cover'),piece=make('img');piece.alt='';piece.src='images/staunton/piece/Basic/'+(side==='b'?'Black':'White')+'-Knight.webp';el.append(piece);return el};
-   const exit=()=>{if(lesson&&!lesson.done&&!['read','probe'].includes(lesson.kind))save();lesson=null;adding=false;show()},home=()=>{shelfGroup=term='';exit()};
+   const exit=()=>{if(lesson&&!lesson.done&&!['read','probe'].includes(lesson.kind))saveLesson(book,lesson.item.key);lesson=null;adding=false;show()},home=()=>{shelfGroup=term='';exit()};
    const header=div('course-heading',title(lesson?.item.title||shelfGroup||lib),btn(lesson||shelfGroup||adding?'‹ '+back:T('高级工具','進階工具','Advanced tools'),()=>lesson?exit():shelfGroup||adding?home():go()));
    header.classList.add('ac-header');
    app.append(header);
@@ -726,7 +747,7 @@ const Openings=(()=>{
              r.due=Date.now()+[4,24,72,168,336,720,1440,2880][r.level]*3600000;
              r.last=Date.now()
            }
-           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint();save()
+           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint();saveLesson(book,x.key)
            s.done=true;show();return
          }
        }
@@ -738,7 +759,7 @@ const Openings=(()=>{
        if(independent&&!s.firstPass.has(s.p))s.firstPass.set(s.p,false);
        s.errors.add(s.p);s.pending.add(s.p);s.streak.delete(s.p);
        if(s.kind!=='probe'){
-         progress(x).errors=[...new Set([...misses(x),s.p])];save()
+         progress(x).errors=[...new Set([...misses(x),s.p])]
        }
      }
      function answer(m){

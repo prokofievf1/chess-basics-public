@@ -83,6 +83,34 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
   assert(!(await device('line-sync')).cloud.books().books[0].openingSession.snapshot);
   console.log('PASS opening cursor and completion survive out-of-order saves');
  }
+ {
+  const author=await device('opening-delta');
+  const book={name:'Openings',chapters:[{notes:{0:'book note '.repeat(12000)}}],progress:{'1.0':{paused:true}}};
+  author.cloud.saveBooks({active:0,books:[book]});
+  assert(await author.cloud.sync());
+  const first=await device('opening-delta'),second=await device('opening-delta');
+  const edit=(client,key,stamp,done=false)=>{
+   const b=client.cloud.books().books[0];
+   b.openingSession=done?{updated:stamp}:{updated:stamp,snapshot:{key,p:2}};
+   b.progress[key]={last:stamp,due:stamp+1000,errors:done?[]:[2]};
+   assert(client.cloud.saveOpeningProgress(client.state,b,key));
+  };
+  edit(first,'0.0',20);edit(second,'1.0',25);
+  assert(await second.cloud.sync());assert(await first.cloud.sync());
+  const third=await device('opening-delta');
+  const b=third.cloud.books().books[0];
+  assert.equal(b.progress['0.0'].due,1020);
+  assert.equal(b.progress['1.0'].due,1025);assert(b.progress['1.0'].paused);
+  assert.equal(b.openingSession.snapshot.key,'1.0');
+  edit(third,'0.0',50,true);assert(await third.cloud.sync());
+  edit(first,'0.0',40);assert(await first.cloud.sync());
+  const latest=(await device('opening-delta')).cloud.books().books[0];
+  assert(!latest.openingSession.snapshot);assert.equal(latest.progress['0.0'].last,50);
+  assert.equal(remote.get('opening-delta').books.revision,1);
+  assert(remote.get('opening-delta').course.payload.length<2000);
+  assert(!(await device('other-reader')).state.openingPractice);
+  console.log('PASS compact opening deltas without resending PGN, stale retry ignored, untouched pauses');
+ }
  const disk=new IDBFactory(),a=await device('a',disk),b=await device('a');
  a.state.best.rook=90;a.state.reviewLog.r={updated:5};a.save();
  a.cloud.saveBooks({active:0,books:[{name:'d4'}]});

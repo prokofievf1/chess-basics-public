@@ -50,6 +50,7 @@ window.ChessCloud=(()=>{
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
    if(path.startsWith('library.')&&path.endsWith('.openingSession')&&a&&b)return newer(a,b,'updated');
+   if(/^course\.openingPractice\.[^.]+\.(cursor|records\.\d+\.\d+)$/.test(path)&&a&&b)return newer(a,b,'updated');
    if((path==='course.location'||/^course\.seminarPractice\.[^.]+$/.test(path))&&a&&b)return newer(a,b,'updated');
    if(/^course\.(?:seminarMoves|modelLessons)\.[^.]+$/.test(path)&&a&&b)return newer(a,b,'last');
    if(/^course\.matchReviews\.[^.]+\.(items\.[^.]+|scan|round)$/.test(path)&&a&&b){
@@ -133,6 +134,8 @@ window.ChessCloud=(()=>{
        const value=merge(c.base,c.value,remote,k);
        if(k==='books'&&value?.books?.length&& !value.books[value.active])value.active=0;
        if(ready&&!same(c.value,value)){
+         if(k==='books')inboundBooks=true;
+         if(k==='course'&&value?.openingPractice&&!same(c.value?.openingPractice,value.openingPractice))inboundPractice=true;
          if(k==='course'&&value?.endgames&&!same(c.value?.endgames,value.endgames))incomingEndgames=true;
          if(k==='course'&&studyFields.some(f=>value?.[f]&&!same(c.value?.[f],value[f])))incomingSeminars=true;
          if(k==='course'&&value?.mistakeCards&&!same(c.value?.mistakeCards,value.mistakeCards))incomingCards=true;
@@ -347,7 +350,54 @@ window.ChessCloud=(()=>{
    GameReview.accountButtons(form,()=>d.close());
    d.addEventListener('click',e=>{if(e.target===d)d.close()});document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
  }
- return {active:!!uid,userId:uid,storage,panel,label,sync,takeCards,takeEndgames,takeSeminars,takeMatches,books:()=>copy(shown.books),
+ // Opening books contain the PGN tree. Send training changes with the small
+ // course state, leaving the book payload untouched until the library changes.
+ function saveOpeningProgress(state,b,route){
+   if(!ready||!b.cloudId||!route)return false;
+   check();
+   const archive=state.openingPractice??={};
+   const key='book-'+b.cloudId;
+   const slot=archive[key]??={records:{}};
+   slot.cursor=copy(b.openingSession);
+   if(b.progress?.[route]){
+     const {paused,...record}=b.progress[route];
+     slot.records[route]={updated:b.openingSession.updated,record:copy(record)}
+   }
+   const {reviewLog,...course}=state;
+   save('course',course);return true
+ }
+ let inboundBooks=false,inboundPractice=false;
+ function takeOpenings(state,data){
+   if(!uid||!ready||(!inboundBooks&&!inboundPractice))return;
+   check();
+   if(inboundBooks&&cache.books.value){
+     shown.books=copy(cache.books.value);data=copy(shown.books)
+   }
+   if(inboundPractice&&cache.course.value?.openingPractice){
+     const current=cache.course.value.openingPractice;
+     const merged=merge(shown.course?.openingPractice,state.openingPractice||{},current,'course.openingPractice');
+     state.openingPractice=copy(merged);
+     shown.course??={};shown.course.openingPractice=copy(current)
+   }
+   inboundBooks=inboundPractice=false;
+   return applyPractice(data,state.openingPractice)
+ }
+ function books(){return applyPractice(copy(shown.books),shown.course?.openingPractice)}
+ function applyPractice(data,practice){
+   for(const b of data?.books||[]){
+     const slot=practice?.['book-'+b.cloudId];
+     if(!slot)continue;
+     b.openingSession=newer(slot.cursor,b.openingSession,'updated');
+     for(const [route,v] of Object.entries(slot.records||{})){
+       if(!/^\d+\.\d+$/.test(route))continue;
+       const known=b.progress?.[route];
+       if((known?.last||0)>v.updated)continue;
+       (b.progress??={})[route]={...copy(v.record),paused:!!known?.paused}
+     }
+   }
+   return data
+ }
+ return {active:!!uid,userId:uid,storage,panel,label,sync,takeCards,takeEndgames,takeSeminars,takeMatches,books,saveOpeningProgress,takeOpenings,
  async commitBooks(data){
    check();
    if(!ready||!db)throw Error('Storage unavailable');
