@@ -303,3 +303,7 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 #course .eg-line .eg-current :is(.move-number,.move-san){color:inherit}
 #course .eg-panel .eg-line{scrollbar-width:thin;overscroll-behavior:contain}
 @media(max-width:600px){.eg-stats strong{font-size:15px}.eg-stats>div{padding:7px}}
+
+#course .eg-book-switch{display:grid;place-items:center;min-width:40px;height:40px;padding:0;background:transparent;color:var(--directory-muted);border-radius:7px;flex-shrink:0}
+#course .eg-book-switch:hover,#course .eg-book-switch[aria-pressed=true]{color:var(--accent);background:var(--wash);box-shadow:inset 0 0 0 1px var(--directory-line)}
+#course.learn-workspace .course-board-side>.eg-read-next{align-self:flex-end;padding-inline:20px}

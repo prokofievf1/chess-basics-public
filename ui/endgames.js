@@ -754,9 +754,35 @@ function practiseEarly(q,returnResult=false){
  replay={id:q.id,kind:'test',returnResult,done:false,round:3,k:rec(q).lastK??1,ply:q.steps.findIndex(step=>step[1]),queue:[],errors:[]};
  playing=true;hint=0;msg='';cursor=null;render()
 }
-function readLine(q){
- replay={id:q.id,kind:'read',done:true,round:3,k:1,ply:q.steps.length};
- playing=true;cursor=0;hint=0;msg='';render()
+function readLine(q,from=null,at=0){
+ const origin=from||replay?.origin;
+ const same=origin?.session.id===q.id;
+ replay={id:q.id,kind:'read',done:true,round:3,k:same?origin.session.k:1,ply:q.steps.length,origin};
+ playing=true;cursor=Math.min(at,q.steps.length);hint=0;msg='';render()
+}
+function readingSwitch(q,s,at){
+ const reading=s.kind==='read';
+ const name=reading?tr('回到练习|回到練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'):tr(readingLabel);
+ const book=button('',()=>{
+   if(!book.isConnected||compactOpen||clocks.get(s)?.isPaused())return;
+   if(!reading){
+     const origin={session:s,hint,msg,cursor};
+     readLine(q,origin,s.branch?.index??at);return
+   }
+   const original=s.origin;
+   if(original?.session.id===q.id){
+     replay=original.session===data().session?null:original.session;
+     ({cursor,hint,msg}=original);
+     render();return
+   }
+   const line=EndgameData.find(x=>x.id===q.id);
+   if(eligible(line,'review'))start([line],'review');
+   else if(eligible(line,'learn'))start([line],'learn');
+   else practiseEarly(line)
+ },'eg-book-switch');
+ book.title=name;book.setAttribute('aria-label',name);book.setAttribute('aria-pressed',String(reading));
+ book.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>';
+ return book
 }
 function readingLink(q,text){
  const a=make('a','eg-read',text);
@@ -979,7 +1005,7 @@ function previewKey(event){
  }
  if(event.code!=='Space'&&event.key.toLowerCase()!=='n')return;
  if(event.target.closest('input,textarea,select,button,[contenteditable]'))return;
- const next=app.querySelector('.eg-advance');
+ const next=app.querySelector('.eg-read-next')||app.querySelector('.eg-advance');
  if(next){event.preventDefault();next.click()}
 }
 if(typeof document!=='undefined')document.addEventListener('keydown',previewKey);
@@ -1056,6 +1082,7 @@ function lessonRail(q,s){
      for(const line of lines){
        const row=button('',()=>{
          compactOpen=false;
+         if(s.kind==='read')return readLine(line);
          if(q.id===line.id&&!replay&&!s.done)return render();
          if(eligible(line,'learn'))start([line,...lines.slice(lines.indexOf(line)+1).filter(x=>eligible(x,'learn'))],'learn');
          else readLine(line)
@@ -1204,8 +1231,9 @@ function train(){
  app.className='course-screen';
  const head=make('div','course-heading'),layout=make('div','course-grid'),left=make('section','course-board-side'),holder=make('div','course-board-holder'),panel=make('section','course-panel eg-panel');
  holder.id='course-board';head.append(make('h1','',blind(s)?positionTitle(q):caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{level=levelFor(q);group=q.group;replay=null;playing=false;render()}));
+ if((!s.done||reading)&&(!reading||!suspended(q)))head.insertBefore(readingSwitch(q,s,at),head.lastElementChild);
  const {rail,toggle}=lessonRail(q,s);
- if(narrowLesson?.matches&&compactOpen){layout.inert=true;head.lastElementChild.inert=true}
+ if(narrowLesson?.matches&&compactOpen){layout.inert=true;for(const child of head.children)child.inert=true}
  app.classList.add('learn-workspace');
  head.prepend(toggle);left.append(holder);layout.append(left,panel);app.append(rail,head,layout);
  function error(){
@@ -1414,9 +1442,10 @@ function train(){
    const actions=make('div','eg-bar eg-reading');
    const lines=catalog().filter(line=>line.group===q.group&&levelFor(line)===levelFor(q)),index=lines.findIndex(line=>line.id===q.id);
    if(index>0)actions.append(go('上一局|上一局|Previous position|Předchozí pozice|Edellinen asema|Предыдущая позиция|Poprzednia pozycja|Vorige Stellung|前の局面',()=>readLine(lines[index-1])));
-   if(index+1<lines.length)actions.append(go('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面',()=>readLine(lines[index+1])));
+   if(index+1<lines.length)left.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>readLine(lines[index+1]),'button eg-read-next'));
    const kind=due(q)?'review':'learn';
-   if(eligible(q,kind))actions.append(button(label({kind}),()=>start([lines[index]],kind)));
+   if(s.origin?.session.id===q.id&&head.querySelector('.eg-book-switch'))actions.append(button(head.querySelector('.eg-book-switch').title,()=>head.querySelector('.eg-book-switch').click()));
+   else if(eligible(q,kind))actions.append(button(label({kind}),()=>start([lines[index]],kind)));
    panel.append(actions)
  }
  if(s.returnPly!=null&&cursor===null){
