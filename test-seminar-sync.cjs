@@ -33,6 +33,11 @@ for(const y of [5,0])await b.mouse.click(box.x+3.5*box.width/8,box.y+(y+.5)*box.
 await b.waitForSelector('.study-clean');await sync(b);await sync(a);
 assert(await a.locator('.recall-help').count());
 await a.evaluate(()=>menu(12));assert(!(await a.locator('.basic-study').first().innerText()).includes('↻'));assert(!errors.length);
+const card=await a.evaluate(()=>Object.values(saved.mistakeCards).find(c=>c.seminar));
+assert.equal(card.streak,1);
+assert.equal(card.due-card.updated,14400000);
+assert.equal(card.moves[0],'d3d8');
+assert.equal(card.source,0);
 console.log('PASS desktop hint to mobile retry to desktop cleared, no mid-exercise reset')
 await b.evaluate(()=>showHub());
 await a.evaluate(()=>previewLesson('plan_pCenter~1'));

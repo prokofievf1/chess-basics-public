@@ -27,6 +27,12 @@ const Mistakes=(()=>{
    }else if(!q.drill&&!q.answer&&q.count===undefined&&!q.targets)moves=lessonMoves(q,b);
    return put(q.strategy&&Courses.level(pageFor(id))===4?1:0,fen,moves,{topic:id,question:n,value:q.count??q.answer,drill:q.drill,mark:q.mark},seed)
  }
+ function seminarCard(topic,seminar,fen,moves,label,choices,route){
+   const updated=Date.now(),id='seminar:'+seminar+(route?':'+route:'');
+   const cards=saved.mistakeCards??={};
+   cards[id]={id,source:Courses.level(pageFor(topic))===4?1:0,topic,seminar,route,label,fen,moves,
+     choices:choices.filter(u=>!moves.includes(u)),updated,due:updated+wait[1]*3600000,streak:1}
+ }
  function studyCard(topic,modelId,modelPly,m,label,choices){
    const updated=Date.now(),id='game:'+modelId+':'+modelPly;
    const cards=saved.mistakeCards??={};
@@ -157,7 +163,8 @@ const Mistakes=(()=>{
    ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation,turnColor:b.turn()==='w'?'white':'black',viewOnly:true,check:b.isCheck(),coordinates:saved.coordinates!=='hide',lastMove:focus?[focus.uci.slice(0,2),focus.uci.slice(2,4)]:[],drawable:{enabled:false}});
    if(focus)ground.setAutoShapes([{orig:focus.uci.slice(0,2),dest:focus.uci.slice(2,4),brush:focus===line?'green':'red'}]);
    else if(c.mark||/^[a-h][1-8]$/.test(c.value))ground.setAutoShapes([{orig:c.mark||c.value,brush:'blue'}]);
-   if((c.modelId||q?.strategy)&&focus===line&&line&&line.uci!==c.moves[0]){
+   if(c.seminar&&focus===line&&line)panel.append(make('p','mist-explanation',GameSeminars.recallText(c,line.san)));
+   else if((c.modelId||q?.strategy)&&focus===line&&line&&line.uci!==c.moves[0]){
      const local=new Chess(c.fen),move=playUci(local,line.uci),reference=playUci(new Chess(c.fen),c.moves[0]);
      panel.append(make('p','mist-explanation',StudyCoach.details(move).text),make('strong','mist-reference',t('showSolution')+' · '+reference.san))
    }else if(c.modelId&&focus===line)panel.append(make('p','mist-explanation',ModelLesson.explanation(c)));
@@ -174,7 +181,7 @@ const Mistakes=(()=>{
    if(!c||(!passed&&(c.due>Date.now()||c.streak===5)))return leave();
    const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,leave);
    if(passed)return reviewResult(c,q,panel,holder);
-   panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',c.modelId?c.label+' · '+StrategyCourse.exerciseGoal():q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move','Najděte nejlepší tah','Etsi paras siirto','Найдите лучший ход','Znajdź najlepszy ruch','Finde den besten Zug','最善手を見つけましょう'))));
+   panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',c.seminar?GameSeminars.recallText(c):c.modelId?c.label+' · '+StrategyCourse.exerciseGoal():q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move','Najděte nejlepší tah','Etsi paras siirto','Найдите лучший ход','Znajdź najlepszy ruch','Finde den besten Zug','最善手を見つけましょう'))));
    const retryText=()=>L('请独立重试','請獨立重試','Try again unaided','Zkuste to bez nápovědy','Yritä uudestaan ilman vihjettä','Попробуйте без подсказки','Spróbuj bez podpowiedzi','Noch einmal ohne Hilfe','ヒントなしでもう一度');
    const status=make('p','',notice==='engine'?t('engineUnavailable'):notice?notice.prefix+retryText():'');status.setAttribute('role','status');
    let checking=false;
@@ -185,7 +192,7 @@ const Mistakes=(()=>{
        if(!ok&&move&&!mistakes.some(entry=>entry.uci===move.uci))mistakes.push(move);
        notice={prefix:ok?'':san+' · '};hint=0;render();return
      }
-     if(move&&c.modelId){
+     if(move&&(c.modelId||c.seminar)){
        for(const u of c.choices||[])if(!mistakes.some(entry=>entry.uci===u))mistakes.push({uci:u,san:playUci(new Chess(c.fen),u).san})
      }
      if(move&&q){
@@ -247,5 +254,5 @@ const Mistakes=(()=>{
    }
  }
  setInterval(()=>{if(window.__courseReady&&['hub','mistakes'].includes(mode))refresh()},30000);
- return {seed,begin,lesson,studyCard,tactic,games,put,open,view,refresh,badge,due,schedule,watch,receive}
+ return {seed,begin,lesson,studyCard,seminarCard,tactic,games,put,open,view,refresh,badge,due,schedule,watch,receive}
 })();

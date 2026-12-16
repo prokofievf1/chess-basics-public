@@ -75,7 +75,13 @@ const Courses=(()=>{
    if(end){
      const ids=list(4).flatMap(p=>pages[p]),last=saved.location;
      const practical=ids.includes(last?.key)&&['play','rules','model'].includes(last.screen)&&!completed(last.key)&&(last.updated||0)>(saved.endgames?.session?.updated||0);
-     return Endgames.hub(box,ids,practical?last.key:null)
+     Endgames.hub(box,ids,practical?last.key:null);
+     const game=GameSeminars.continuation(ids,saved.endgames?.session?.updated||0);
+     if(game){
+       const learn=box.querySelector('.eg-learn');
+       learn.disabled=false;learn.onclick=game;learn.textContent=t('resume')
+     }
+     return
    }
    lessonButtons(0,[0,1,2].flatMap(i=>list(i).flatMap(p=>pages[p])),box)
  }

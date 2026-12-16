@@ -338,9 +338,45 @@ const GameSeminars=(()=>{
    '47:Qf7#':'马在 d6 保护 f7，后贴着王将军，无法垫子。实战绕道 h7，白方其实可以直接将杀。|馬在 d6 保護 f7，后貼著王將軍，無法墊子。實戰繞道 h7，白方其實可以直接將殺。|The d6 knight guards f7. The queen checks at point-blank range, so nothing can interpose. The game went via h7, but White can mate immediately.|Jezdec d6 kryje f7. Šach dámou zblízka nelze přikrýt. V partii se hrálo přes h7, ale bílý může matovat hned.|Ratsu d6 suojaa f7:ää. Daami shakkaa viereisestä ruudusta, joten väliin ei pääse. Pelissä edettiin h7:n kautta, mutta valkea voi tehdä matin heti.|Конь d6 защищает f7. Ферзь шахует вплотную, закрыться нельзя. В партии белые пошли через h7, но можно сразу поставить мат.|Skoczek d6 broni f7. Hetman szachuje z sąsiedniego pola, więc nie da się zasłonić. W partii białe zagrały przez h7, ale mogły matować od razu.|Der Springer d6 deckt f7. Gegen das Schach der Dame aus nächster Nähe kann Schwarz nichts dazwischenziehen. In der Partie nahm Weiß den Umweg über h7.|d6 のナイトが f7 を守ります。隣からのチェックには合駒ができません。実戦では h7 を経由しましたが、すぐにメイトできます。',
    '26:Qe6#':'后在 e6 由 g8 的象保护，在 c7 则由 d5 的马保护。两个落点都能将杀。|后在 e6 由 g8 的象保護，在 c7 則由 d5 的馬保護。兩個落點都能將殺。|The g8 bishop protects the queen on e6. On c7 the d5 knight protects her instead. Both moves are mate.|Na e6 dámu kryje střelec g8, na c7 jezdec d5. Oba tahy dávají mat.|Ruudussa e6 daamia suojaa lähetti g8, ruudussa c7 ratsu d5. Molemmat siirrot tekevät matin.|На e6 ферзя защищает слон g8, а на c7 — конь d5. Оба хода дают мат.|Na e6 hetmana broni goniec g8, a na c7 skoczek d5. Oba ruchy dają mata.|Auf e6 deckt der Läufer g8 die Dame, auf c7 der Springer d5. Beide Züge setzen matt.|e6 では g8 のビショップが、c7 では d5 のナイトがクイーンを守ります。どちらもメイトです。'
  };
- function recordDecision(p,solved,mate=''){
+ function commentaryFor(c){
+   const [chapter,g]=c;
+   return c.decision||language<3?tr(c[8]):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3]
+ }
+ function rememberDecision(c,p,choices){
+   const [chapter,g,start]=c;
+   const source=choiceLine(c,route,prepareCase(c).main);
+   const id=key(c,p),fen=source[p].fen,first=source[p+1].m;
+   const context=p===start?'':route;
+   const ids=pages[chapter-1],topic=c.strategic||ids.find(k=>themeFor(k)===c[5])||ids[0];
+   const moves=new Set([first.lan]);
+   for(const move of new Chess(fen).moves({verbose:true})){
+     if(move.san.endsWith('#')||p===start&&matingLines[g]?.[move.san])moves.add(move.lan)
+   }
+   Mistakes.seminarCard(topic,id,fen,[...moves],identity(c),choices,context)
+ }
+ function recallText(card,san){
+   const c=cases.find(x=>decisions(x).some(p=>key(x,p)===card.seminar));
+   if(!c)return card.label;
+   const p=decisions(c).find(p=>key(c,p)===card.seminar);
+   if(!san){
+     const intro=p===c[2]?(language<3?tr(c[7]):askAt(cases.indexOf(c))):StudyCoach.t('next').replace('@',choiceLine(c,card.route,prepareCase(c).main)[p].m.san);
+     return identity(c)+' · '+intro
+   }
+   const explanation=mateNotes[c[1]+':'+san]||matingLines[c[1]]?.[card.route||san]?.[1];
+   if(explanation)return tr(explanation);
+   if(p===c[2])return commentaryFor(c);
+   return StudyCoach.details(new Chess(card.fen).move(san)).text
+ }
+ function recordDecision(p,solved,mate='',attempt=''){
    const records=saved.seminarMoves??={},id=key(current,p),old=records[id]||{};
-   records[id]={route,mate:mate||old.mate||'',pending:!solved,last:Date.now(),solved:(old.solved||0)+Number(solved),misses:(old.misses||0)+Number(!solved)};
+   const choices=p===current[2]||old.route===route?[...(old.choices||[])]:[];
+   if(attempt){
+     const u=prepareCase(current),b=new Chess(choiceLine(current,route,u.main)[p].fen);
+     const lan=b.move(attempt).lan;
+     if(!choices.includes(lan)&&choices.length<5)choices.push(lan)
+   }
+   if(solved&&old.pending)rememberDecision(current,p,choices);
+   records[id]={route,choices,mate:mate||old.mate||'',pending:!solved,last:Date.now(),solved:(old.solved||0)+Number(solved),misses:(old.misses||0)+Number(!solved)};
    remember()
  }
  function status(c){
@@ -377,8 +413,8 @@ const GameSeminars=(()=>{
    }
    render()
  }
- function continuation(ids){
-   const cutoff=saved.location?.updated||0;
+ function continuation(ids,after=0){
+   const cutoff=Math.max(after,saved.location?.updated||0);
    let selected,latest=cutoff;
    for(const c of cases){
      const record=saved.seminarPractice?.[practiceKey(c)];
@@ -445,16 +481,16 @@ const GameSeminars=(()=>{
      [t('next'),nextStudy,t('next')]
    ].map(([txt,fn,tip])=>{const el=button(txt,fn,'reader-control');el.title=tip;el.setAttribute('aria-label',tip);nav.append(el);return el});
    const word=StudyCoach.t;
-   const why=current.decision||language<3?tr(note):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3];
+   const why=commentaryFor(current);
    const roots=variations.map(v=>actual.findIndex(a=>a.fen===v[0].fen));
    function quiz(p,retry=false,replay=false){
      if(p===at)route='';
      else if(retry)route=saved.seminarMoves?.[key(current,p)]?.route||'';
      bookmark=null;blindReplay=direct||replay;retrying=retry;assistedStep=false;hinted=false;testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
    function puzzle(){return new Chess(main[checkpoint].fen)}
-   function markAssisted(){
+   function markAssisted(attempt=''){
      if(!results.has(checkpoint))results.set(checkpoint,false);
-     if(!assistedStep)recordDecision(checkpoint,false);
+     if(!assistedStep||attempt)recordDecision(checkpoint,false,'',attempt);
      assistedStep=true;savePractice()
    }
    function reveal(san){
@@ -465,7 +501,7 @@ const GameSeminars=(()=>{
      }
      const different=san!==main[checkpoint+1].m.san;
      const mate=different&&san.endsWith('#')&&new Chess(puzzle().move(san).after).isCheckmate();
-     if(different&&!mate)markAssisted();
+     if(different&&!mate)markAssisted(san);
      else if(!assistedStep){
        if(!results.has(checkpoint))results.set(checkpoint,true);
        recordDecision(checkpoint,true,mate?san:'')
@@ -685,5 +721,5 @@ const GameSeminars=(()=>{
    const g=c[1];
    return tr(words[g<0?'lab':'game'])+' · '+cases.filter(x=>x[0]===chapter).length
  }
- return {insert,view,badge,examples,continuation,connect}
+ return {insert,view,badge,examples,continuation,connect,recallText}
 })();
