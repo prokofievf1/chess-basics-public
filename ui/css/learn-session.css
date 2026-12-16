@@ -99,3 +99,12 @@
 #course .rail-questions .answered{box-shadow:inset 0 -3px #149a73}
 #course .rail-questions .parked{box-shadow:inset 0 -3px #d5982e}
 #course .rail-questions button:is([aria-current],:hover){background:#235bbd;color:#fff}
+
+#course.learn-workspace .course-board-side{position:relative}
+#course .study-tools{display:flex;align-items:center;width:100%;gap:6px;justify-content:space-between;border-top:3px solid #269967}
+#course .study-tools button{border:0;background:transparent;font:inherit;font-size:14px;min-height:38px;padding:4px 8px;cursor:pointer;text-transform:none;text-shadow:none;color:var(--accent);box-shadow:none}
+#course .study-tools button:hover{background:var(--wash)}
+.study-elapsed{font-variant-numeric:tabular-nums;font-size:14px;color:var(--directory-muted)}
+#course .is-paused .course-board-holder :is(piece,square,svg),#course .is-paused .study-tools{visibility:hidden}
+#course .study-resume:not([hidden]){position:absolute;inset:0 auto auto 0;width:var(--board-fit);height:var(--board-fit);z-index:8;display:grid;place-items:center;cursor:pointer;background:#162941a8;border:0;color:white;font-size:clamp(28px,5vw,60px);text-shadow:0 1px 5px #112c58}
+#course .study-answer{font-size:1.35em}

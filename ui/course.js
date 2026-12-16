@@ -293,7 +293,7 @@ function saveAttempt(){
   if(mode!=='play')return;
   const revised=rounds(key)===questions[key];
   saved.attempts[key]={
-    number,scores:[...scores],carried,questionFen:item.fen,fen:board.fen({forceEnpassantSquare:true}),
+    number,scores:[...scores],studyMs:Math.round(PuzzleStudy.time()),carried,questionFen:item.fen,fen:board.fen({forceEnpassantSquare:true}),
     collector,remaining:[...remaining],steps,assisted,solved,puzzlePath,puzzlePly,wrongMove,revised,
     previouslyDone:[...previouslyDone],pendingCheckpoints,takenLine,
   };
@@ -324,6 +324,7 @@ function resume(id){
   mode='play';
   number=attempt.number;
   PuzzleRepeat.reset();
+  PuzzleStudy.reset(attempt.studyMs);
   item=question;
   board=restored;
   scores=[...attempt.scores];
@@ -520,6 +521,7 @@ function exampleSummary(q){
   return notation
 }
 function prepare(){
+  PuzzleStudy.reset();
   PuzzleRepeat.reset();
   playback++;
   item=mode==='rules'?examples()[caseIndex]:rounds(key)[number];
@@ -824,6 +826,7 @@ if(window.ChessCloud?.active){
   setInterval(checkProgress,20000)
 }
 function render(){
+  PuzzleStudy.stop();
   document.body.classList.toggle('lp-active',mode==='lichess-training');
   if(window.ChessCloud?.active&&seminarDirectory())ChessCloud.takeSeminars(saved);
   if(window.ChessCloud?.active&&endgameDirectory())ChessCloud.takeEndgames(saved);
@@ -874,6 +877,7 @@ function render(){
   const boardSide=make('section','course-board-side');
   const holder=make('div','course-board-holder');holder.id='course-board';holder.setAttribute('aria-label',t(mode==='rules'?'demoBoard':'board'));
   boardSide.append(holder);
+  if(mode==='studyStep')return PuzzleStudy.view(heading,layout,boardSide,holder);
   if(mode==='repeat')return PuzzleRepeat.view(heading,layout,boardSide,holder);
   if(mode==='solution'){
     renderPuzzleSolution(heading,layout,boardSide,holder);
@@ -976,7 +980,8 @@ function render(){
       hintButton.setAttribute('aria-pressed','false');
       const reveal=button(t('showSolution'),showPuzzleSolution,'button button-empty');
       reveal.id='show-solution';
-      help.append(hintButton,reveal);
+      help.append(reveal);
+      PuzzleStudy.mount(boardSide,holder,side,hintButton);
       const hintNote=make('p','course-coaching');
       hintNote.id='coaching-hint';hintNote.hidden=true;
       side.append(help,hintNote);
@@ -1093,7 +1098,9 @@ function hint(){
   if(styledPuzzle()){
     const target=puzzlePath[puzzlePly]?.slice(0,2);
     if(!target)return;
-    hintVisible=!hintVisible;
+    if(hintVisible)return PuzzleStudy.explain();
+    hintVisible=true;
+    $('hint').textContent=PuzzleStudy.unknown();
     $('hint').setAttribute('aria-pressed',String(hintVisible));
     $('hint').classList.toggle('button-empty',!hintVisible);
     paint(undefined,undefined,hintVisible?[target]:[]);
@@ -1140,6 +1147,7 @@ function move(from,to,promotion){
   playback++;
   if(hintVisible){
     hintVisible=false;
+    $('hint').textContent=t('hint');
     $('hint').setAttribute('aria-pressed','false');
     $('hint').classList.add('button-empty');
     $('coaching-hint').hidden=true;

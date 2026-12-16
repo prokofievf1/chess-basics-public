@@ -439,7 +439,9 @@ internal sealed class ChessBasics : Form
             $('hint').click();
             if($('hint').getAttribute('aria-pressed')!=='true'||ground.state.selected!=='h6')return false;
             $('hint').click();
-            if($('hint').getAttribute('aria-pressed')!=='false'||ground.state.selected)return false;
+            if(mode!=='studyStep'||!ground.state.viewOnly||ground.state.pieces.get('e3')?.role!=='queen')return false;
+            document.querySelector('.study-next').click();
+            if(mode!=='play'||puzzlePly!==2||!assisted||ground.state.pieces.get('e3')?.role!=='bishop')return false;
             $('show-solution').click();
             if(mode!=='solution'||solutionPly!==3||!document.querySelector('.puzzle__feedback.after')
                 ||!ground.state.viewOnly||ground.state.pieces.get('e3')?.role!=='queen'
@@ -450,7 +452,7 @@ internal sealed class ChessBasics : Form
             controls[2].click();
             document.querySelector('.puzzle__feedback.after .continue').click();
             return mode==='play'&&number===__exchangeIndex+1&&scores[__exchangeIndex]===0;
-        })()", "Lichess-style hint toggle and in-place solution navigation");
+        })()", "Hint, one-move demonstration, unaided retry and full solution navigation");
         await Require(view, @"(()=>{
             menu(pageFor('overload'));
             const sets=pages[page].filter(id=>themeFor(id)==='overload');

@@ -435,3 +435,62 @@ const PuzzleRepeat=(()=>{
   }
   return {reset,controls,view}
 })();
+
+const PuzzleStudy=(()=>{
+  let started=null,elapsed=0,interval,paused=false;
+  const time=()=>elapsed+(started===null?0:performance.now()-started);
+  function stop(){
+    elapsed=time();started=null;
+    clearInterval(interval)
+  }
+  function reset(ms=0){
+    stop();elapsed=Number.isFinite(ms)&&ms>0?ms:0;paused=false
+  }
+  const unknown=()=>Studio.L('我不知道','我不知道',"I don’t know",'Nevím','En tiedä','Не знаю','Nie wiem','Ich weiß nicht','わかりません');
+  function mount(side,holder,panel,hintButton){
+    const pauseText=Studio.L('暂停','暫停','Pause','Pozastavit','Tauko','Пауза','Pauza','Pause','一時停止');
+    const resumeText=Studio.L('继续计时','繼續計時','Resume timer','Spustit čas','Jatka ajanottoa','Продолжить отсчёт','Wznów pomiar','Timer fortsetzen','計測再開');
+    const strip=make('div','study-tools');
+    const clock=make('time','study-elapsed');
+    const mask=button('▶',()=>change(false),'study-resume');
+    mask.setAttribute('aria-label',resumeText);
+    const pause=button('Ⅱ '+pauseText,()=>change(true),'study-pause');
+    function tick(){
+      const seconds=Math.floor(time()/1000);
+      clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+    }
+    function change(next){
+      if(busy||wrongPreview||!styledPuzzle())return;
+      paused=next;
+      if(paused){stop();saveAttempt();mask.hidden=false;mask.focus({preventScroll:true})}
+      else {mask.hidden=true;started=performance.now();interval=setInterval(tick,500)}
+      holder.inert=strip.inert=panel.inert=paused;
+      side.classList.toggle('is-paused',paused);
+      tick()
+    }
+    strip.append(hintButton,clock,pause);side.append(strip,mask);
+    change(paused)
+  }
+  function explain(){
+    if(!styledPuzzle()||solved||busy||paused||wrongPreview)return;
+    assisted=true;wrongMove=null;saveAttempt();
+    mode='studyStep';render()
+  }
+  function view(heading,layout,side,holder){
+    const b=new Chess(board.fen()),m=playUci(b,puzzlePath[puzzlePly]);
+    const panel=make('section','course-panel puzzle__tools');
+    const line=make('div','puzzle__moves study-answer');
+    line.append(renderNotation(make('strong',''),m,0));
+    panel.append(make('h2','',t('question',number+1,questions[key].length)),line);
+    const instruction=Studio.L('回到走前的局面，独立走出这一步。','回到走前的局面，獨立走出這一步。','Return to the position and play this move unaided.','Vraťte se do pozice a zahrajte tah bez nápovědy.','Palaa asemaan ja tee siirto ilman vihjettä.','Вернитесь к позиции и сделайте ход без подсказки.','Wróć do pozycji i wykonaj ruch bez podpowiedzi.','Gehe zur Stellung zurück und spiele den Zug ohne Hilfe.','元の局面に戻り、ヒントなしでこの手を指しましょう。');
+    panel.append(make('p','task',instruction));
+    const retry=button(t('next'),()=>{mode='play';render()},'button eg-advance study-next');
+    side.append(retry);layout.append(side,panel);app.append(heading,layout);
+    Courses.attachQueue(heading,layout);
+    ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:m.color==='w'?'white':'black',
+      turnColor:m.color==='w'?'black':'white',check:b.isCheck(),lastMove:[m.from,m.to],
+      coordinates:saved.coordinates!=='hide',viewOnly:true,drawable:{enabled:false}});
+    ground.setAutoShapes([{orig:m.from,dest:m.to,brush:'blue'}])
+  }
+  return {mount,stop,reset,time,explain,view,unknown}
+})();
