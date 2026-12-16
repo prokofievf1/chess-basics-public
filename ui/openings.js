@@ -461,8 +461,8 @@ const Openings=(()=>{
  }
  function checkpoint(s){
    if(!s||s.kind==='read'||s.kind==='probe'||s.done)return;
-   const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry}=s;
-   const snapshot={kind,p,q,initial,round,total,idx,guide,tip,correct,retry,
+   const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro}=s;
+   const snapshot={kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
      line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
      firstPass:[...s.firstPass],streak:[...s.streak]};
@@ -495,6 +495,23 @@ const Openings=(()=>{
      !Number.isInteger(a.q[a.idx])||a.p!==a.q[a.idx]+Number(!!a.correct))return;
    return {item:x,cursor:a}
  }
+ if(typeof document!=='undefined')document.addEventListener('keydown',e=>{
+   if(mode!=='opening'||tab!==6||!lesson||e.altKey||e.ctrlKey||e.metaKey||e.repeat||
+      document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable]'))return;
+   const nav=app.querySelector('.ac-inline-nav,.ac-seek');
+   const inline=nav?.classList.contains('ac-inline-nav'),buttons=nav?.querySelectorAll('button');
+   let target;
+   if(e.key==='ArrowRight')target=buttons?.[inline?1:2]||app.querySelector('.ac-intro-next,.ac-recall');
+   if(e.key==='ArrowLeft')target=buttons?.[inline?0:1]||app.querySelector('.ac-replay');
+   if(!inline&&e.key==='Home')target=buttons?.[0];
+   if(!inline&&e.key==='End')target=buttons?.[3];
+   if(e.key==='Escape'){
+     if(inline)target=buttons[2];
+     else if(lesson.parent)target=app.querySelector('.ac-foot button');
+     else if(lesson.origin||lesson.done&&lesson.browsing)target=app.querySelector('.eg-book-switch')
+   }
+   if(target){e.preventDefault();target.click()}
+ });
  let reviewTimer,historyBoard,outline;
  function library(){
    clearTimeout(reviewTimer);historyBoard?.destroy();historyBoard=null;
@@ -599,20 +616,21 @@ const Openings=(()=>{
    const due=x=>state(x).due<=Date.now()&&!state(x).paused,unseen=x=>!state(x).due&&!state(x).paused&&steps(x).length;
    const queue=(list,reviewing)=>{const q=list.filter(reviewing?due:unseen).filter(x=>steps(x).length);return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
    function begin(x,kind,remaining=[],focus){
-     const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?(x.notes?.[0]?0:(q[0]??-1)+1):q[0];
+     const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?0:q[0];
      if(kind!=='read'&&!q.length)return;
-     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),firstPass:new Map(),streak:new Map(),tip:0};show()
+     const intro=kind==='learn'&&book.guidedPreview&&(x.notes?.[0]||'').replace(/\[[^\]]*\]/g,'').trim().length>=100;
+     lesson={item:x,kind,remaining,intro,hasIntro:intro,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),firstPass:new Map(),streak:new Map(),tip:0};show()
    }
    function train(list,r){const [x,...others]=queue(list,r);if(x)begin(x,r?'review':'learn',others)}
    const misses=x=>(state(x).errors||[]).filter(p=>x.all.includes(p));
    const difficult=T('错招重练','錯招重練','Difficult moves');
    const progress=x=>(book.progress??={})[x.key]??={};
    if(lesson){
-     const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.p),x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
+     const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.intro?0:s.p),x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
      checkpoint(s);
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
-     const group=cat.groups.get(x.name)||[],finished=group.filter(y=>state(y).due).length;
-     const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+group.length)),meter(finished,group.length),menu);
+     const group=cat.groups.get(x.name)||[],trainable=group.filter(y=>steps(y).length),finished=trainable.filter(y=>state(y).due).length;
+     const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+trainable.length)),meter(finished,trainable.length),menu);
      const stage=div('reader-stage',holder),grid=div('course-grid reader-grid',stage,panel),layout=div('ac-layout',rail,grid);
      layout.classList.toggle('is-review',s.kind==='review'||s.kind==='mistakes');
      const tabs=div('reader-tabs');
@@ -673,7 +691,7 @@ const Openings=(()=>{
      if(!reading&&s.kind!=='probe'){
        top.append(Courses.bookControl(false,()=>{
          if(blind&&!s.correct){markForReplay();checkpoint(s)}
-         lesson={kind:'read',item:x,p:s.p,remaining:[],origin:s};show()
+         lesson={kind:'read',item:x,p:s.intro?0:s.p,remaining:[],origin:s};show()
        }))
      }
      if(s.origin){
@@ -742,7 +760,7 @@ const Openings=(()=>{
        if(independent&&!s.guide&&!s.firstPass.has(s.p))s.firstPass.set(s.p,true);
        record(false);playMoveSound();s.feedback='';s.tip=0;s.guide=false;s.p++;s.correct=true;show();
      }
-     const preview=!reading&&s.guide&&book.guidedPreview;
+     const preview=!reading&&s.guide&&(s.intro||book.guidedPreview);
      const active=!preview&&!reading&&!s.correct&&s.tip!==2;
      const legal=b.moves({verbose:true}),target=legal.find(m=>m.san===expected);
      ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:colour,turnColor:b.turn()==='w'?'white':'black',coordinates:true,lastMove:last?[last.from,last.to]:[],check:b.isCheck(),premovable:{enabled:false},autoCastle:false,movable:{free:false,color:active?colour:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
@@ -915,6 +933,13 @@ const Openings=(()=>{
        }
        return
      }
+     if(s.intro){
+       body.classList.add('ac-preview');
+       body.append(title(x.title));note(0);
+       const start=btn(nextText+' ›',()=>{s.intro=false;show()},true);
+       start.classList.add('ac-intro-next');toolbar.append(start);
+       return
+     }
      if(preview&&target){
        const demo=new Chess(b.fen()),m=demo.move(expected);
        const showMove=()=>{
@@ -931,7 +956,7 @@ const Openings=(()=>{
          body.append(line);note(ply+1)
        };
        body.classList.add('ac-preview');
-       if(!s.idx)note(0);
+       if(!s.idx&&!s.hasIntro)note(0);
        if(last)moveRow(s.p-1,last.color,false);
        moveRow(s.p,book.side,true);
        const replay=btn('↻',()=>{
