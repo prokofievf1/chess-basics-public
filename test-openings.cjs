@@ -170,3 +170,22 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  await assert.rejects(C.importBook('[Event "Broken"]\n\n1.Qh9 *',options));
  console.log('Course import FEN, black move numbering, side lines and malformed games OK')
 })().catch(err=>{console.error(err);process.exitCode=1});
+
+{
+ const orphan=C.parse('1.d4 -- ({compare Nf6 and d5}) *',false,true)[0];
+ assert.equal(orphan.comments[1],'compare Nf6 and d5');
+ assert.equal(orphan.variations.length,0);
+ const prose=C.parse('1.d4 d5 (1...e6 2.c4 {and} Z0 3.Nc3 {is the intended setup}) 2.c4 *',false,true)[0];
+ assert.equal(prose.variations[0].line.join(' '),'d4 e6 c4');
+ assert.match(prose.variations[0].notes[3],/3.Nc3 is the intended setup/);
+ assert.equal(prose.issues.length,1);
+ const broken=C.parse('1.e4 c5 ({another idea} 1...Qh9 {unplayable here}) 2.Nf3 *',false,true)[0];
+ assert.equal(broken.variations.length,0);
+ assert.match(broken.comments[1],/another idea/);
+ assert.match(broken.comments[1],/unplayable here/);
+ assert.equal(broken.main.join(' '),'e4 c5 Nf3');
+ const nested=C.parse('1.e4 e5 (1...c5 2.Nf3 ({watch the d4 break}) 2...d6) *',false,true)[0];
+ assert.equal(nested.variations[0].notes[2],'watch the d4 break');
+ assert.deepEqual(nested.comments,{});
+ console.log('Annotation-only forks, null continuations and rejected move notes preserved')
+}

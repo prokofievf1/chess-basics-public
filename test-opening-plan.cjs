@@ -8,7 +8,7 @@ page.setDefaultTimeout(3500);
 const click=(s,i=0)=>page.locator(s).nth(i).click();
 await page.clock.install();await page.goto(require('node:url').pathToFileURL(__dirname+'/ui/index.html').href);
 
-await page.setViewportSize({width:390,height:820});await click('#opening');
+await page.setViewportSize({width:390,height:820});await page.waitForFunction(()=>window.__courseReady);await click('.hub-card',1);
 const btn=n=>page.getByText(n,{exact:true}).first().click();
 await btn('＋ 导入课程');await page.locator('.ac-file').setInputFiles({name:'White.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "White"]\n\n1.d4 {testnote} d5 *')});
 await btn('导入课程');await page.waitForSelector('.ac-entry',{timeout:90000});await click('.ac-entry .study-name');await click('.reader-entry .study-name');

@@ -13,7 +13,15 @@ function OpeningCore(Chess){
       const offset=initial?2*(initial.moveNumber()-1)+Number(initial.turn()==='b'):0;
       let path=[],ids=[root],stack=[],depth=0,placeholder=false,branch=null,skip=0;
       function end(){
-        if(branch&&path.length<=branch.start)return;
+        if(branch&&path.length<=branch.start){
+          // A comment-only RAV annotates its fork, even after a null placeholder.
+          const parent=stack.at(-1),text=branch.notes[branch.start];
+          if(parent&&text){
+            const destination=parent[3]?.notes||comments;
+            destination[branch.start]=[destination[branch.start],text].filter(Boolean).join('\n')
+          }
+          return
+        }
         if(path.length)lines.push(path);
         if(branch)variations.push({...branch,line:path})
       }
@@ -24,7 +32,7 @@ function OpeningCore(Chess){
         const map=branch?branch.notes:comments;
         map[path.length]=map[path.length]?map[path.length]+'\n'+s:s
       }
-      let visited=0;
+      let visited=0,unplayed=[];
       for(let word of body.match(/\{[^}]*\}|;[^\n]*|\$\d+|[()]|[^\s(){};$]+/g)||[]){
         if(options.pulse&&++visited%256===0)options.pulse();
         if(mainOnly){
@@ -34,7 +42,10 @@ function OpeningCore(Chess){
         }
         if(skip){
           if(word==='(')skip++;
-          if(word===')'&&!--skip)[path,ids,placeholder,branch]=stack.pop();
+          if(word===')'&&!--skip){
+            if(unplayed.length)note(unplayed.join(' '));
+            end();unplayed=[];[path,ids,placeholder,branch]=stack.pop()
+          }else unplayed.push(word.startsWith('{')?word.slice(1,-1).trim():word)
           continue
         }
         if(word==='--'){placeholder=true;continue}
@@ -61,11 +72,12 @@ function OpeningCore(Chess){
         function truncate(reason){
           if(!recover||!branch)throw Error(reason);
           issues.push((1+(path.length>>1))+(path.length%2?'...':'.')+word);
-          end();skip=1
+          unplayed=[word==='Z0'?'…':word];skip=1
         }
         if(placeholder||word==='Z0'){truncate('Null move');continue}
         const glued=word.match(/^(.+?)\.(\d+)\./);
-        if(glued&&recover&&branch){issues.push(word);word=glued[1]}
+        const remainder=glued&&recover&&branch?word.slice(glued[1].length+1):'';
+        if(remainder){issues.push(word);word=glued[1]}
         const suffix=word.match(/(?:[!?±∓∞⩲⩱□↑→↗⇆⇄⟳∆⊕⊙∼≈+=−\-]+)$/)?.[0]||'';
         if(suffix)word=word.slice(0,-suffix.length);
         if(!word){note(suffix);continue}
@@ -76,7 +88,7 @@ function OpeningCore(Chess){
           const b=new Chess(id+' 0 1');
           try{edge=[b.move(word).san,pos(b)];if(cache.size>=45000)cache.clear();cache.set(key,edge)}catch(e){truncate(e.message);continue}
         }
-        path.push(edge[0]);ids.push(edge[1]);note(suffix.replace(/^[+](?!-)/,''));
+        path.push(edge[0]);ids.push(edge[1]);if(remainder)note(remainder);note(suffix.replace(/^[+](?!-)/,''));
       }
       if(stack.length||depth)throw Error(')');
       end();if(lines.length)games.push({tags,lines,notes,main:path,comments,ids,variations,issues});
@@ -112,10 +124,10 @@ function OpeningCore(Chess){
               try{const fallback=parse(ch,true,false,options);if(options.accept)fallback.forEach(options.accept);else games.push(...fallback);warnings.push('#'+(i+j+1)+' · main line only');continue}catch{}
             }
             // Recover only broken analysis followed by an explicitly numbered continuation.
-            const cleaned=ch.replace(/(\b\d+\.\.\.\s+\w+) was [^{}\n]*?(?=\[FEN:)/g,'{$&}').replace(/\[FEN:[^\]]+\]/g,' ')
-              .replace(/\)\s*\d+\.[A-Za-z0-9+#=!?]+\s+[^()]*?(?=\(\s*(?:\{[^}]*\}\s*)?\d+\.\.\.)/g,(s,offset)=>{
-                const after=ch.slice(offset+s.length).match(/^\(\s*(?:\{[^}]*\}\s*)?(\d+)\.\.\./);
-                return after&&Number(s.match(/\d+/)[0])>Number(after[1])+1?') ':s
+            const cleaned=ch.replace(/(\b\d+\.\.\.\s+\w+) was [^{}\n]*?(?=\[FEN:)/g,'{$&}').replace(/\{[^}]*\}|\[FEN:[^\]]+\]/g,s=>s.startsWith('{')?s:'{'+s+'}')
+              .replace(/\)\s*\d+\.[A-Za-z0-9+#=!?]+\s+[^()]*?(?=\(\s*(?:\{[^}]*\}\s*)?\d+\.\.\.)/g,(s,offset,input)=>{
+                const after=input.slice(offset+s.length).match(/^\(\s*(?:\{[^}]*\}\s*)?(\d+)\.\.\./);
+                return after&&Number(s.match(/\d+/)[0])>Number(after[1])+1?') {'+s.slice(1).replace(/[{}]/g,' ').trim()+'} ':s
               });
             try{if(cleaned===ch)throw e;collect(cleaned,i+j);warnings.push('#'+(i+j+1)+' · RAV')}
             catch{warnings.push('#'+(i+j+1)+' · '+e.message)}
