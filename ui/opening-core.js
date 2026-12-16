@@ -497,8 +497,12 @@ function OpeningCore(Chess){
     if(!record.decisions||!plies.length)return record.due;
     return Math.min(...plies.map(p=>decisionDate(record,p)))
   }
-  function schedule(record,active,attempted,errors,now=Date.now()){
-    const hours=[4,24,72,168,336,720,1440,2880];
+  function intervals(hours){
+    return Array.isArray(hours)&&hours.length===8&&hours.every((v,i)=>Number.isFinite(v)&&v>=1/60&&v<=8760&&(!i||v>=hours[i-1]))?
+      hours:[4,24,72,168,336,720,1440,2880]
+  }
+  function schedule(record,active,attempted,errors,now=Date.now(),custom){
+    const hours=intervals(custom);
     const decisions=record.decisions??={};
     for(const p of active)if(!decisions[p]&&record.due)decisions[p]={due:record.due,level:record.level??0};
     for(const p of attempted){
@@ -511,6 +515,6 @@ function OpeningCore(Chess){
     record.due=reviewDate(record,selected);
     record.level=Math.min(...selected.map(p=>decisions[p]?.level??0))
   }
-  return {board,pos,readPGN,decodePGN,splitGames,previewBook,duePlies,reviewDate,schedule,noteMoves,variationIndex,teachingLimit,parse,course,importBook,graph,walk,pgn,grade};
+  return {board,pos,readPGN,decodePGN,splitGames,previewBook,duePlies,reviewDate,intervals,schedule,noteMoves,variationIndex,teachingLimit,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

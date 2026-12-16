@@ -1,6 +1,9 @@
 'use strict';
 const OpeningOptions=(()=>{
   const words={
+    intervals:'复习间隔|複習間隔|Review intervals|Intervaly opakování|Kertausvälit|Интервалы повторения|Odstępy między powtórkami|Wiederholungsintervalle|復習間隔',
+    unit:'单位|單位|Unit|Jednotka|Yksikkö|Единица|Jednostka|Einheit|単位',
+    ordered:'从短到长，最短 1 分钟，最长 365 天。|從短到長，最短 1 分鐘，最長 365 天。|Use increasing intervals from 1 minute to 365 days.|Od 1 minuty do 365 dní, ve vzestupném pořadí.|Pienimmästä suurimpaan, yhdestä minuutista 365 päivään.|По возрастанию от 1 минуты до 365 дней.|Rosnąco, od 1 minuty do 365 dni.|Aufsteigend von 1 Minute bis 365 Tage.|1分から365日までの範囲で短い順に入力してください。',
     clock:'复习每步限时（秒）|複習每步限時（秒）|Review seconds per move|Sekundy na tah při opakování|Sekuntia siirtoon kertauksessa|Секунд на ход при повторении|Sekundy na ruch w powtórce|Sekunden pro Zug beim Wiederholen|復習の一手あたりの秒数',
     unlimited:'不限时|不限時|Unlimited|Bez limitu|Ei aikarajaa|Без ограничения|Bez limitu|Unbegrenzt|制限なし',
     pause:'暂停计时|暫停計時|Pause timer|Pozastavit čas|Pysäytä kello|Приостановить таймер|Wstrzymaj zegar|Uhr anhalten|タイマーを一時停止',
@@ -122,5 +125,39 @@ const OpeningOptions=(()=>{
     }
     tick()
   }
-  return {settings,control,word,countdown}
+  function scheduleEditor(C,book,save){
+    const sheet=make('details','ac-intervals');
+    const summary=make('summary','',word('intervals')),rows=make('div','ac-interval-list');
+    const titles=['minute','hour','day'].map(unit=>new Intl.NumberFormat(courseLanguages[language],{style:'unit',unit,unitDisplay:'short'}));
+    const units=[1/60,1,24];
+    const fields=C.intervals(book.scheduleHours).map((value,i)=>{
+      const name=make('span','',String(i+1));
+      const row=make('label'),input=make('input'),unit=make('select');
+      for(const [j,format] of titles.entries()){
+        const suffix=format.formatToParts(1).find(p=>p.type==='unit')?.value;
+        unit.add(new Option(suffix||format.format(1),String(j)))
+      }
+      input.type='number';input.inputMode='numeric';input.step='1';input.min='1';
+      input.setAttribute('aria-label',summary.textContent+' '+(i+1));
+      unit.setAttribute('aria-label',word('unit')+' '+(i+1));
+      function set(h){
+        const index=h>=24&&h%24===0?2:Number.isInteger(h)?1:0;
+        unit.selectedIndex=index;input.value=String(Math.round(h/units[index]))
+      }
+      set(value);row.append(name,input,unit);rows.append(row);
+      return {set,get:()=>input.checkValidity()?Number(input.value)*units[unit.selectedIndex]:0}
+    });
+    const error=make('span','oberr');error.setAttribute('role','status');
+    const actions=make('div','obrow');
+    actions.append(button(word('reset'),()=>{
+      fields.forEach((f,i)=>f.set(C.intervals()[i]));error.textContent=''
+    },'obbtn'),button(word('apply'),()=>{
+      const values=fields.map(f=>f.get());
+      if(values!==C.intervals(values)){error.textContent=word('ordered');return}
+      book.scheduleHours=values;save();error.textContent='';sheet.open=false
+    },'button'));
+    sheet.append(summary,rows,error,actions);
+    return sheet
+  }
+  return {settings,control,word,countdown,scheduleEditor}
 })();

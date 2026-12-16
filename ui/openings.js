@@ -875,7 +875,7 @@ const Openings=(()=>{
          else if(s.pending.size){s.q=[...s.pending];s.pending.clear();s.idx=0;s.retry=true}
          else{
            if(s.kind==='learn'||s.kind==='review'){
-             C.schedule(progress(x),steps(x),s.initial,s.errors)
+             C.schedule(progress(x),steps(x),s.initial,s.errors,Date.now(),book.scheduleHours)
            }
            progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint(s.kind==='review',x);saveLesson(book,x.key)
            s.done=true;show();return
@@ -1316,7 +1316,7 @@ const Openings=(()=>{
    for(const [key,n] of [['fresh',freshLines.length],['learned',learned.length],['paused',pausedCount]]){
      status.append(div('ac-stat',label(StudyCoach.t(key)),make('strong','',String(n))))
    }
-   planner.append(status,forecast);
+   planner.append(status,forecast,OpeningOptions.scheduleEditor(C,book,save));
    if(eligible.length)wrap.append(planner);
    const nextDue=learned[ready.length];
    if(ready.length)wrap.append(make('p','ac-schedule',daily+' · '+pendingSummary(ready)));
@@ -1875,7 +1875,7 @@ const Openings=(()=>{
              }
              if(Array.isArray(source.chapters))copy.chapters=source.chapters.filter(c=>typeof c.title==='string'&&c.notes&&Array.isArray(c.line)&&c.line.length<=500&&C.board(c.line));
              for(const [key,v] of Object.entries(source.stats))if(key.includes('|')&&Number.isFinite(v?.due)&&copy.tree[key.split('|')[0]]?.[key.split('|')[1]])copy.stats[key]=v;
-             copy.progress=source.progress||{};copy.reps=source.reps;copy.allMoves=source.allMoves;copy.includeBranches=source.includeBranches;
+             copy.progress=source.progress||{};copy.reps=source.reps;copy.scheduleHours=source.scheduleHours;copy.allMoves=source.allMoves;copy.includeBranches=source.includeBranches;
              copy.newLimit=source.newLimit;copy.band=source.band;copy.lastChapter=source.lastChapter;copy.guide=source.guide;
              copy.days=source.days||{};copy.hidden=source.hidden||{};
              return copy
