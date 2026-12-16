@@ -122,7 +122,7 @@ const Openings=(()=>{
  const fresh=(name,side,lines=[])=>({name,side,tree:C.graph(lines),notes:{},stats:{},games:[],hidden:{}});
  let data,db,book,path=[],tab=0,session,flipped=false,query='',error='',loading,searchResult,batch=null,draft='',pending=false;
  const key='opening-books-v1';
- function load(){
+ function load(startSync=true){
    if(loading)return loading;
    return loading=new Promise(resolve=>{
      function init(value){
@@ -130,7 +130,7 @@ const Openings=(()=>{
          fresh('1. e4','w',[['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4'],['e4','c5','Nf3','d6','d4','cxd4','Nxd4'],['e4','e6','d4','d5','Nc3'],['e4','c6','d4','d5','Nc3']]),
          fresh('1… e5 / d5','b',[['e4','e5','Nf3','Nc6','Bc4','Bc5'],['e4','e5','Nf3','Nc6','Bb5','a6'],['d4','d5','c4','e6','Nc3','Nf6'],['Nf3','d5'],['c4','e5']])]};
        if(!value)data.books.forEach((b,i)=>b.cloudId="starter-"+i);
-       book=data.books[data.active]||data.books[0];resolve();autoSync();
+       book=data.books[data.active]||data.books[0];resolve();if(startSync||mode==='opening')autoSync();
      }
      if(window.ChessCloud?.active){init(ChessCloud.books());return}
      function fallback(){let v;try{v=JSON.parse(localStorage.getItem(key))}catch{}init(v)}
@@ -477,30 +477,31 @@ const Openings=(()=>{
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
      line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
      firstPass:[...s.firstPass],streak:[...s.streak]};
-   book.openingSession={updated:Date.now(),snapshot};
-   try{localStorage.setItem(journalId(book),JSON.stringify({...book.openingSession,record:book.progress?.[s.item.key]}))}catch{}
+   const reviewing=kind==='review',field=reviewing?'openingReview':'openingSession';
+   book[field]={updated:Date.now(),snapshot};
+   try{localStorage.setItem(journalId(book)+(reviewing?':review':''),JSON.stringify({...book[field],record:book.progress?.[s.item.key]}))}catch{}
    clearTimeout(lessonSave);lessonSave=setTimeout(flushLesson,1800)
  }
- function endCheckpoint(){
+ function endCheckpoint(reviewing){
    clearTimeout(lessonSave);
-   book.openingSession={updated:Date.now()};
-   try{localStorage.removeItem(journalId(book))}catch{}
+   book[reviewing?'openingReview':'openingSession']={updated:Date.now()};
+   try{localStorage.removeItem(journalId(book)+(reviewing?':review':''))}catch{}
  }
- function restoreCheckpoint(b,cat){
+ function restoreCheckpoint(b,cat,reviewing=false){
    if(!cat)return;
-   const id=journalId(b);
+   const field=reviewing?'openingReview':'openingSession',id=journalId(b)+(reviewing?':review':'');
    let recent;
    try{recent=JSON.parse(localStorage.getItem(id))}catch{}
-   if(recent?.updated>(b.openingSession?.updated||0)){
+   if(recent?.updated>(b[field]?.updated||0)){
      const k=recent.snapshot?.key;
      if(!/^\d+\.\d+$/.test(k)||!cat.lines.some(x=>x.key===k))return;
      if(recent.record&&!(b.progress?.[k]?.last>=recent.updated))(b.progress??={})[k]=recent.record;
-     b.openingSession={updated:recent.updated,snapshot:recent.snapshot}
+     b[field]={updated:recent.updated,snapshot:recent.snapshot}
    }
-   const a=b.openingSession?.snapshot;
+   const a=b[field]?.snapshot;
    if(!a||a.side!==b.side||!['learn','extra','review','mistakes'].includes(a.kind))return;
    const x=cat.lines.find(y=>y.key===a.key),r=b.progress?.[a.key];
-   if(!x||r?.paused||r?.last>b.openingSession.updated||x.fen!==a.fen||
+   if(!x||r?.paused||r?.last>b[field].updated||x.fen!==a.fen||
      !Array.isArray(a.line)||x.line.join(' ')!==a.line.join(' ')||!Array.isArray(a.q)||!Array.isArray(a.initial)||
      !a.initial.every(p=>x.all.includes(p))||!a.q.every(p=>a.initial.includes(p))||
      !Number.isInteger(a.q[a.idx])||a.p!==a.q[a.idx]+Number(!!a.correct))return;
@@ -633,7 +634,7 @@ const Openings=(()=>{
    const books=data.books.filter(x=>x.chapters?.length);
    if(!books.includes(book)&&books.length){book=books[0];data.active=data.books.indexOf(book)}
    const cat=books.length?catalog(book):null;
-   const resume=lesson?null:restoreCheckpoint(book,cat);
+   const resumes=lesson?[]:[restoreCheckpoint(book,cat),restoreCheckpoint(book,cat,true)].filter(Boolean);
    const steps=x=>book.allMoves?x.all:x.moves;
    const state=x=>{
      const r=book.progress?.[x.key]||{};
@@ -774,7 +775,7 @@ const Openings=(()=>{
            if(s.kind==='learn'||s.kind==='review'){
              C.schedule(progress(x),steps(x),s.initial,s.errors)
            }
-           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint();saveLesson(book,x.key)
+           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint(s.kind==='review');saveLesson(book,x.key)
            s.done=true;show();return
          }
        }
@@ -1090,9 +1091,10 @@ const Openings=(()=>{
    const learned=list.filter(x=>steps(x).length&&state(x).due&&!state(x).paused).sort((a,b)=>state(a).due-state(b).due);
    const hard=list.filter(x=>misses(x).length&&!state(x).paused);
    const freshLines=queue(list,false),ready=queue(list,true);
-   if(resume&&list.includes(resume.item)){
+   const requested=hubAction;hubAction='';
+   for(const resume of resumes)if(list.includes(resume.item)){
      const {item,cursor:a}=resume;
-     const resumeAction=btn(t('resume')+' · '+(a.idx+1)+' / '+a.q.length,()=>{
+     const resumeLine=()=>{
        const scope=a.chapter?cat.groups.get(item.name):cat.lines;
        const pool=!a.queue?[]:a.kind==='mistakes'?scope.filter(y=>misses(y).length&&!state(y).paused):
          a.kind==='extra'?scope.filter(y=>state(y).due&&!state(y).paused&&steps(y).length).sort((a,b)=>state(a).due-state(b).due):
@@ -1101,9 +1103,13 @@ const Openings=(()=>{
        lesson={...a,item,remaining:pool.filter(y=>y!==item),firstPass:new Map(a.firstPass),errors:new Set(a.errors),
          pending:new Set(a.pending),streak:new Map(a.streak)};
        show()
-     },true);
+     };
+     if(requested===(a.kind==='review'?'resume-review':'resume'))return resumeLine();
+     const resumeAction=btn(t('resume')+(a.kind==='review'?' · '+daily:'')+' · '+(a.idx+1)+' / '+a.q.length,resumeLine,true);
      resumeAction.classList.add('ac-resume');controls.append(resumeAction)
    }
+   if(requested==='learn'&&freshLines.length)return train(list,false);
+   if(requested==='review'&&ready.length)return train(list,true);
    const learnAction=btn(learn+' · '+freshLines.length,()=>train(list,false),!ready.length&&!!freshLines.length);
    learnAction.disabled=!freshLines.length;
    controls.append(learnAction);
@@ -1817,5 +1823,39 @@ const Openings=(()=>{
    catch(e){await load();go([],4);error=e.message;render();return}
    await load();go([],4);if(book.account?.provider==='lichess')sync(book)
  }
- return {title,view,restoreAuth,open(){shelfGroup=term="";adding=false;lesson=null;go([],6);if(book)autoSync()}};
+ let hubAction='';
+ function open(action){
+   hubAction=typeof action==='string'?action:'';
+   shelfGroup=term='';adding=action==='import';lesson=null;go([],6);if(book)autoSync()
+ }
+ async function hub(box,description){
+   const add=button(tr('导入课程','匯入課程','Import course'),()=>open('import'),'ac-home-import');
+   box.append(add);
+   if(!data)await load(false);
+   if(!box.isConnected||mode!=='hub')return;
+   takePractice();
+   const selected=book?.chapters?.length?book:data.books.find(b=>b.chapters?.length);
+   if(!selected)return;
+   const cat=catalog(selected),resume=restoreCheckpoint(selected,cat);
+   const practice=cat.lines.filter(x=>(selected.allMoves?x.all:x.moves).length&&!selected.progress?.[x.key]?.paused);
+   const count=practice.filter(x=>!selected.progress?.[x.key]?.due).length;
+   const dueDates=practice.map(x=>C.reviewDate(selected.progress?.[x.key]||{},selected.allMoves?x.all:x.moves)).filter(Boolean);
+   description.textContent=selected.name;description.title=selected.name;
+   const openMode=action=>{book=selected;data.active=data.books.indexOf(selected);open(action)};
+   const reviewResume=restoreCheckpoint(selected,cat,true);
+   const learn=button(resume?t('resume'):Studio.L('学习','學習','Learn','Studovat','Opiskele','Учить','Nauka','Lernen','学習')+(count?' · '+count:''),()=>openMode(resume?'resume':'learn'),'eg-learn');
+   learn.disabled=!count&&!resume;
+   const review=button('',()=>openMode(reviewResume?'resume-review':'review'),'eg-review');
+   box.replaceChildren(learn,review);
+   function refresh(){
+     if(!box.isConnected||mode!=='hub')return;
+     const now=Date.now(),ready=dueDates.filter(t=>t<=now).length;
+     review.disabled=!ready&&!reviewResume;
+     review.textContent=Studio.L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+(ready?' · '+ready:'');
+     const next=dueDates.reduce((n,t)=>t>now?Math.min(n,t):n,Infinity);
+     if(Number.isFinite(next))reviewTimer=setTimeout(refresh,Math.min(2147483647,next-now+25))
+   }
+   clearTimeout(reviewTimer);refresh()
+ }
+ return {title,view,restoreAuth,open,hub};
 })();

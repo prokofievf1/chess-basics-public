@@ -49,8 +49,8 @@ window.ChessCloud=(()=>{
  function merge(base,a,b,path=''){
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
-   if(path.startsWith('library.')&&path.endsWith('.openingSession')&&a&&b)return newer(a,b,'updated');
-   if(/^course\.openingPractice\.[^.]+\.(cursor|records\.\d+\.\d+)$/.test(path)&&a&&b)return newer(a,b,'updated');
+   if(path.startsWith('library.')&&(path.endsWith('.openingSession')||path.endsWith('.openingReview'))&&a&&b)return newer(a,b,'updated');
+   if(/^course\.openingPractice\.[^.]+\.(cursor|reviewCursor|records\.\d+\.\d+)$/.test(path)&&a&&b)return newer(a,b,'updated');
    if((path==='course.location'||/^course\.seminarPractice\.[^.]+$/.test(path))&&a&&b)return newer(a,b,'updated');
    if(/^course\.(?:seminarMoves|modelLessons)\.[^.]+$/.test(path)&&a&&b)return newer(a,b,'last');
    if(/^course\.matchReviews\.[^.]+\.(items\.[^.]+|scan|round)$/.test(path)&&a&&b){
@@ -358,10 +358,11 @@ window.ChessCloud=(()=>{
    const archive=state.openingPractice??={};
    const key='book-'+b.cloudId;
    const slot=archive[key]??={records:{}};
-   slot.cursor=copy(b.openingSession);
+   if(b.openingSession)slot.cursor=copy(b.openingSession);
+   if(b.openingReview)slot.reviewCursor=copy(b.openingReview);
    if(b.progress?.[route]){
      const {paused,...record}=b.progress[route];
-     slot.records[route]={updated:b.openingSession.updated,record:copy(record)}
+     slot.records[route]={updated:Math.max(b.openingSession?.updated||0,b.openingReview?.updated||0),record:copy(record)}
    }
    const {reviewLog,...course}=state;
    save('course',course);return true
@@ -388,6 +389,7 @@ window.ChessCloud=(()=>{
      const slot=practice?.['book-'+b.cloudId];
      if(!slot)continue;
      b.openingSession=newer(slot.cursor,b.openingSession,'updated');
+     b.openingReview=newer(slot.reviewCursor,b.openingReview,'updated');
      for(const [route,v] of Object.entries(slot.records||{})){
        if(!/^\d+\.\d+$/.test(route))continue;
        const known=b.progress?.[route];

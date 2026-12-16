@@ -266,3 +266,4 @@
  #course .seminar-meta .task-side{grid-column:auto;justify-self:end}
  #course .reader-nav .recall-help{font-size:13px}
 }
+#course .hub-opening .hub-summary{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
