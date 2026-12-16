@@ -52,7 +52,7 @@ function OpeningCore(Chess){
     for(const line of raw.matchAll(/^.+$/gm)){
       const text=line[0].trim();
       if(!text)continue;
-      const tag=!comment&&text.match(/^\[(\w+)\s+".*"\s*\]$/);
+      const tag=!comment&&text.match(/^\[([\w-]+(?:[ \t]+[\w-]+)*)\s+".*"\s*\]$/);
       if(tag){
         const key=tag[1].toLowerCase();
         if(body||keys.has(key)&&['event','white','fen'].includes(key)){
@@ -79,7 +79,15 @@ function OpeningCore(Chess){
     const games=[],cache=options.cache||new Map(),standard=pos(new Chess());
     for(const chunk of splitGames(raw)){
       const tags={},lines=[],notes={},comments={},variations=[],issues=[];
-      const body=chunk.replace(/^%.*$/gm,'').replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
+      let body=chunk.replace(/^%.*$/gm,'').replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[([\w-]+(?:[ \t]+[\w-]+)*)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
+      if(options.articles){
+        // Some exports use right braces as list punctuation in a text-only
+        // lesson. Preserve that prose, without inventing playable moves.
+        const article=body.match(/^\s*\{([\s\S]*)\}\s*1\.\s*(?:--|Z0)\s*\*?\s*$/);
+        if(article&&!article[1].includes('{')&&article[1].includes('}'))
+          body='{'+article[1].replace(/}/g,')')+'} *';
+        body=body.replace(/([ \t]\*)[ \t]+([\p{L}.'’-]+)\s*$/u,'$1 {$2}')
+      }
       if(tags.FEN&&options.positions){
         const fields=tags.FEN.trim().split(/\s+/);
         if(fields.length===4)fields.push('0','1');
@@ -159,6 +167,7 @@ function OpeningCore(Chess){
         const glued=word.match(/^(.+?)\.(\d+)\./);
         const remainder=glued&&recover&&branch?word.slice(glued[1].length+1):'';
         if(remainder){issues.push(word);word=glued[1]}
+        word=word.replace(/[–—]/g,'-');
         const suffix=word.match(/(?:[!?±∓∞⩲⩱□↑→↗⇆⇄⟳∆⊕⊙∼≈+=−\-]+)$/)?.[0]||'';
         if(suffix)word=word.slice(0,-suffix.length);
         if(!word){note(suffix);continue}
@@ -191,12 +200,14 @@ function OpeningCore(Chess){
       };
       await new Promise(resolve=>setTimeout(resolve,0));
       const part=chunks.slice(i,i+(options.batch||40));
-      function collect(input,base){
+      function collect(input,base,expected=1){
         const parsed=parse(input,only,true,options);
+        // Retry individually when an empty record would shift later warning numbers.
+        if(parsed.length!==expected)throw Error("PGN");
         parsed.forEach((g,j)=>{if(g.issues.length)warnings.push('#'+(base+j+1)+' · '+g.issues.join(', '))});
         if(options.accept)parsed.forEach(options.accept);else games.push(...parsed)
       }
-      try{collect(part.join('\n'),i)}
+      try{collect(part.join('\n'),i,part.length)}
       catch{
         for(const [j,ch] of part.entries()){
           try{collect(ch,i+j)}

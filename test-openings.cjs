@@ -202,6 +202,12 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  const source=require('node:fs').readFileSync(__dirname+'/ui/openings.js','utf8');
  const catalog=require('node:vm').runInNewContext(source.slice(source.indexOf(' const catalogCache'),source.indexOf(' let shelfGroup'))+'\ncatalog',{C});
  assert.deepEqual(Array.from(catalog(book).lines,x=>x.moves.join(',')),['0','0']);
+ const edge=await C.importBook('[Event "Intro"]\n[To Move "White"]\n\n{1} watch 2} calculate} 1. -- *\n[Event "Empty"]\n*\n[Event "Line"]\n1.e4+– e5–+ * Adams',options);
+ assert.equal(edge.book.chapters.length,2);
+ assert.equal(edge.book.chapters[0].notes[0],'1) watch 2) calculate');
+ assert.equal(edge.book.chapters[1].line.join(' '),'e4 e5');
+ assert.equal(edge.book.chapters[1].notes[2],'-+\nAdams');
+ assert.deepEqual(edge.warnings,['#2 · PGN']);
  const mixed=await C.importBook('[Event "Broken"]\n\n1.Qh9 *\n\n'+text,options);
  assert.equal(mixed.book.chapters.length,1);assert.equal(mixed.warnings.length,1);
  await assert.rejects(C.importBook('[Event "Broken"]\n\n1.Qh9 *',options));
