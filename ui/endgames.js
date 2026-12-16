@@ -97,6 +97,7 @@ function keySquareContext(q,b){
 function sideLineNote(q,b,m){
  if(q.group==='rookPawn'){const note=rookExplanation(q,b);if(note)return note}
  if(b.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
+ if(q.group==='queen'){const note=queenExplanation(b);if(note)return note}
  if(q.group==='one'&&pawnDiagram(b)){
    const d=pawnDiagram(b);
    const attacker=b.board().flat().find(p=>p?.type==='k'&&p.color===b.get(d.pawn).color);
@@ -338,6 +339,38 @@ function rookExplanation(q,b){
  if(tag==='vancura'&&g.edge&&g.rank===6&&g.under&&g.p[1]===g.v[1])return lead+' '+tr(notes.vancura);
  return lead
 }
+const queenTopics={
+ bishopPawn:'象线兵的逼和手段|象線兵的逼和手段|Stalemate with a bishop pawn|Pat se střelcovým pěšcem|Lähettisotilas ja patti|Пат со слоновой пешкой|Pat z pionkiem gońcowym|Patt mit dem Läuferbauern|ビショップポーンとステイルメイト',
+ tempo:'逼王挡兵，争取一步|逼王擋兵，爭取一步|Gaining a tempo by blocking the pawn|Zisk tempa blokádou pěšce|Tempon voitto tukkimalla sotilaan tie|Выигрыш темпа блокадой пешки|Zysk tempa przez blokadę pionka|Tempogewinn durch Blockade|ポーンを塞いで一手稼ぐ',
+ pair:'后对双兵|后對雙兵|Queen against two pawns|Dáma proti dvěma pěšcům|Daami kahta sotilasta vastaan|Ферзь против двух пешек|Hetman przeciw dwóm pionkom|Dame gegen zwei Bauern|クイーン対２ポーン'
+};
+function queenTrap(b){
+ const pieces=b.board().flat().filter(Boolean);
+ if(!pieces.some(p=>p.type==='q'&&p.color===b.turn())||!pieces.some(p=>p.type==='p'))return;
+ const legal=b.moves({verbose:true});
+ for(const m of legal.filter(m=>m.captured==='p').concat(legal.filter(m=>m.piece==='k'&&!m.captured))){
+   if(!m.san.includes('+')&&new Chess(m.after).isStalemate())return m
+ }
+}
+const queenNotes={
+ take:'{m} 会逼和。吃掉兵以后，{d} 的王没有被将军，但周围每一格都受控制。|{m} 會逼和。吃掉兵以後，{d} 的王沒有被將軍，但周圍每一格都受控制。|{m} is stalemate. After the capture, the king on {d} is not in check, but every exit is covered.|Po {m} je pat. Král na {d} není v šachu, ale všechna úniková pole jsou krytá.|{m} johtaa pattiin. Kuningas ruudussa {d} ei ole shakissa, mutta kaikki pakoruudut ovat uhattuina.|После {m} пат. Король на {d} не под шахом, но все поля для отступления перекрыты.|Po {m} jest pat. Król na {d} nie jest szachowany, ale wszystkie pola ucieczki są atakowane.|{m} führt zum Patt. Der König auf {d} steht nicht im Schach, aber alle Fluchtfelder sind gedeckt.|{m}はステイルメイト。取った後、{d}のキングにはチェックがかかっていませんが、逃げ道がありません。',
+ wait:'王若走 {m} 就逼和。先看 {d} 的王还剩哪个出口，再看兵能否前进。|王若走 {m} 就逼和。先看 {d} 的王還剩哪個出口，再看兵能否前進。|The quiet king move {m} would stalemate. Check the exits for the king on {d}, then see if a pawn can move.|Po tahu králem {m} je pat. Zkontrolujte úniky krále {d} a možnost tahu pěšcem.|Kuninkaan siirto {m} johtaisi pattiin. Tarkista kuninkaan {d} pakoruudut ja sotilassiirrot.|После хода короля {m} пат. Проверьте поля для короля на {d} и возможность хода пешкой.|Ruch królem {m} daje pata. Sprawdź pola króla na {d} i możliwość ruchu pionkiem.|Der Königszug {m} setzt patt. Prüfe die Fluchtfelder des Königs auf {d} und mögliche Bauernzüge.|キングが{m}と動けばステイルメイトです。{d}のキングの逃げ場とポーンが進めるかを確認しましょう。',
+ blocked:'{d} 的王挡住了自己的兵。有后的一方可以考虑把王从 {a} 调近，但要给守王留一步合法着法。|{d} 的王擋住了自己的兵。有后的一方可以考慮把王從 {a} 調近，但要給守王留一步合法著法。|The king on {d} blocks its own pawn. Can the king on {a} come closer without leaving the defender stalemated?|Král {d} brání svému pěšci. Může se král z {a} přiblížit bez patu?|Kuningas {d} tukkii oman sotilaansa tien. Voiko kuningas {a} lähestyä aiheuttamatta pattia?|Король на {d} мешает своей пешке. Может ли король с {a} подойти, не поставив пат?|Król na {d} blokuje własnego pionka. Czy król z {a} może podejść bez pata?|Der König auf {d} blockiert seinen Bauern. Kann der König von {a} näher kommen, ohne pattzusetzen?|{d}のキングが味方のポーンを塞いでいます。{a}のキングはステイルメイトにせずに近づけますか？',
+ check:'{d} 的王正在被将军。比较应将后的两件事，王是否挡住自己的兵，后能否带将吃兵。|{d} 的王正在被將軍。比較應將後的兩件事，王是否擋住自己的兵，后能否帶將吃兵。|The king on {d} is in check. Compare the replies. Does the king block its own pawn? Can the queen take a pawn with check?|Král na {d} je v šachu. Zablokuje svým ústupem pěšce? Může dáma vzít pěšce se šachem?|Kuningas {d} on shakissa. Estääkö väistö oman sotilaan etenemisen? Voiko daami lyödä sotilaan shakilla?|Король на {d} под шахом. Не помешает ли он своей пешке после отхода? Может ли ферзь взять пешку с шахом?|Król na {d} jest szachowany. Czy po odejściu zablokuje pionka? Czy hetman może zbić pionka z szachem?|Der König auf {d} steht im Schach. Blockiert er nach dem Ausweichen den eigenen Bauern? Kann die Dame mit Schach schlagen?|{d}のキングにチェック。逃げた後で味方のポーンを塞ぎませんか？クイーンはチェックしながらポーンを取れますか？',
+ pair:'两兵分别要到 {s}。先算哪一个能带将升变，再看后能否从 {q} 将军同时控制另一个升变格。|兩兵分別要到 {s}。先算哪一個能帶將升變，再看后能否從 {q} 將軍同時控制另一個升變格。|The promotion squares are {s}. Which pawn can promote with check? Can the queen from {q} give check while covering the other square?|Pole proměny jsou {s}. Který pěšec se může proměnit se šachem? Může dáma z {q} šachovat a současně krýt druhé pole?|Korotusruudut ovat {s}. Kumpi sotilas voi korottua shakilla? Voiko daami ruudusta {q} shakata ja samalla valvoa toista ruutua?|Поля превращения — {s}. Какая пешка может пройти с шахом? Может ли ферзь с {q} дать шах и прикрыть другое поле?|Pola przemiany to {s}. Który pion może przemienić się z szachem? Czy hetman z {q} może szachować i kontrolować drugie pole?|Die Umwandlungsfelder sind {s}. Welcher Bauer kann mit Schach umwandeln? Kann die Dame von {q} Schach geben und das andere Feld decken?|昇格マスは{s}。どちらがチェックしながら昇格できますか？{q}のクイーンはもう一方を押さえながらチェックできますか？',
+ tempo:'兵要到 {s}。找一串将军把 {d} 的王赶到兵前，再判断 {a} 的王能否靠近。|兵要到 {s}。找一串將軍把 {d} 的王趕到兵前，再判斷 {a} 的王能否靠近。|The pawn is heading for {s}. Can a series of checks force the king on {d} in front of it and buy time for the king on {a}?|Pěšec míří na {s}. Lze šachy zatlačit krále z {d} před pěšce a získat čas pro krále na {a}?|Sotilas pyrkii ruutuun {s}. Voiko shakeilla pakottaa kuninkaan {d} sotilaan eteen ja voittaa aikaa kuninkaalle {a}?|Пешка идёт на {s}. Можно ли шахами загнать короля с {d} под свою пешку и выиграть время для короля на {a}?|Pionek zmierza na {s}. Czy serią szachów można zmusić króla z {d} do blokady pionka i zyskać czas dla króla z {a}?|Der Bauer will nach {s}. Kann eine Schachserie den König von {d} vor seinen Bauern zwingen und Zeit für den König auf {a} gewinnen?|ポーンの目標は{s}。連続チェックで{d}のキングをポーンの前に追い、{a}のキングが近づく時間を作れますか？'
+};
+function queenExplanation(b){
+ const pieces=b.board().flat().filter(Boolean),ps=pieces.filter(p=>p.type==='p'),queen=pieces.find(p=>p.type==='q');
+ if(!queen||!ps.length||b.isGameOver())return '';
+ const a=pieces.find(p=>p.type==='k'&&p.color===queen.color).square;
+ const d=pieces.find(p=>p.type==='k'&&p.color!==queen.color).square;
+ const s=ps.map(p=>p.square[0]+(p.color==='w'?'8':'1'));
+ const trap=queenTrap(b);
+ const key=trap?trap.captured?'take':'wait':b.isCheck()&&b.turn()!==queen.color?'check':ps.length>1?'pair':s.includes(d)?'blocked':'tempo';
+ const values={d,a,s:s.join(' / '),q:queen.square,m:trap?.san};
+ return tr(queenNotes[key]).replace(/\{(\w+)\}/g,(_,k)=>values[k])
+}
 function subject(q){
  if(q.group==='rookPawn')return rookSubject(q);
  if(q.group==='BN')return tr(q.unit!=null?bnUnits[q.unit][0]:bnTests[bnIndex(q)]);
@@ -359,6 +392,7 @@ function subject(q){
  if(q.group==='block'&&has('b')&&!has('n'))return tr(motifs.bishop);
  if(q.group==='block'&&has('n')&&pawns.some(p=>pieces.some(r=>r.type==='n'&&r.color!==p.color)))return tr(motifs.knight);
  if(q.group==='queen'&&pawns.length===1&&/^[ah]/.test(pawns[0].square))return tr(motifs.flank);
+ if(q.group==='queen'&&pawns.length)return tr(queenTopics[pawns.length>1?'pair':/^[cf]/.test(pawns[0].square)?'bishopPawn':'tempo']);
  if(q.group==='heavy'&&pieces.length===4&&has('q')&&has('r')&&pieces.find(p=>p.type==='q').color!==pieces.find(p=>p.type==='r').color)return tr(motifs.rook);
  return tr(concepts[q.group])
 }
@@ -913,6 +947,12 @@ function attemptSteps(q,s){
  return steps
 }
 function theory(q,at,k,position){
+ if(q.group==='queen'&&position){
+   if(position.isCheckmate())return StudyCoach.t('mate');
+   if(position.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
+   const note=queenExplanation(position);
+   if(note)return note
+ }
  if(q.group==='rookPawn'&&position)return rookExplanation(q,position)||tr(lessons[q.group],9);
  if(q.group==='one'&&position)return pawnExplanation(q,position);
  return q.group==='BN'?bnNote(q,at,k):q.group==='one'?pawnPlan(q).text:notes[conceptFor(q)]?tr(notes[conceptFor(q)]):tr(lessons[q.group],9)
@@ -1463,6 +1503,15 @@ function train(){
      if(holder.isConnected&&viewedLines.get(s)===id)inspect()
    });
    return el
+ }
+ if(s.done&&q.group==='queen'){
+   const trap=queenTrap(b);
+   if(trap){
+     const u=trap.from+trap.to;
+     const row=make('div','eg-bar eg-stalemate');
+     row.append(compareButton(b.fen(),[{label:'playedLine',moves:[u]}],0,1,trap,0));
+     panel.querySelector('.eg-theory').after(row)
+   }
  }
  if(s.done&&q.group==='rookPawn'){
    const exit=rookExit(b);
