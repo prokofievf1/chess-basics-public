@@ -22,6 +22,7 @@ const play=async u=>{
 
 assert.equal((await session()).id,'8aa0621067c3');
 await p.click('.eg-hint');await play('f6e5');
+await p.waitForFunction(()=>saved.endgames.session.ply===2,null,{timeout:3500});
 assert.equal((await session()).ply,2);
 assert.deepEqual(await act("ground.state.lastMove"),['c5','c6']);
 await p.click('.eg-hint');await play('e5d6');
@@ -36,6 +37,7 @@ await resume.click();
 assert.deepEqual(await act('ground.state.lastMove'),['b5','b6']);
 assert.equal((await session()).ply,2);
 await play('e7d8');
+await p.waitForFunction(()=>saved.endgames.session.done,null,{timeout:3500});
 assert.ok((await session()).done);
 const due=()=>act('Mistakes.due(1).length');
 assert.equal(await due(),2);
