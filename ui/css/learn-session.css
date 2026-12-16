@@ -93,3 +93,9 @@
 #course .mist-due{margin:0 0 16px;font-size:14px;color:var(--directory-muted)}
 #course .mist-san{font-size:18px;margin-inline-start:8px;letter-spacing:normal}
 #course .mist-san[hidden]{display:none}
+
+#course .rail-questions{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:5px;padding:10px 12px}
+#course .rail-questions button{min-height:40px;background:var(--surface);color:inherit;border:1px solid var(--directory-line);border-radius:5px;padding:0;font-variant-numeric:tabular-nums}
+#course .rail-questions .answered{box-shadow:inset 0 -3px #149a73}
+#course .rail-questions .parked{box-shadow:inset 0 -3px #d5982e}
+#course .rail-questions button:is([aria-current],:hover){background:#235bbd;color:#fff}

@@ -402,22 +402,40 @@ function next(){
   if(!solved)return;
   mode='play';
   const pending=nextUnfinished();
-  if(pending>=0){
-    number=pending;
-    const checkpoint=pendingCheckpoints[number];
-    delete pendingCheckpoints[number];
-    if(checkpoint){
-      saved.attempts[key]={...checkpoint,number,scores,carried,revised:true,
-        previouslyDone:[...previouslyDone],pendingCheckpoints};
-      if(resume(key))return;
-    }
-    prepare();saveAttempt();render();return;
-  }
+  if(pending>=0)return selectPendingQuestion(pending);
   mode='result';
   archiveAttemptScores(key);
   delete saved.attempts[key];
   saveScreen('menu');
   render();
+}
+function jumpQuestion(target){
+  if(busy||target===number||!['play','solution'].includes(mode))return;
+  const question=rounds(key)[target];
+  if(!question)return;
+  if(Number.isInteger(scores[target])||previouslyDone.has(target)){
+    openRecordedQuestion(recordForScore(key,target,scores[target],question),mode);
+    return;
+  }
+  if(!solved){
+    saveAttempt();
+    // Store only this position, never nest a copy of the other parked lines.
+    const {pendingCheckpoints:other,scores:marks,previouslyDone:done,...checkpoint}=saved.attempts[key];
+    pendingCheckpoints[number]=checkpoint;
+  }
+  selectPendingQuestion(target);
+}
+function selectPendingQuestion(target){
+  mode='play';
+  number=target;
+  const checkpoint=pendingCheckpoints[number];
+  delete pendingCheckpoints[number];
+  if(checkpoint){
+    saved.attempts[key]={...checkpoint,number,scores,carried,revised:rounds(key)===questions[key],
+      previouslyDone:[...previouslyDone],pendingCheckpoints};
+    if(resume(key))return;
+  }
+  prepare();saveAttempt();render();
 }
 function nextUnfinished(){
   const rows=rounds(key);

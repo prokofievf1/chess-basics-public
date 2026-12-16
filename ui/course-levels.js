@@ -215,6 +215,22 @@ const Courses=(()=>{
            row.append(make('span','',row.title),make('i','',completed(id)?'✓':saved.attempts[id]?'◐':'○'));
            if(mode!=='chapter'&&id===key){current=row;row.setAttribute('aria-current','step')}
            block.append(row)
+           if(id===key&&['play','solution'].includes(mode)&&item.line&&!item.drill){
+             const lines=rounds(id),nav=make('div','rail-questions');
+             lines.forEach((q,i)=>{
+               const done=Number.isInteger(scores[i])||previouslyDone.has(i);
+               const parked=!!pendingCheckpoints[i];
+               const step=button(String(i+1),()=>{
+                 if(i===number){if(media.matches)expand(false);return}
+                 jumpQuestion(i)
+               },done?'answered':parked?'parked':'');
+               const text=t('question',i+1,lines.length)+' · '+turnText(q.fen.split(' ')[1])+(done?' · '+coachText('reviewQuestion'):'');
+               step.title=text;step.setAttribute('aria-label',text);
+               if(i===number)step.setAttribute('aria-current','step');
+               nav.append(step)
+             });
+             block.append(nav)
+           }
          }
        }
        if(block.open)populate();
