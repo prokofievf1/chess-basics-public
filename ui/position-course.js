@@ -59,6 +59,21 @@ const StrategyCourse=(()=>{
      chapters.push([slug,ids])
    })
  }
+ // Positions 0 and 1 belong to the lesson. A third annotated game can also
+ // be a scored decision. Reveal it for study only after solving that decision.
+ function availableExamples(id){
+   const models=demos.get(id);
+   if(!models||models.length<=2)return models;
+   const model=models[2];
+   for(let part=1;part<=8;part++){
+     const setId='plan_'+model.strategy+'~'+part,rows=sets[setId];
+     const index=rows.findIndex(q=>q.idx===model.idx&&!q.mirror);
+     if(index<0)continue;
+     const score=saved.reviewLog?.[reviewKey(setId,index,rows[index])]?.score??saved.attempts[setId]?.scores?.[index];
+     if(score>0)return models
+   }
+   return models.slice(0,2)
+ }
  function details(q){
    const d=positionBook.topics[q.strategy],g=d.games[q.idx];
    return q.mirror?transform(g,q.mirror):g
@@ -159,7 +174,7 @@ const StrategyCourse=(()=>{
        summary.append(make('strong','',text(positionBook.topics[q.strategy].title)),make('small','',group.filter(completed).length+' / '+group.length+' · '+count+text([' 题',' 題',' exercises'])));
        section.append(summary,make('p','study-theory',text(positionBook.topics[q.strategy].lesson)));
        const models=make('div','study-models');
-       demos.get(id).forEach((eg,i)=>{
+       availableExamples(id).forEach((eg,i)=>{
          const card=button('',()=>previewLesson(id,i),'study-example');
          card.append(make('span','',Studio.L('查看例局','查看例局','View game')+' '+(i+1)+' · '+caption(eg)));
          models.append(card)
@@ -215,5 +230,5 @@ const StrategyCourse=(()=>{
    }
    ground.setAutoShapes(shapes)
  }
- return {groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
+ return {availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
 })();

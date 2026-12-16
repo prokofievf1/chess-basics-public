@@ -368,7 +368,7 @@ function topic(id){
   if(resume(id))return;
   page=pageFor(id);
   key=id; number=0; scores=[]; caseIndex=0; mode='rules';
-  if(quizFirst(id)){start();return}
+  if(quizFirst(id)||StrategyCourse.sets[id]?.[0]?.part>0){start();return}
   saveScreen('rules');
   prepare(); render();
 }
@@ -452,7 +452,7 @@ function questionText(example){
 }
 function examples(id=key){
   if(typeof PatternLessons!=='undefined'&&PatternLessons.samples[themeFor(id)])return PatternLessons.samples[themeFor(id)];
-  if(StrategyCourse.demos.has(id))return StrategyCourse.demos.get(id);
+  if(StrategyCourse.demos.has(id))return StrategyCourse.availableExamples(id);
   const data=questions[id];
   const topic=themeFor(id);
   if(topic==='setup')return [{fen:exerciseBank.setup[0].fen,setup:true}];
