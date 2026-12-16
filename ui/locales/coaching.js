@@ -585,147 +585,147 @@ const localizedCoaching = {
   },
   "de": {
     "labels": {
-      "scan": "Identifizieren Sie die Bedrohung des Gegners und listen Sie dann mögliche Züge auf.",
-      "forcing": "Überprüfen Sie alle Kontrollen, Festnahmen und direkten Drohungen. Wählen Sie vor der Berechnung zwei vielversprechende Züge aus.",
-      "replies": "Wechseln Sie nach jeder Bewegung im Kopf die Seite und suchen Sie nach der stärksten Antwort. Zählen Sie am Ende das gewonnene oder verlorene Material und überprüfen Sie beide Könige.",
-      "candidates": "Vergleiche Sxb5 mit Sd5+. Man gewinnt einen Bauern. Der andere zwingt Schwarz zu einem Schach und lässt den Springer als nächstes die Dame schlagen. Suchen Sie nach einer Antwort, die sowohl König als auch Königin rettet.",
-      "countercheck": "Schwarz kann zuerst den e4-Bauern nehmen oder ein Turmschach geben. Vergleichen Sie die Varianten und achten Sie darauf, wann Weiß auf e7 Schach geben kann.",
-      "candidateTitle": "Vergleichen Sie einen Scheck und eine Erfassung",
-      "counterTitle": "Was ändert sich, wenn Sie die Bewegungsreihenfolge umkehren?",
-      "basicEndgames": "Grundlegende Endspiele"
+      "scan": "Was droht der Gegner? Welche Züge kommen in Betracht?",
+      "forcing": "Prüfen Sie Schachgebote, Schlagzüge und direkte Drohungen. Vergleichen Sie die beiden aussichtsreichsten Züge.",
+      "replies": "Suchen Sie nach jedem Zug die stärkste Antwort der Gegenseite. Vergleichen Sie am Ende Material und Königssicherheit.",
+      "candidates": "Nxb5 gewinnt einen Bauern. Nd5+ greift König und Dame an. Kann Schwarz das Schach abwehren und zugleich die Dame retten?",
+      "countercheck": "Schwarz kann zuerst den Bauern e4 schlagen oder mit dem Turm Schach geben. Wann kann der weiße Turm auf e7 ein Gegenschach geben?",
+      "candidateTitle": "Schachgebot oder Schlagzug?",
+      "counterTitle": "Was ändert die Zugfolge?",
+      "basicEndgames": "Elementare Endspiele"
     },
     "topics": {
       "squareLoose": [
-        "Verfolgen Sie Reihen, Reihen und Diagonalen vom Ziel zurück. Dann überprüfen Sie Springer, Bauern und den König. Eine festgesteckte Figur kann möglicherweise nicht mehr zurückerobert werden.",
-        "Nennen Sie den scheinbaren Verteidiger und prüfen Sie, ob seine Rückeroberung tatsächlich legal ist."
+        "Gehen Sie vom Ziel aus jede Linie und Diagonale ab. Prüfen Sie dann die Sprünge der Springer sowie die Angriffe von Bauern und König.",
+        "Welche Figur scheint zu decken? Darf sie wirklich zurückschlagen?"
       ],
       "freeCapture": [
-        "Finden Sie die nicht verteidigte Figur und suchen Sie dann nach einem gegnerischen Schach oder Schlag an einer anderen Stelle.",
-        "Berechnen Sie eine Antwort weiter. Hat die Entnahme des Stücks ein wertvolleres Stück zum Vorschein gebracht?"
+        "Welche gegnerischen Figuren sind ungedeckt und schon angegriffen? Prüfen Sie den einfachsten Schlag.",
+        "Hat der Gegner danach ein Schach oder einen stärkeren Schlag?"
       ],
       "counting": [
-        "Zählen Sie nur legale Angreifer und Verteidiger. Erwägen Sie, mit dem am wenigsten wertvollen Angreifer zu beginnen und nach jeder Gefangennahme eine Neuberechnung durchzuführen.",
-        "Listen Sie jedes geschlagene Stück auf und prüfen Sie, ob offene Linien vorhanden sind, oder führen Sie eine Zwischenprüfung durch. Die Anzahl der Mitarbeiter allein entscheidet nicht über den Austausch."
+        "Zählen Sie die Angreifer und Verteidiger. Rechnen Sie dann abwechselnd Schlagen und Zurückschlagen.",
+        "Nach jedem Schlag können sich Linien öffnen. Wer kommt neu hinzu?"
       ],
       "developMixed": [
-        "Schließen Sie eine Entwicklung aus, bei der eine Figur verloren geht. Vergleichen Sie zentrale Steuerung, Mobilität und ob der Umzug Ihnen beim Burgen hilft.",
-        "Vergleichen Sie ein zentrales Quadrat mit einem Randquadrat. Zählen Sie nützliche Ziele und testen Sie sofortige Eroberungen oder Angriffe."
+        "Wo können Springer oder Läufer sicher ins Spiel kommen? Vergleichen Sie ihren Einfluss auf das Zentrum.",
+        "Welche Felder erreicht die Figur von dort aus?"
       ],
       "fork": [
-        "Finden Sie zwei Ziele, die ein Teil angreifen könnte. Wenn einer der König ist, suchen Sie zuerst nach einer Prüfgabel.",
-        "Kann der Gegner die Gabelfigur schlagen oder beide Ziele mit einem Zug verteidigen?"
+        "Welche zwei Ziele kann eine Figur zugleich angreifen? Bei einer Schachgabel muss der Gegner zuerst das Schach abwehren.",
+        "Kann der Gegner die angreifende Figur schlagen oder beide Ziele in einem Zug sichern?"
       ],
       "pin": [
-        "Suchen Sie nach zwei Teilen auf einer Linie. Wenn der König hinter der ersten Figur steht, ist das Bewegen dieser Figur möglicherweise illegal.",
-        "Wenn die hintere Figur nicht der König ist, testen Sie, was passiert, wenn der Gegner die vordere Figur trotzdem bewegt."
+        "Was steht hinter der angegriffenen Figur? Würde ihr Wegzug den eigenen König einem Schach aussetzen?",
+        "Kann die gefesselte Figur auf der Angriffslinie ziehen oder den Angreifer schlagen?"
       ],
       "skewer": [
-        "Verfolgen Sie Turm-, Läufer- und Damenlinien. Suchen Sie nach einem wertvollen Vorderteil, das weggedrückt werden kann und das dahinter liegende Teil freilegt.",
-        "Bevor Sie das hintere Stück beanspruchen, testen Sie Blöcke, Eroberungen des Angreifers und Gegenkontrollen."
+        "Suchen Sie auf derselben Linie oder Diagonale zwei Ziele. Greifen Sie das vordere mit Tempo an.",
+        "Ist die Figur dahinter nach dem Ausweichen wirklich ungedeckt?"
       ],
       "xray": [
-        "Suchen Sie über die erste Figur einer Linie hinaus nach einem versteckten Angriff oder einer Verteidigung.",
-        "Bauen Sie die Leitung nach dem ersten Austausch wieder auf. Welche Figur kann nun angreifen oder zurückerobern?"
+        "Welche Figur wirkt hinter einem Hindernis? Stellen Sie sich die Stellung nach dem Abtausch vor.",
+        "Wer deckt das Zielfeld, sobald die Linie frei wird?"
       ],
       "discovery": [
-        "Finden Sie eine freundliche Figur, die Ihren Turm, Läufer oder Ihre Dame blockiert. Fragen Sie, welche zweite Bedrohung der Blocker durch seine Bewegung erzeugen könnte.",
-        "Identifizieren Sie die bewegliche Figur und den neu eröffneten Angriff. Suchen Sie nach einer Antwort, die sich mit beiden Bedrohungen befasst."
+        "Welche eigene Figur versperrt Turm, Läufer oder Dame die Sicht? Wohin kann sie mit einer Drohung ziehen?",
+        "Kann der Gegner beide Angriffe mit einer Antwort abwehren?"
       ],
       "discoveredCheck": [
-        "Erkennen Sie die Figur, die einen Scheck dahinter blockiert. Wenn es sich zur Seite bewegt, muss der Gegner den Schachzug beantworten.",
-        "Verwenden Sie diese erzwungene Antwort, um einen materiellen Gewinn zu testen. Überprüfen Sie anhand einer einzigen Prüfung Blockierungen und Eroberungen sowie Königsbewegungen."
+        "Öffnen Sie durch einen Wegzug die Linie zum gegnerischen König. Die abziehende Figur kann gleichzeitig ein zweites Ziel angreifen.",
+        "Prüfen Sie, ob der Gegner das Schach mit einem Gegenangriff abwehren kann."
       ],
       "doubleCheck": [
-        "Finden Sie einen Zug, der ein Schach aufdeckt und gleichzeitig mit der sich bewegenden Figur Schach gibt.",
-        "Nur Königszüge können ein Doppelschach beantworten. Beziehen Sie Königsgefangennahmen zu den möglichen Fluchtmöglichkeiten ein."
+        "Zwei Figuren geben gleichzeitig Schach. Dann muss der König selbst ziehen.",
+        "Kann der König einen der Angreifer auf einem sicheren Feld schlagen?"
       ],
       "removeGuard": [
-        "Identifizieren Sie das beabsichtigte Ziel und seinen Verteidiger. Vergleichen Sie das Erobern, Verjagen oder Abschneiden dieses Verteidigers.",
-        "Überprüfen Sie, ob der Gewinn im Nachhinein tatsächlich entgegengenommen werden kann. Berücksichtigen Sie die Rückeroberung des Gegners."
+        "Welche Figur verhindert Ihren geplanten Schlag oder Ihr Matt? Prüfen Sie, ob Sie diese Figur beseitigen können.",
+        "Kann eine andere Figur die Deckung übernehmen?"
       ],
       "overload": [
-        "Suchen Sie nach einer Figur, die zwei Ziele bewacht, oder nach einer Figur und einem Mattfeld. Greifen Sie zuerst eine Verantwortung an.",
-        "Spielen Sie die beste Antwort des Verteidigers aus. Zeigen Sie auf die andere Aufgabe, die nicht mehr ausgeführt werden kann."
+        "Welche zwei Aufgaben erfüllt derselbe Verteidiger? Zwingen Sie ihn, sich für eine zu entscheiden.",
+        "Welches Ziel gibt der Verteidiger nach der ersten Drohung auf?"
       ],
       "defendPiece": [
-        "Vergleichen Sie Rückzug, Hinzufügen eines Verteidigers, Austausch und Gegenangriff. Schließen Sie Züge aus, bei denen die Figur sofort verloren geht.",
-        "Kann der neue Verteidiger festgehalten oder weggelockt werden? Kann der Gegner bei einem Gegenangriff einfach Ihre Figur nehmen?"
+        "Vergleichen Sie Rückzug, Deckung, Abtausch und Gegenangriff. Welche Möglichkeit verliert am wenigsten Zeit?",
+        "Ist die Figur auch nach der stärksten Antwort sicher?"
       ],
       "defendKing": [
-        "Finden Sie jetzt oder im nächsten Zug den stärksten Schachzug. Erwägen Sie Königsbewegungen, das Ergreifen des Angreifers und das Blockieren einer Linie.",
-        "Überprüfen Sie nach der Abwehr der Hauptbedrohung, ob eine weitere Prüfung den Angriff erneuert."
+        "Prüfen Sie das gefährlichste Schach. Vergleichen Sie Königszug, Schlagen des Angreifers und Dazwischenziehen.",
+        "Bleibt im nächsten Zug eine Mattdrohung?"
       ],
       "decoy": [
-        "Entscheiden Sie, welche gegnerische Figur Sie auf welchem ​​Feld haben möchten. Suchen Sie nach einer Erfassung oder Prüfung, die es dorthin zwingt.",
-        "Was passiert, wenn der Gegner den Köder ablehnt? Berechnen Sie erneut gegen die stärkste verfügbare Verteidigung."
+        "Auf welchem Feld wäre eine gegnerische Figur besonders verwundbar? Wie lässt sie sich dorthin locken?",
+        "Muss der Gegner das Opfer annehmen?"
       ],
       "interference": [
-        "Finden Sie eine Linie, die eine wichtige Verteidigung darstellt. Testen Sie, ob Sie eine Figur zwischen dem Verteidiger und seinem Ziel platzieren können.",
-        "Prüfen Sie, ob die blockierende Figur geschlagen werden kann und ob dieser Schlag die andere Bedrohung zulässt."
+        "Welche Linie verbindet Verteidiger und Ziel? Ziehen Sie eine Figur auf ein Zwischenfeld.",
+        "Welche Deckung geht verloren, wenn der Gegner dort schlägt?"
       ],
       "trap": [
-        "Listen Sie vor dem Angriff die sicheren Felder des Ziels auf. Suchen Sie nach einem Angriff, der auch die Flucht verhindert.",
-        "Testen Sie alle möglichen Flucht- und Handelsmöglichkeiten. Ein legaler Bestimmungsort ist nicht unbedingt sicher."
+        "Gehen Sie die Fluchtfelder der angegriffenen Figur durch. Lassen sich die letzten sicheren Felder nehmen?",
+        "Gibt es einen Zwischenzug, der die Figur rettet?"
       ],
       "zwischen": [
-        "Machen Sie eine Pause vor einer offensichtlichen Rückeroberung. Suchen Sie zunächst nach einem Schach, einer Mattdrohung oder dem Schlagen einer wertvolleren Figur.",
-        "Kann man die Originalaufnahme nachträglich noch durchführen? Wenn nicht, vergleichen Sie das Endmaterial."
+        "Prüfen Sie vor dem Zurückschlagen ein Schach oder eine stärkere Drohung.",
+        "Was ändert sich nach der erzwungenen Antwort am ursprünglichen Abtausch?"
       ],
       "promotionTactics": [
-        "Zählen Sie die Bewegungen zur Beförderung und suchen Sie nach Fortschritten mit Scheck. Vergleichen Sie eine Königin mit den anderen Werbemöglichkeiten.",
-        "Würde eine Königin eine Pattsituation verursachen oder gefangen genommen werden? Würde ein Ritter einen Scheck geben oder eine Gabel bilden? Berechnen Sie die tatsächliche Antwort."
+        "Zählen Sie die Züge bis zur Umwandlung. Achten Sie auf Schachgebote und gegnerische Freibauern.",
+        "Kann ein Springer mit Schach umwandeln oder ein Turm ein Patt vermeiden?"
       ],
       "drawTactics": [
-        "Wenn es schlimmer ist, achten Sie auf ständige Kontrolle, Wiederholung oder Patt. Identifizieren Sie, welcher Zeichenmechanismus hier funktionieren kann.",
-        "Testen Sie, ob der Gegner abweichen, einen Schachzug blockieren oder einen legalen Zug stehen lassen kann, bevor Sie das Remis beanspruchen."
+        "Suchen Sie nach Dauerschach, Patt oder einem Abtausch in ein Remisendspiel.",
+        "Kann der Gegner der Zugwiederholung ausweichen und trotzdem gewinnen?"
       ],
       "mateOne": [
-        "Listen Sie jeden Scheck auf. Testen Sie für jedes Feld die Fluchtfelder, das Schlagen der Kontrollfigur und die Blöcke.",
-        "Benennen Sie die blockierten Fluchtfelder und die Teile, die sie bedecken. Eine einzige rechtliche Antwort reicht aus, um Mate auszuschließen."
+        "Prüfen Sie jedes Schach. Der König darf weder entkommen noch darf der Gegner den Angreifer schlagen oder das Schach abwehren.",
+        "Welches Fluchtfeld bleibt noch offen?"
       ],
       "mateTwo": [
-        "Suchen Sie nach einem ersten Zug, der eine Flucht verhindert oder eine Verteidigung erzwingt. Bereiten Sie gegen jede zulässige Antwort einen Mattzug vor.",
-        "Lesen Sie die Zeile als Ihren Zug, ihren Zug, Ihr Matt. Testen Sie Verteidigungen, die nicht kooperieren."
+        "Suchen Sie einen ersten Zug, nach dem jede Verteidigung ein Matt in einem Zug zulässt.",
+        "Wie setzen Sie nach der unerwartetsten Antwort matt?"
       ],
       "mateNets": [
-        "Ordnen Sie die Fluchtfelder des Königs und die sie bedeckenden Figuren zu. Die eigenen Bauern des Verteidigers können den König auch einsperren.",
-        "Benennen Sie die Schachfigur und die Fluchtfeldwachen. Stellen Sie sicher, dass die Endstellung Matt und nicht Patt ist."
+        "Welche Figuren nehmen dem König Fluchtfelder? Welche kann das entscheidende Schach geben?",
+        "Was passiert, wenn der Gegner die mattsetzende Figur schlägt?"
       ],
       "endWinPiece": [
-        "Bei reduziertem Material kann ein Umzug das Aufstiegsrennen verändern. Überprüfen Sie Schläge und Schecks und zählen Sie dann die Züge für jeden Freibauern.",
-        "Bewerten Sie die Position nach dem Austausch. Reicht das zusätzliche Material oder die schnellere Werbung aus, um zu gewinnen?"
+        "Bei wenigen Figuren kann ein Schach ein zweites Ziel angreifen. Achten Sie auf ungedeckte Figuren an beiden Flügeln.",
+        "Vergleichen Sie das Material nach dem letzten Schlag."
       ],
       "mixed": [
-        "Identifizieren Sie die Bedrohung des Gegners, listen Sie zwei Kandidaten auf und berechnen Sie anhand der stärksten Antwort.",
-        "Finden Sie die erste Antwort, die Sie übersehen haben. Kehren Sie zu dieser Position zurück und vergleichen Sie, wohin sich der Kandidat bewegt."
+        "Was droht der Gegner? Prüfen Sie Ihre Schachgebote, Schlagzüge und direkten Drohungen.",
+        "Welche Antwort widerlegt Ihren ersten Einfall?"
       ],
       "ladderMate": [
-        "Verwenden Sie einen Turm, um eine Reihe zu blockieren, während der andere Schach gibt. Wechseln Sie ihre Rollen, um den Spielraum des Königs zu verkleinern.",
-        "Wenn sich der König einem Turm nähert, halten Sie Abstand. Bevor Sie einen Turm bewegen, vergewissern Sie sich, dass der andere Turm noch die Flucht verhindert."
+        "Ein Turm sperrt den Rückweg, der andere gibt Schach. Wechseln Sie die Rollen, bis der König am Rand steht.",
+        "Kommt der König einem Turm zu nahe, wechseln Sie mit dem Turm die Brettseite."
       ],
       "queenMate": [
-        "Boxen Sie den König mit der Königin ein und bringen Sie dann Ihren eigenen König näher. Bereiten Sie ein Matt vor, sobald der gegnerische König am Rand ist.",
-        "Überprüfen Sie nach dem Verkleinern der Box, ob der Verteidiger noch einen legalen Zug hat, wenn er nicht im Schach steht."
+        "Schränken Sie den König mit der Dame ein. Bringen Sie den eigenen König heran, solange der Gegner noch ziehen kann.",
+        "Lassen Sie vor dem Matt mindestens einen legalen Zug, um Patt zu vermeiden."
       ],
       "rookMate": [
-        "Schneiden Sie das Spielbrett mit dem Turm ab und decken Sie Schlüsselfelder mit Ihrem König ab. Verkleinern Sie den verfügbaren Platz und fügen Sie sie an einer Kante zusammen.",
-        "Bewegen Sie den Turm weit weg, wenn er verfolgt wird. Stellen Sie sicher, dass Ihr König die Fluchtfelder hinter der Mattlinie abdeckt."
+        "Schneiden Sie mit dem Turm eine Reihe oder Linie ab. Der eigene König hilft, den Gegner weiter zurückzudrängen.",
+        "Ist der Turm sicher? Prüfen Sie vor dem Schach, ob der König zurückweichen muss."
       ],
       "bishopsMate": [
-        "Kontrollieren Sie benachbarte Diagonalen mit den Läufern und schließen Sie die Lücken mit Ihrem König. Treiben Sie den Verteidiger in Richtung einer Ecke.",
-        "Bevor Sie einen Läufer bewegen, stellen Sie sicher, dass Sie die Box nicht erneut öffnen oder den König in eine Pattsituation bringen."
+        "Die Läufer sperren benachbarte Diagonalen. Der eigene König nimmt die verbleibenden Fluchtfelder.",
+        "Welche Diagonale lässt sich verlegen, ohne den König wieder ins Zentrum zu lassen?"
       ],
       "kingPawn": [
-        "Überprüfen Sie den Abstand der Könige zum Bauern- und Beförderungsfeld. Versuchen Sie, Schlüsselfelder mit Ihrem König zu besetzen, bevor Sie stoßen.",
-        "Vergleichen Sie die gleiche Position mit der anderen Seite, um sich zu bewegen. Opposition und Patt können von diesem einen Tempo abhängen."
+        "Vergleichen Sie die Wege der Könige zum Bauern und zum Umwandlungsfeld. Sichern Sie zuerst die Schlüsselfelder.",
+        "Wer hat die Opposition? Ändert sich das Ergebnis, wenn die andere Seite am Zug ist?"
       ],
       "check1": [
-        "Suche einen legalen Zug, der sofort Schach gibt. Prüfe offene Linien und dann Schachs mit Springern und Bauern.",
-        "Benenne die Schach gebende Figur und die möglichen Antworten."
+        "Prüfen Sie offene Linien und Diagonalen zum König. Auch Springer und Bauern können Schach geben.",
+        "Welche Figur gibt Schach? Wie kann der Gegner antworten?"
       ],
       "check2": [
-        "Finde einen sicheren Zug, der ein Schach vorbereitet. Kann der Gegner eine Figur schlagen oder die Linie blockieren?",
-        "Prüfe, ob der zweite Zug auch nach einer anderen Verteidigung Schach gibt."
+        "Bereiten Sie ein Schach vor. Rechnen Sie auch damit, dass der Gegner den Angreifer schlägt oder die Linie blockiert.",
+        "Können Sie nach jeder möglichen Antwort im zweiten Zug Schach geben?"
       ]
     }
   },
