@@ -687,10 +687,20 @@ function shuffle(list){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  return list
 }
-function reviewQueue(items,now){
+function inSessionOrder(items,s){
+ const rank=new Map([s.id,...(s.queue||[])].map((id,i)=>[id,i]));
+ const position=q=>rank.get(q.id)??rank.size;
+ return items.sort((a,b)=>position(a)-position(b))
+}
+function reviewQueue(items,now,s){
  const ready=items.filter(q=>!suspended(q)&&rec(q).due<=now);
  const order=preferences().order;
- if(order==='random'||order==='moves')return shuffle(ready);
+ if(s?.kind==='review')return inSessionOrder(ready,s);
+ if(order==='random'||order==='moves'){
+   const active=[data().session,...Object.values(data().paused||{})].filter(x=>resumable(x)&&x.kind==='review').sort((a,b)=>b.updated-a.updated).find(x=>ready.some(q=>q.id===x.id));
+   shuffle(ready);
+   return active?inSessionOrder(ready,active):ready
+ }
  const learned=q=>rec(q).learned??rec(q).reviewed??rec(q).due;
  return ready.sort((a,b)=>order==='course'?groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group):learned(a)-learned(b))
 }
@@ -1023,7 +1033,7 @@ function lessonRail(q,s){
  toggle.setAttribute('aria-expanded',String(expanded));toggle.setAttribute('aria-label',Courses.name(tier));
  if(!expanded){app.classList.add('rail-hidden');return {rail,toggle}}
  const tabs=make('div','learn-actions'),list=make('div','rail-list');
- const pending=reviewQueue(items,Date.now());
+ const pending=reviewQueue(items,Date.now(),s);
  rail.append(tabs,button(Courses.name(tier),()=>{compactOpen=false;open.level(tier)},'rail-title'),list);
  const view=k=>{
    list.replaceChildren();list.scrollTop=0;list.classList.toggle('eg-due-list',k==='review');
@@ -1045,9 +1055,10 @@ function lessonRail(q,s){
        }
        const row=button('',()=>{
          compactOpen=false;
-         if(q.id===line.id&&s.kind==='review')return render();
+         if(q.id===line.id&&s.kind==='review'&&(!s.done||results))return render();
          if(!eligible(line,'review'))return render();
-         start([line,...queue.filter(item=>item.id!==line.id&&eligible(item,'review'))],'review',false,s.fromHub)
+         const scope=s.fromHub&&s.kind==='review'?inSessionOrder(catalog().filter(item=>eligible(item,'review')),s):queue;
+         start([line,...scope.filter(item=>item.id!==line.id&&eligible(item,'review'))],'review',false,s.fromHub)
        },'rail-item');
        row.title=blind(s)?positionTitle(line):caption(line);
        row.append(make('span','',row.title),make('i','',results&&line.id===q.id?'✓':String(readyMoves(line,rec(line),Date.now()).length)));
