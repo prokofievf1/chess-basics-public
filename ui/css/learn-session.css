@@ -67,3 +67,10 @@
  #course .hub-course .learn-actions{padding-bottom:10px}
  #course .hub-course .learn-actions button{min-height:40px}
 }
+
+#course.learn-basic .rail-shade[hidden]{display:none}
+#course.learn-basic .course-panel{background:var(--surface);padding:16px;line-height:1.55;border-radius:5px;font-size:16px}
+#course.learn-basic .course-panel h2{font-size:18px;line-height:1.45}
+#course.learn-basic .course-panel p{margin-block:10px}
+#course.learn-basic .course-heading{padding-inline:0}
+@media(max-width:750px){#course.learn-basic .course-panel{padding:10px;font-size:15px}}

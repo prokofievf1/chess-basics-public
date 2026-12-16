@@ -968,8 +968,9 @@ function render(){
   }
   layout.append(boardSide,side);
   app.append(heading,layout);
+  Courses.attachQueue(heading,layout);
   ground=LocalChessground.Chessground(holder,{
-    viewOnly:mode==='rules',orientation:startingColor==='b'?'black':'white',coordinates:saved.coordinates!=='hide',coordinatesOnSquares:false,animation:{enabled:true,duration:185},
+    fen:board.fen(),viewOnly:mode==='rules',orientation:startingColor==='b'?'black':'white',coordinates:saved.coordinates!=='hide',coordinatesOnSquares:false,animation:{enabled:true,duration:185},
     draggable:{enabled:mode==='play',showGhost:true,autoDistance:false,distance:3},selectable:{enabled:mode==='play'},
     premovable:{enabled:false},drawable:{enabled:false},autoCastle:false,
     movable:{free:true,events:{after:chessgroundMove}},

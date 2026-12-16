@@ -102,5 +102,85 @@ const Courses=(()=>{
    };
    return titles[g]&&language<3?L(...titles[g]):base
  }
- return {level,list,enter,quickStart,shelf,intro,name,theory,chapter}
+ let collapsed=false;
+ function attachQueue(heading,layout){
+   const tier=level(page),chapters=list(tier),ids=new Set(chapters.flatMap(i=>pages[i]));
+   if(!ids.has(key))return;
+   const source=tier===4?1:0;
+   const rail=make('aside','learn-rail'),tabs=make('div','learn-actions'),rows=make('div','rail-list');
+   const media=matchMedia('(max-width: 1030px)');
+   const toggle=button('☰',()=>expand(toggle.getAttribute('aria-expanded')!=='true'),'learn-toggle');
+   const shade=button('',()=>expand(false),'rail-shade');
+   toggle.setAttribute('aria-label',name(tier));shade.setAttribute('aria-label',t('back'));
+   rail.append(tabs,button(name(tier),()=>enter(tier),'rail-title'),rows);
+   app.classList.add('learn-workspace','learn-basic');
+   app.append(rail,shade);heading.prepend(toggle);
+   const due=Mistakes.due(source).filter(card=>ids.has(card.topic));
+   let current;
+   function center(){
+     if(current?.isConnected)rows.scrollTop+=current.getBoundingClientRect().top-rows.getBoundingClientRect().top-rows.clientHeight*.42;
+   }
+   function expand(shown){
+     if(!media.matches)collapsed=!shown;
+     toggle.setAttribute('aria-expanded',String(shown));
+     app.classList.toggle('rail-hidden',!shown);
+     shade.hidden=!(media.matches&&shown);
+     layout.inert=!shade.hidden;
+     if(!rail.hasChildNodes()||!rail.isConnected)return;
+     if(shown&&!rows.childElementCount)show(false);
+     requestAnimationFrame(()=>{if(rail.isConnected){fitBoard();center()}})
+   }
+   rail.onkeydown=toggle.onkeydown=e=>{
+     if(e.key==='Escape'){e.preventDefault();expand(false);toggle.focus()}
+   };
+   function show(review){
+     rows.replaceChildren();rows.scrollTop=0;current=null;
+     tabs.firstChild.setAttribute('aria-pressed',String(!review));
+     tabs.lastChild.setAttribute('aria-pressed',String(review));
+     if(review){
+       const counts=new Map();
+       for(const c of due)counts.set(c.topic,(counts.get(c.topic)||0)+1);
+       for(const [id,n] of counts){
+         const row=button('',()=>Mistakes.begin(source,[id]),'rail-item');
+         row.append(make('span','',sectionName(id)),make('i','',String(n)));rows.append(row)
+       }
+       if(!counts.size)rows.append(make('p','rail-empty',L('暂无到期复习','暫無到期複習','No reviews due','Žádné opakování','Ei kerrattavaa','Повторений пока нет','Brak powtórek','Keine Wiederholungen fällig','復習はまだありません')));
+       return
+     }
+     chapters.forEach((p,index)=>{
+       const block=make('details'),head=make('summary'),group=pages[p];
+       const text=(index+1)+'. '+t(pageTitles[p]);
+       head.title=text;
+       head.append(make('strong','',text),make('small','',Math.floor(100*group.filter(completed).length/group.length)+'%'));
+       block.open=p===page;block.append(head);rows.append(block);
+       function populate(){
+         if(block.childElementCount>1)return;
+         for(const id of group){
+           const row=button('',()=>{
+             if(busy)return;
+             if(id===key){if(media.matches)expand(false);return}
+             if(completed(id)&&!StrategyCourse.exam.has(id))previewLesson(id);
+             else topic(id)
+           },'rail-item');
+           row.title=sectionName(id);
+           row.append(make('span','',row.title),make('i','',completed(id)?'✓':saved.attempts[id]?'◐':'○'));
+           if(id===key){current=row;row.setAttribute('aria-current','step')}
+           block.append(row)
+         }
+       }
+       if(block.open)populate();
+       block.ontoggle=()=>{if(block.open)populate()}
+     });
+     requestAnimationFrame(center)
+   }
+   tabs.append(button(basicLabel('learn'),()=>show(false),'eg-learn'),button(L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+(due.length?' · '+due.length:''),()=>show(true),'eg-review'));
+   let narrow=media.matches;
+   const observer=new ResizeObserver(()=>{
+     if(!rail.isConnected){observer.disconnect();return}
+     if(narrow!==media.matches){narrow=media.matches;expand(!narrow&&!collapsed)}
+   });
+   observer.observe(layout);
+   expand(!narrow&&!collapsed)
+ }
+ return {attachQueue,level,list,enter,quickStart,shelf,intro,name,theory,chapter}
 })();
