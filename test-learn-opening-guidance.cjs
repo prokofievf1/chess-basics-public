@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.waitForFunction(()=>window.__courseReady);
   await page.locator('.hub-card').nth(1).click();
   await btn('＋ 导入课程');
-  await page.locator('.ac-file').setInputFiles({name:'Test.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "Test"]\n\n1.e4 {central pawn} e5 {counterclaim} 2.Nf3 {pressure} Nc6 *')});
+  await page.locator('.ac-file').setInputFiles({name:'Test.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "Test"]\n\n1.e4 {central pawn} (1.d4?! {Compare the alternative here} d5) e5 {counterclaim} 2.Nf3 {pressure} Nc6 *')});
   await btn('导入课程');
   await btn('学习新路线 · 1');
 
@@ -43,7 +43,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
       await play(m)
     }
   }
-  await check(/错招重练/);await play('e2e4');await check(/50%/);assert.deepEqual(errors,[]);
+  await check(/错招重练/);await play('e2e4');await check(/50%/);
+  const correction=panel.locator('.ac-corrections');
+  assert.match(await correction.innerText(),/d4\?![\s\S]*e4/);
+  await correction.locator('.ac-wrong-san').click();
+  await check(/Compare the alternative here/);
+  await page.locator('.ac-foot button').first().click();await check(/50%/);assert.deepEqual(errors,[]);
   console.log('Demonstration, replay, blind recall, annotation placement and first independent accuracy OK.');
  }finally{await browser.close()}
 })()

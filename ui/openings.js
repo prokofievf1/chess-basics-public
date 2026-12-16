@@ -476,7 +476,7 @@ const Openings=(()=>{
    if(dirtyLesson&&(dirtyLesson.book!==book||dirtyLesson.route!==s.item.key))flushLesson();
    dirtyLesson={book,route:s.item.key};
    const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro}=s;
-   const snapshot={mate:s.mate,demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
+   const snapshot={attempts:s.attempts,mate:s.mate,demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
      line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
      firstPass:[...s.firstPass],streak:[...s.streak]};
@@ -892,7 +892,7 @@ const Openings=(()=>{
            v.line[s.p]===m&&!/^\s*\?/.test(v.notes?.[s.p+1]||'')&&
            v.line.slice(0,s.p).every((move,i)=>move===x.line[i]));
          if(s.alternate)s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
-         else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.failures=(s.failures||0)+1;s.tip=prefs.retry>=0&&s.failures>prefs.retry?2:1}
+         else{(s.attempts??={})[s.p]??=m;record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.failures=(s.failures||0)+1;s.tip=prefs.retry>=0&&s.failures>prefs.retry?2:1}
          show();return
        }
        s.mate=m===expected?null:{ply:s.p,san:m};
@@ -998,7 +998,26 @@ const Openings=(()=>{
          if(stats.childElementCount)recap.append(stats);
          if(s.errors.size){
            const misses=div('ac-corrections',label(StudyCoach.t('replayed')+' · '+s.errors.size));
-           for(const p of [...s.errors].sort((a,b)=>a-b))misses.append(btn(moveText(x.line[p],p,x.fen,true),()=>seek(p+1)));
+           for(const p of [...s.errors].sort((a,b)=>a-b)){
+             const moves=row();
+             const wrong=s.attempts?.[p];
+             if(wrong){
+               const predicted=book.chapters[x.index],tree=C.variationIndex(predicted);
+               const fork=tree.parts.findIndex((v,i)=>i&&v.start===p&&v.line[p]===wrong&&v.line.slice(0,p).every((m,n)=>m===x.line[n]));
+               const san=moveText(wrong,p,x.fen,true);
+               if(fork>0){
+                 const alt=btn(san+(tree.notes[fork][p+1]?.match(/^[!?]{1,2}/)?.[0]||''),()=>{
+                   const part=tree.parts[fork];
+                   const item={...x,line:part.line,notes:tree.notes[fork],v:fork,moves:[],all:[]};
+                   lesson={item,kind:'read',parent:s,p:p+1,remaining:[]};show()
+                 });
+                 alt.classList.add('ac-wrong-san');moves.append(alt)
+               }else moves.append(make('span','ac-wrong-san',san));
+               moves.append(label('→'))
+             }
+             moves.append(btn(moveText(x.line[p],p,x.fen,true),()=>seek(p+1)));
+             misses.append(moves)
+           }
            recap.append(misses)
          }
          if(state(x).due)recap.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString(courseLanguages[language],{dateStyle:'short',timeStyle:'short'})));
