@@ -970,6 +970,26 @@ const Openings=(()=>{
        shapes.push({orig:target.from,...(s.guide||s.tip>1?{dest:target.to}:{}),brush:'green'});
        ground.setAutoShapes(shapes)
      }
+     // Keep the current comment and any open analysis move across a settings redraw.
+     const inlineLinks=()=>[...body.querySelectorAll('.ac-inline')];
+     panel.captureView=()=>({
+       active:inlineLinks().findIndex(el=>el.hasAttribute('aria-current')),
+       scroll:body.scrollTop,
+       expanded:[...body.querySelectorAll('details')].map(el=>el.open)
+     });
+     panel.restoreView=state=>{
+       [...body.querySelectorAll('details')].forEach((el,i)=>el.open=!!state.expanded[i]);
+       const active=inlineLinks()[state.active];
+       active?.click();
+       requestAnimationFrame(()=>requestAnimationFrame(()=>{
+         if(!body.isConnected)return;
+         body.scrollTop=state.scroll;
+         if(active){
+           const rect=active.getBoundingClientRect(),bounds=body.getBoundingClientRect();
+           if(rect.top<bounds.top||rect.bottom>bounds.bottom)body.scrollTop+=rect.top-bounds.top-body.clientHeight*.35
+         }
+       }))
+     };
      function annotatedText(text,ply){
        const para=make('p','study-note');
        const links=!x.diagram&&(reading||preview)?inlineMoves(x,text,ply):[];
