@@ -389,7 +389,8 @@ const PuzzleRepeat=(()=>{
     const onward=panel.querySelector('.continue');
     onward.textContent=t(nextUnfinished()===-1?'result':'next');
     tools.append(button(label(),()=>{
-      run={line:item.line,at:0,hint:false,miss:false,error:''};
+      run={line:item.line,at:0,hint:false,miss:false,error:'',studyMs:PuzzleStudy.time()};
+      PuzzleStudy.reset();
       mode='repeat';render()
     },'button button-empty repeat-now'),onward);
     side.append(tools);
@@ -417,18 +418,22 @@ const PuzzleRepeat=(()=>{
     const r=run;
     const b=getPosition(item.fen,r.line.slice(0,r.at)),prev=r.line[r.at-1];
     const panel=make('section','course-panel puzzle__tools');
-    const leave=()=>{run=null;mode='solution';render()};
-    side.append(button(t('back'),leave,'button button-empty repeat-exit'));
+    const leave=()=>{PuzzleStudy.reset(r.studyMs);run=null;mode='solution';render()};
+    if(r.explain)return PuzzleStudy.view(heading,layout,side,holder,b,r.line[r.at],()=>{
+      r.explain=false;r.hint=false;r.error='';render()
+    });
     const feedback=make('div','');
     feedback.setAttribute('role','status');
     lichessPuzzle.feedback(feedback,r.error?'fail':r.at?'good':'play',
       r.error?r.error+' · '+t('retryMove'):turnText(b.turn()),'',b.turn());
     panel.append(make('h2','',t('question',number+1,questions[key].length)),feedback);
     const u=r.line[r.at];
-    panel.append(button(t(r.hint?'showSolution':'hint'),()=>{
-      if(r.hint)return leave();
+    const help=button(r.hint?PuzzleStudy.unknown():t('hint'),()=>{
+      if(r.hint)r.explain=true;
       r.hint=r.miss=true;render()
-    },'button button-empty repeat-hint'));
+    },'button button-empty repeat-hint');
+    PuzzleStudy.mount(side,holder,panel,help);
+    panel.append(button(coachText('returnReview'),leave,'button button-empty repeat-exit'));
     layout.append(side,panel);app.append(heading,layout);Courses.attachQueue(heading,layout);
     function choose(m){
       if(!holder.isConnected||run!==r)return;
@@ -478,9 +483,9 @@ const PuzzleStudy=(()=>{
       clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
     }
     function change(next){
-      if(busy||wrongPreview||!styledPuzzle())return;
+      if(busy||wrongPreview||(!styledPuzzle()&&mode!=='repeat'))return;
       paused=next;
-      if(paused){stop();saveAttempt();mask.hidden=false;mask.focus({preventScroll:true})}
+      if(paused){stop();if(mode==='play')saveAttempt();mask.hidden=false;mask.focus({preventScroll:true})}
       else {mask.hidden=true;started=performance.now();interval=setInterval(tick,500)}
       holder.inert=strip.inert=panel.inert=paused;
       side.classList.toggle('is-paused',paused);
@@ -495,15 +500,15 @@ const PuzzleStudy=(()=>{
     Mistakes.lesson(item,key,number,{fen:board.fen(),ply:puzzlePly},puzzlePath);
     mode='studyStep';render()
   }
-  function view(heading,layout,side,holder){
-    const b=new Chess(board.fen()),m=playUci(b,puzzlePath[puzzlePly]);
+  function view(heading,layout,side,holder,from=board,uci=puzzlePath[puzzlePly],again=()=>{mode='play';render()}){
+    const b=new Chess(from.fen()),m=playUci(b,uci);
     const panel=make('section','course-panel puzzle__tools');
     const line=make('div','puzzle__moves study-answer');
     line.append(renderNotation(make('strong',''),m,0));
     panel.append(make('h2','',t('question',number+1,questions[key].length)),line);
     const instruction=Studio.L('回到走前的局面，独立走出这一步。','回到走前的局面，獨立走出這一步。','Return to the position and play this move unaided.','Vraťte se do pozice a zahrajte tah bez nápovědy.','Palaa asemaan ja tee siirto ilman vihjettä.','Вернитесь к позиции и сделайте ход без подсказки.','Wróć do pozycji i wykonaj ruch bez podpowiedzi.','Gehe zur Stellung zurück und spiele den Zug ohne Hilfe.','元の局面に戻り、ヒントなしでこの手を指しましょう。');
     panel.append(make('p','task',instruction));
-    const retry=button(t('next'),()=>{mode='play';render()},'button eg-advance study-next');
+    const retry=button(t('next'),again,'button eg-advance study-next');
     side.append(retry);layout.append(side,panel);app.append(heading,layout);
     Courses.attachQueue(heading,layout);
     ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:m.color==='w'?'white':'black',
