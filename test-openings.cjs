@@ -210,6 +210,10 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  const source=require('node:fs').readFileSync(__dirname+'/ui/openings.js','utf8');
  const catalog=require('node:vm').runInNewContext(source.slice(source.indexOf(' const catalogCache'),source.indexOf(' let shelfGroup'))+'\ncatalog',{C});
  assert.deepEqual(Array.from(catalog(book).lines,x=>x.moves.join(',')),['0','0']);
+ const examples=await C.importBook('1.e4 e5 *\n[Event "B"]\n1.d4? d5 2.c4 *\n[Event "C"]\n1.Nf3 d5 *',{...options,side:'w'});
+ const taught=C.taughtMoves(examples.book);
+ assert.deepEqual(taught.get(C.pos(new Chess())),new Set(['e4','Nf3']));
+ assert(!taught.has(C.pos(C.board(['d4','d5']))));
  const joined=await C.importBook('1.e4 1-0[Event "B"]\n[Site "Here"]\n1.d4 {note}[Event "C"]\n[Site "?"]\n1.c4 *\x1a',options);
  assert.deepEqual(joined.book.chapters.map(c=>c.line),[['e4'],['d4'],['c4']]);
  const cutoff=await C.importBook('1.e4 1-0[Event "Open',options);

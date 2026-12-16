@@ -462,6 +462,25 @@ function OpeningCore(Chess){
     }
     return line.length
   }
+  // The navigation tree also contains annotated refutations. Only count moves
+  // before the first error by the learner as alternative repertoire answers.
+  function taughtMoves(book){
+    const choices=new Map(),start=pos(new Chess());
+    for(const c of book.chapters){
+      if(c.article)continue;
+      let id=c.fen?c.fen.split(' ').slice(0,4).join(' '):start;
+      if(c.fen&&!book.tree[id])id=pos(new Chess(c.fen));
+      const limit=teachingLimit(c.line,c.notes,c.fen,book.side);
+      for(let p=0;p<limit;p++){
+        const move=c.line[p],to=book.tree[id]?.[move];
+        if(!to)break;
+        if(!choices.has(id))choices.set(id,new Set());
+        choices.get(id).add(move);
+        id=to
+      }
+    }
+    return choices
+  }
   function variationIndex(chapter){
     const variations=chapter.variations||[],cached=indexes.get(chapter);
     if(cached?.count===variations.length)return cached;
@@ -552,6 +571,6 @@ function OpeningCore(Chess){
     record.due=reviewDate(record,selected);
     record.level=Math.min(...selected.map(p=>decisions[p]?.level??0))
   }
-  return {board,pos,readPGN,decodePGN,splitGames,validDiagram,previewBook,duePlies,reviewDate,intervals,schedule,noteMoves,variationIndex,teachingLimit,parse,course,importBook,graph,walk,pgn,grade};
+  return {board,pos,readPGN,decodePGN,splitGames,validDiagram,previewBook,duePlies,reviewDate,intervals,schedule,noteMoves,variationIndex,teachingLimit,taughtMoves,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.waitForFunction(()=>window.__courseReady);
   await page.locator('.hub-card').nth(1).click();
   await btn('＋ 导入课程');
-  await page.locator('.ac-file').setInputFiles({name:'Test.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "Test"]\n\n1.e4 {1} e5 2.Nf3 {2} Nc6 3.Bc4 {3} Bc5 4.c3 {4} Nf6 5.d3 {5} d6 6.b4 {6} Bb6 7.a4 {7} a5 8.b5 {8} Ne7 *')});
+  await page.locator('.ac-file').setInputFiles({name:'Test.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "Test"]\n\n1.e4 {1} e5 2.Nf3 {2} Nc6 3.Bc4 {3} Bc5 4.c3 {4} Nf6 5.d3 {5} d6 6.b4 {6} Bb6 7.a4 {7} a5 8.b5 {8} Ne7 *\n\n[Event "Counterexample"]\n1.d4? d5 *')});
   await btn('导入课程');
   await page.getByText('课程设置',{exact:true}).click();
   await page.locator('details[open] input[type=checkbox]').first().uncheck();

@@ -950,7 +950,9 @@ const Openings=(()=>{
        if(m!==expected&&!m.endsWith('#')){
          s.guide=false;
          const related=book.chapters[x.index]?.variations||[];
-         s.alternate=!!book.tree[C.pos(b)]?.[m]||related.some(v=>
+         const id=C.pos(b);
+         if(book.tree[id]?.[m]&&!cat.taught)cat.taught=C.taughtMoves(book);
+         s.alternate=!!cat.taught?.get(id)?.has(m)||related.some(v=>
            v.line[s.p]===m&&!/^\s*\?/.test(v.notes?.[s.p+1]||'')&&
            v.line.slice(0,s.p).every((move,i)=>move===x.line[i]));
          if(s.alternate)s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
