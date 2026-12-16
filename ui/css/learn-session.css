@@ -207,3 +207,4 @@
 #course .model-bridge summary{cursor:pointer;color:var(--accent);font-weight:600;margin:8px 0}
 .model-bridge:not(.rewound)>.button{display:none}
 #course .model-panel{margin:0;overflow-wrap:anywhere}
+#course .model-compare [aria-pressed=true]{background:var(--accent);color:var(--surface)}
