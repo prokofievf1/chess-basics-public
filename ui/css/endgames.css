@@ -294,3 +294,12 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 .study-panel .study-question{font-weight:600}
 
 .study-panel .lesson-switch{flex-wrap:wrap}.study-panel .study-clean,.study-panel .study-round{display:block;margin:.5rem 0;color:var(--blue)}
+
+#course .learn-rail .eg-review[aria-pressed=true]{border-color:#16a575;color:var(--accent)}
+#course .eg-due-list .eg-review-chapter{display:block;position:sticky;top:0;z-index:1;background:var(--surface);padding:14px;border-bottom:1px solid var(--directory-line);white-space:normal}
+#course .learn-rail .eg-due-list .rail-item[aria-current]{background:#087753}
+#course .eg-due-list i{display:grid;place-items:center;min-width:24px;height:24px;border:1px solid currentColor;border-radius:1em;font-size:13px;font-variant-numeric:tabular-nums}
+#course .eg-line .eg-current{background:var(--accent);color:var(--surface);border-radius:4px}
+#course .eg-line .eg-current :is(.move-number,.move-san){color:inherit}
+#course .eg-panel .eg-line{scrollbar-width:thin;overscroll-behavior:contain}
+@media(max-width:600px){.eg-stats strong{font-size:15px}.eg-stats>div{padding:7px}}

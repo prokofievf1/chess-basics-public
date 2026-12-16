@@ -780,10 +780,11 @@ function theory(q,at,k,position){
 function previewKey(event){
  if(mode==='endgames'&&playing&&compactOpen&&event.key==='Escape'&&!document.querySelector('dialog[open]')){compactOpen=false;render();return}
  if(mode!=='endgames'||!playing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;
- if(replay?.done&&!viewedLines.has(replay)&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)&&!event.target.closest('input,textarea,select,[contenteditable]')){
+ const current=replay||data().session;
+ if(current?.done&&!viewedLines.has(current)&&!compactOpen&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)&&!event.target.closest('input,textarea,select,[contenteditable]')){
    event.preventDefault();
    const limit=app.querySelectorAll('.eg-line button').length-1;
-   cursor=event.key==='Home'?0:event.key==='End'?limit:Math.max(0,Math.min(limit,cursor+(event.key==='ArrowRight'?1:-1)));
+   cursor=event.key==='Home'?0:event.key==='End'?limit:Math.max(0,Math.min(limit,(cursor??current.ply)+(event.key==='ArrowRight'?1:-1)));
    render();return
  }
  if(event.code!=='Space'&&event.key.toLowerCase()!=='n')return;
@@ -812,25 +813,35 @@ function lessonRail(q,s){
  const pending=reviewQueue(items,Date.now());
  rail.append(tabs,button(Courses.name(tier),()=>{compactOpen=false;open.level(tier)},'rail-title'),list);
  const view=k=>{
-   list.replaceChildren();list.scrollTop=0;
+   list.replaceChildren();list.scrollTop=0;list.classList.toggle('eg-due-list',k==='review');
    for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.kind===k));
    if(k==='review'){
      const queue=pending.filter(line=>eligible(line,'review'));
+     const results=s.kind==='review'&&s.done&&!queue.some(x=>x.id===q.id);
+     if(results)queue.unshift(q);
      if(!queue.length){
        const earliest=Math.min(...items.filter(line=>!suspended(line)).map(x=>rec(x).due).filter(ms=>ms>Date.now()));
        list.append(make('p','rail-empty',Number.isFinite(earliest)?nextTime(earliest):tr('暂无到期复习|暫無到期複習|No reviews due|Žádné opakování|Ei kerrattavaa|Повторений пока нет|Brak powtórek|Keine Wiederholungen fällig|復習はまだありません')));
        return
      }
+     let chapter;
      for(const line of queue){
+       if(line.group!==chapter){
+         chapter=line.group;
+         list.append(make('strong','eg-review-chapter',Courses.chapter(tier,chapter,title(chapter))))
+       }
        const row=button('',()=>{
          compactOpen=false;
-         if(q.id===line.id&&s.kind==='review'&&!s.done)return render();
+         if(q.id===line.id&&s.kind==='review')return render();
          if(!eligible(line,'review'))return render();
-         start([line,...queue.filter(item=>item.id!==line.id&&eligible(item,'review'))],'review')
+         start([line,...queue.filter(item=>item.id!==line.id&&eligible(item,'review'))],'review',false,s.fromHub)
        },'rail-item');
        row.title=blind(s)?positionTitle(line):caption(line);
-       row.append(make('span','',row.title),make('i','',String(readyMoves(line,rec(line),Date.now()).length)));
-       if(q.id===line.id&&s.kind==='review')row.setAttribute('aria-current','step');
+       row.append(make('span','',row.title),make('i','',results&&line.id===q.id?'✓':String(readyMoves(line,rec(line),Date.now()).length)));
+       if(q.id===line.id&&s.kind==='review'){
+         row.setAttribute('aria-current','step');
+         requestAnimationFrame(()=>{if(row.isConnected)list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.42})
+       }
        list.append(row)
      }
      return
@@ -870,7 +881,7 @@ function lessonRail(q,s){
  }
  requestAnimationFrame(()=>{if(current?.isConnected)list.scrollTop+=current.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.42});
  }
- view(s.kind==='review'&&!s.done?'review':'learn');
+ view(s.kind==='review'?'review':'learn');
  if(narrowLesson?.matches){
    const shade=button('',()=>{compactOpen=false;render()},'rail-shade');
    shade.setAttribute('aria-label',Courses.name(tier));app.append(shade)
@@ -1362,19 +1373,24 @@ function train(){
   panel.append(box)
  }
  const notation=make('div','eg-bar eg-line'),p=new Chess(q.fen);
- notation.append(button('↤',()=>seek(0),'button button-empty'));
+ const home=button('↤',()=>seek(0),'button button-empty');
+ home.setAttribute('aria-label',t('startPosition'));
+ notation.append(home);
  for(let i=0;i<(s.done?steps.length:s.ply);i++){
  const m=move(p,steps[i][0]);
- notation.append(button((m.color==='w'?Math.floor((i+(q.fen.split(' ')[1]==='b'?1:0))/2)+Number(q.fen.split(' ')[5])+'. ':i===0?q.fen.split(' ')[5]+'... ':'')+m.san,()=>seek(i+1),'button button-empty'+(at===i+1?' eg-current':'')))
+ notation.append(renderNotation(button('',()=>seek(i+1),'button button-empty'),m,i))
  }
- if(replay?.done){
+ const selected=notation.children[at];
+ if(selected){selected.classList.add('eg-current');selected.setAttribute('aria-current','step')}
+ if(s.done){
    nav.classList.add('eg-read-nav');
    panel.insertBefore(nav,panel.querySelector('.eg-theory'));
    panel.insertBefore(notation,panel.querySelector('.eg-theory'));
    if(at<steps.length)nav.querySelectorAll('button')[at?1:0].classList.add('eg-advance');
-   const selected=notation.querySelector('.eg-current');
-   if(selected)notation.scrollTop=Math.max(0,selected.offsetTop-notation.offsetTop-25)
- }else if(s.done)panel.insertBefore(notation,nav);else if(!active)panel.append(notation)
+   if(selected)requestAnimationFrame(()=>{
+     if(selected.isConnected)notation.scrollTop=Math.max(0,selected.offsetTop-notation.clientHeight/2+selected.offsetHeight/2)
+   })
+ }else if(!active)panel.append(notation)
 }
 function inTraining(){return playing}
 function view(){if(playing&&(replay||data().session))train();else menu()}

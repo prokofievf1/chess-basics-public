@@ -64,4 +64,18 @@ assert.equal(record.moves[s.pending[2]].stage,2);
 assert.match(await p.locator('.eg-stats').innerText(),/87.5%/);
 assert.equal(await act('Mistakes.due(1).length'),0);
 console.log('PASS 8 decisions, wrong move, selective repetitions, unassisted retry, mobile resume and accuracy',id);
+const snap=()=>act('JSON.stringify(saved.endgames.session)');
+const before=await snap(),lineUI=p.locator('.eg-line');
+assert.equal(await lineUI.locator('.eg-current .move-san').innerText(),'Kd2');
+await p.keyboard.press('ArrowLeft');
+assert.equal(await act('ground.getFen()'),wrongFen);
+await p.keyboard.press('End');
+assert.equal(await lineUI.locator('.eg-current .move-san').innerText(),'Ke1');
+await p.keyboard.press('Home');
+assert.equal(await act('ground.getFen()'),line.fen.split(' ')[0]);
+await p.click('.learn-toggle');
+assert.equal(await p.locator('.eg-due-list [aria-current] i').innerText(),'✓');
+await p.keyboard.press('Escape');
+assert.equal(await snap(),before);
+console.log('PASS review selection and keyboard replay');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})
