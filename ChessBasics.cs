@@ -450,7 +450,7 @@ internal sealed class ChessBasics : Form
             controls[1].click();
             if(solutionPly!==2||ground.state.pieces.get('e3')?.role!=='bishop')return false;
             controls[2].click();
-            document.querySelector('.puzzle__feedback.after .continue').click();
+            document.querySelector('.study-result-tools .continue').click();
             return mode==='play'&&number===__exchangeIndex+1&&scores[__exchangeIndex]===0;
         })()", "Hint, one-move demonstration, unaided retry and full solution navigation");
         await Require(view, @"(()=>{

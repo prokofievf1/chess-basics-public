@@ -264,7 +264,8 @@ function fitBoard(){
   if(!layout)return;
   const {height,width}=layout.getBoundingClientRect();
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
-  const reserve=mode==='lichess-training'&&stacked?Math.min(148,height*.32):Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
+  const compactTactic=stacked&&item?.line&&!item.drill&&['play','solution','studyStep','repeat'].includes(mode);
+  const reserve=compactTactic?Math.min(205,height*.37):mode==='lichess-training'&&stacked?Math.min(148,height*.32):Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
   const reader=layout.classList.contains('reader-grid');
   const size=app.classList.contains('learn-workspace')?(stacked?Math.min(width,height-reserve-52):Math.min(height-54,width*.54)):reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
   const boardSize=Math.max(0,Math.floor(size/8)*8);
@@ -898,7 +899,7 @@ function render(){
     if(item.goal==='patternMate')side.append(make('strong','plan-source',item.game));
     if(item.strategy)side.append(make('p','plan-source',StrategyCourse.caption(item)));
   }
-  if(mode==='play'&&questions[key].length<=20){
+  if(mode==='play'&&!styledPuzzle()&&questions[key].length<=20){
     const stepnav=make('div','question-progress');
     questions[key].forEach((_,i)=>{
       const state=i===number?'active':previouslyDone.has(i)||Number.isInteger(scores[i])?'past':'';
@@ -1426,6 +1427,7 @@ function getPosition(fen,moves) {
 function showPuzzleSolution(){
   if(!styledPuzzle()||solved||busy)return;
   solutionPly=Math.min(puzzlePly+1,puzzlePath.length);
+  Mistakes.lesson(item,key,number,{fen:board.fen(),ply:puzzlePly},puzzlePath);
   assisted=true;
   solved=true;
   scores[number]=0;

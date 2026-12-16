@@ -369,6 +369,7 @@ function mountPuzzleReview(layout,holder,panel,record,initialPly,onContinue){
   const returning=returningReviewPath?.reduce((node,uci)=>node?.children.find(child=>child.uci===uci),root);
   returningReviewPath=undefined;
   jump(returning??main[Math.max(0,Math.min(initialPly,main.length-1))]);
+  layout.classList.add('puzzle-inspect');
   layout.tabIndex=0;
   layout.onkeydown=event=>{
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
@@ -384,10 +385,27 @@ const PuzzleRepeat=(()=>{
   function reset(){run=null;completed=clean=0}
   const label=()=>Studio.L('再练一次','再練一次','Repeat','Zopakovat','Toista','Повторить','Powtórz','Wiederholen','もう一度');
   function controls(side,panel){
-    side.append(button(label(),()=>{
+    const tools=make('div','study-result-tools');
+    const onward=panel.querySelector('.continue');
+    onward.textContent=t(nextUnfinished()===-1?'result':'next');
+    tools.append(button(label(),()=>{
       run={line:item.line,at:0,hint:false,miss:false,error:''};
       mode='repeat';render()
-    },'button button-empty repeat-now'));
+    },'button button-empty repeat-now'),onward);
+    side.append(tools);
+    const after=panel.querySelector('.puzzle__feedback');
+    const graded=scores[number];
+    const current=graded===0?t('solutionComplete'):t('right');
+    const total=rounds(key).length;
+    const count=rounds(key).filter((_,i)=>Number.isInteger(scores[i])||previouslyDone.has(i)).length;
+    const seconds=Math.floor(PuzzleStudy.time()/1000);
+    const status=after.querySelector('.complete');
+    status.textContent=current+' · '+graded+'/10';
+    panel.querySelector('h2').after(status);
+    const progress=make('progress','study-count');
+    progress.max=total;progress.value=count;
+    progress.setAttribute('aria-label',sectionName(key));
+    after.append(progress,make('span','study-total',count+' / '+total+'   ·   '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')));
     if(!completed)return;
     const accuracy=Studio.L('独立答对率','獨立答對率','Unaided accuracy','Bez nápovědy','Ilman vihjettä','Без подсказки','Bez podpowiedzi','Ohne Hilfe','ヒントなしの正解率');
     const correct=clean+Number(scores[number]===10);
@@ -474,6 +492,7 @@ const PuzzleStudy=(()=>{
   function explain(){
     if(!styledPuzzle()||solved||busy||paused||wrongPreview)return;
     assisted=true;wrongMove=null;saveAttempt();
+    Mistakes.lesson(item,key,number,{fen:board.fen(),ply:puzzlePly},puzzlePath);
     mode='studyStep';render()
   }
   function view(heading,layout,side,holder){

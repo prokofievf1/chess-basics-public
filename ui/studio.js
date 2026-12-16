@@ -6,7 +6,7 @@ const Studio=(()=>{
  const help=()=>L('帮助','說明','Help','Nápověda','Ohje','Помощь','Pomoc','Hilfe','ヘルプ');
  const go=m=>{mode=m;render()};
  function nav(){
-   for(const [id,name,short] of [['home',home(),coachText('home')],['opening',opening(),L('棋库','棋庫','Database')],['help',help(),help()]]){
+   for(const [id,name,short] of [['home',home(),coachText('home')],['opening',opening(),L('棋库','棋庫','Database','Partie','Pelit','База','Baza','Partien','棋譜')],['help',help(),help()]]){
      const n=$(id);n.title=name;n.setAttribute('aria-label',name);
      n.textContent=innerWidth<=750?short:name
    }
@@ -15,7 +15,7 @@ const Studio=(()=>{
  function screen(title,back){
    app.className='course-screen engine-studio';
    const header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel study-panel');
-   header.append(make('h1','',title),button('← '+L('返回','返回','Back'),back,'button button-empty'));
+   header.append(make('h1','',title),button('← '+L('返回','返回','Back','Zpět','Takaisin','Назад','Wróć','Zurück','戻る'),back,'button button-empty'));
    grid.append(holder,panel);app.append(header,grid);
    return {holder,panel}
  }

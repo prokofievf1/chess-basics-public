@@ -96,8 +96,6 @@
 
 #course .rail-questions{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:5px;padding:10px 12px}
 #course .rail-questions button{min-height:40px;background:var(--surface);color:inherit;border:1px solid var(--directory-line);border-radius:5px;padding:0;font-variant-numeric:tabular-nums}
-#course .rail-questions .answered{box-shadow:inset 0 -3px #149a73}
-#course .rail-questions .parked{box-shadow:inset 0 -3px #d5982e}
 #course .rail-questions button:is([aria-current],:hover){background:#235bbd;color:#fff}
 
 #course.learn-workspace .course-board-side{position:relative}
@@ -108,3 +106,27 @@
 #course .is-paused .course-board-holder :is(piece,square,svg),#course .is-paused .study-tools{visibility:hidden}
 #course .study-resume:not([hidden]){position:absolute;inset:0 auto auto 0;width:var(--board-fit);height:var(--board-fit);z-index:8;display:grid;place-items:center;cursor:pointer;background:#162941a8;border:0;color:white;font-size:clamp(28px,5vw,60px);text-shadow:0 1px 5px #112c58}
 #course .study-answer{font-size:1.35em}
+
+#course .study-result-tools{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between}
+#course .study-result-tools .button{font-size:14px;min-height:40px;padding:6px 12px;line-height:1.2;text-transform:none;text-shadow:none}
+#course .study-result-tools .repeat-now{flex-shrink:0;max-width:48%}
+#course .study-result-tools .continue{background:#235bbd;color:white;min-width:36%}
+#course .study-count{width:100%;accent-color:var(--accent);height:8px}
+#course .study-total{font-variant-numeric:tabular-nums;font-size:14px}
+#course .rail-questions button{display:grid;place-items:center}
+#course .learn-rail .rail-questions button.answered{box-shadow:inset 0 -3px #149a73}
+#course .learn-rail .rail-questions button.parked{box-shadow:inset 0 -3px #d5982e}
+#course .puzzle-review-tree button.chess-notation{align-items:center;min-height:36px;font-size:16px;justify-content:center}
+#course .puzzle-review-tree button.chess-notation[aria-pressed=true]{color:white;background:#235bbd}
+#course .puzzle-review-tree button.chess-notation.fail[aria-pressed=true]{background:#b12f37}
+#course .puzzle-review-tree button.chess-notation[aria-pressed=true] *{color:white;opacity:1}
+#course .course-grid.puzzle-inspect:focus{outline:none}
+#course .course-grid.puzzle-inspect:focus-visible .puzzle__solution-nav{outline:2px solid var(--accent)}
+
+#course .puzzle__tools>strong.complete{display:block;color:var(--accent);margin-bottom:8px;font-size:15px}
+
+#course :is(.study-tools,.study-result-tools) button{white-space:normal;overflow-wrap:anywhere;min-width:0}
+@media(max-width:380px){
+ #course :is(.study-tools,.study-result-tools) button{font-size:13px;padding:3px 5px}
+ #course .study-elapsed{font-size:13px}
+}

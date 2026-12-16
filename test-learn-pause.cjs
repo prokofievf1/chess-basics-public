@@ -45,6 +45,9 @@ assert.equal(await act('ground.state.selected'),undefined);
 assert.equal(await act('scores[0]'),undefined);
 await playStep(line[2]);await p.waitForFunction(()=>mode==='solution');
 assert.equal(await act('scores[0]'),6);
+assert.equal(await act('Mistakes.due(0).find(c=>c.topic===key).fen'),expectedFen);
+assert.equal(await act('Mistakes.due(0).find(c=>c.topic===key).moves[0]'),line[2]);
+assert.equal(await act('app.querySelector(".study-count").value'),1);
 console.log('PASS',id,side,'pause and guided step',mask)
 }
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})
