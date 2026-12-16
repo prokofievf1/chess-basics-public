@@ -575,7 +575,46 @@ internal sealed class ChessBasics : Form
         for(int i=0;i<80 && await view.ExecuteScriptAsync("window.__pgnTest")!="true";i++)
             await Task.Delay(150);
         await Require(view, "window.__pgnTest", "PGN worker variations and annotations");
-        File.WriteAllText(smoke, "PASS: opening import, endgame move and resume, puzzle regression, saved progress, and automatic advance through the results screen");
+        await Require(view, @"(()=>{
+            language=2;saved.autoAdvance=false;showHub();
+            return !!app.querySelector('.hub-opening')
+        })()", "Opening library on the training home");
+        await WaitForStudy(view,"!!app.querySelector('.ac-home-import')","Opening import shortcut");
+        await view.ExecuteScriptAsync("app.querySelector('.ac-home-import').click()");
+        await WaitForStudy(view,"!!app.querySelector('.ac-import textarea')","Opening paste field");
+        await Require(view, @"(()=>{
+            const field=app.querySelector('.ac-import textarea');
+            field.value='1.d4 d5 {central reply} (1... Nf6) 2.c4 e6 3.Nc3 *';
+            field.dispatchEvent(new Event('input'));
+            const save=[...app.querySelectorAll('.ac-import button')].find(x=>x.textContent==='Import course');
+            if(!save)return false;save.click();return true
+        })()", "Submit annotated opening course");
+        await WaitForStudy(view,"!!app.querySelector('.ac-import-result')","Stored annotated opening");
+        await view.ExecuteScriptAsync("showHub()");
+        await WaitForStudy(view,"!!app.querySelector('.hub-opening .eg-learn:enabled')","Learn on the home screen");
+        await view.ExecuteScriptAsync("app.querySelector('.hub-opening .eg-learn').click()");
+        await WaitForStudy(view,"!!app.querySelector('.ac-recall')","Guided first move");
+        await view.ExecuteScriptAsync("app.querySelector('.ac-recall').click()");
+        await Task.Delay(350);
+        await ClickSquare(view,"d2");
+        await ClickSquare(view,"d4");
+        await WaitForStudy(view,"!!app.querySelector('.ac-demo-own')?.textContent.includes('c4')","Opening reply after d4");
+        await Require(view,"app.querySelector('.ac-panel').innerText.includes('central reply')","Annotation at the reply");
+        await view.ExecuteScriptAsync("showHub()");
+        await WaitForStudy(view,"!!app.querySelector('.hub-opening .eg-learn:enabled')","Resume shortcut");
+        await view.ExecuteScriptAsync("app.querySelector('.hub-opening .eg-learn').click()");
+        await WaitForStudy(view,"!!app.querySelector('.ac-demo-own')?.textContent.includes('c4')","Return to second decision");
+        await CaptureScreenshot(view, ".opening.png");
+        File.WriteAllText(smoke, "PASS: opening import, annotated reply and home resume, endgame move and resume, puzzle regression, saved progress, and automatic advance through the results screen");
+    }
+
+    private static async Task WaitForStudy(CoreWebView2 view,string script,string operation)
+    {
+        for(int i=0;i<80;i++){
+            if(await view.ExecuteScriptAsync(script)=="true")return;
+            await Task.Delay(150);
+        }
+        await Require(view,script,operation);
     }
 
     private static async Task Require(CoreWebView2 view,string script,string operation)
