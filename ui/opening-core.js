@@ -48,6 +48,7 @@ function OpeningCore(Chess){
     // Some programs append the next game directly to a result or even a
     // truncated record. Require a second tag to recover a damaged boundary.
     const raw=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\x1a\s*$/,'')
+      .replace(/([}*])(\[Event ".*"\])(?=\s*\n\2\s*\n\[Site ")/gi,'$1')
       .replace(/([^\n])(?=\[Event ".*"\]\s*\n\[(?:Site|Date|White) ")/gi,'$1\n')
       .replace(/(1-0|0-1|1\/2-1\/2|\*)(?=\[Event "[^\n]*$)/gi,'$1\n').trim();
     const parts=[];
@@ -93,8 +94,13 @@ function OpeningCore(Chess){
           const flat=repairAnnotationTail(body,true);
           if(flat!==body){body=flat;issues.push('PGN {…}')}
         }
-        body=body.replace(/\{[^}]*\}|;[^\n]*|(\b\d+)[ \t]+(?=\.{1,3}\s)/g,(s,n)=>n||s);
+        body=body.replace(/\{[^}]*\}|;[^\n]*|(\b\d+)[ \t]+(?=\.{1,3}(?:\s|[a-hKQRBN0O]))/g,(s,n)=>n||s);
         body=body.replace(/^\s*(\d{1,2}:[0-5]\d:[0-5]\d)\s*(?=\{)/,'{$1}\n');
+        // Never paint a detached gallery of diagrams onto the final position.
+        const gallery=/^[ \t]*(\*|0-1|1-0|1\/2-1\/2)[ \t]*\n\s*(?=\{?\[(?:%|\/variation\/))/m.exec(body);
+        if(gallery&&/^(?:\s|\{?\[%(?:cal|csl|mdl) [^\]]*\]\}?|\[\/variation\/[^\]]*\])*$/.test(body.slice(gallery.index+gallery[0].length))){
+          body=body.slice(0,gallery.index)+' '+gallery[1];issues.push('PGN {…}')
+        }
         if(options.articleFallback&&body.includes('{')){
           // A plan described with two consecutive moves by the same side
           // belongs in the reader, never in the legal move tree.
@@ -110,6 +116,7 @@ function OpeningCore(Chess){
       }
       if(tags.FEN&&options.positions){
         const fields=tags.FEN.trim().split(/\s+/);
+        if(fields.length===5&&fields[2]==='-'&&/^\d+$/.test(fields[3])&&/^\d+$/.test(fields[4]))fields.splice(2,0,'-');
         if(fields.length===4)fields.push('0','1');
         else if(fields.length===5)fields.push('1');
         if(fields.length===6&&fields[5]==='0')fields[5]='1';
@@ -168,6 +175,12 @@ function OpeningCore(Chess){
         if(word.startsWith(';')){note(word.slice(1).trim());continue}
         if(word.startsWith('$')){note(['','!','?','!!','??','!?','?!'][+word.slice(1)]||word);continue}
         const number=word.match(/^(\d+)(\.{3}|\.)/);
+        if(recover&&options.articles&&!branch&&number&&path.length){
+          const ply=2*(Number(number[1])-1)+Number(number[2]==='...')-offset;
+          if(ply===path.length-1&&word.slice(number[0].length).replace(/[!?]+$/,'')===path.at(-1)){
+            issues.push(word);continue
+          }
+        }
         if(recover&&branch&&number){
           const ply=2*(Number(number[1])-1)+Number(number[2]==='...')-offset;
           if(ply>=branch.start&&ply<path.length){
@@ -193,7 +206,7 @@ function OpeningCore(Chess){
         // Require adjacent files and let the rules engine validate the capture.
         if(/^[a-h][a-h][1-8](?:=?[QRBN])?[+#?!]*$/.test(word)&&Math.abs(word.charCodeAt(0)-word.charCodeAt(1))===1)
           word=word[0]+'x'+word.slice(1);
-        const suffix=word.match(/(?:[!?±∓∞⩲⩱□↑→↗⇆⇄⟳∆⊕⊙∼≈+=−\-]+)$/)?.[0]||'';
+        const suffix=word.match(/(?:[!?µ±∓∞⩲⩱□↑→↗⇆⇄⟳∆⊕⊙∼≈+=−\-]+)$/)?.[0]||'';
         if(suffix)word=word.slice(0,-suffix.length);
         if(!word){note(suffix);continue}
         if(path.length>=500)throw Error('500');
