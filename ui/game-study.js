@@ -305,6 +305,15 @@ const ModelLesson=(()=>{
    }
    return {history,points,base,branches}
  }
+ const coaching={
+   'guard_0-0':{"u":"a1d1","ask":["先比较两种吃法。将军之后能否用马换掉黑后？如果先吃 d1 的象，黑王还有时间躲到后翼吗？","先比較兩種吃法。將軍之後能否用馬換掉黑后？如果先吃 d1 的象，黑王還有時間躲到后翼嗎？","Compare the captures. Can a check set up a knight capture of the queen? If White removes the bishop on d1 first, can Black still castle long?","Porovnejte braní. Může po šachu jezdec vzít dámu? Stihne černý velkou rošádu, když bílý nejprve vezme střelce na d1?","Vertaa lyöntejä. Pääseekö ratsu lyömään daamin shakin jälkeen? Voiko musta linnoittua pitkästi, jos valkea lyö ensin lähetin d1:stä?","Сравните взятия. Можно ли после шаха забрать ферзя конём? Успеет ли чёрный король сделать длинную рокировку, если сначала взять слона d1?","Porównaj bicia. Czy po szachu skoczek zbije hetmana? Czy czarne zdążą zrobić długą roszadę, jeśli najpierw zbijesz gońca d1?","Vergleiche die Schlagzüge. Kann der Springer nach einem Schach die Dame nehmen? Bleibt Schwarz die lange Rochade, wenn Weiß zuerst den Läufer d1 nimmt?","二つの取り方を比べます。チェックの後にナイトでクイーンを取れますか。先に d1 のビショップを取ると、黒はクイーンサイドにキャスリングできますか。"],"why":["实战先将军，换后后白方多一兵。14.Rxd1 先收回象，留下 d7 的牵制。若 14…O-O-O，15.Nxd7 Rxd7 16.Bxd7+，白方又吃到一辆车。走法顺序改变了最后被吃的棋子。","實戰先將軍，換后後白方多一兵。14.Rxd1 先收回象，留下 d7 的牽制。若 14…O-O-O，15.Nxd7 Rxd7 16.Bxd7+，白方又吃到一輛車。走法順序改變了最後被吃的棋子。","In the game White checked first and reached a queenless ending a pawn up. 14.Rxd1 takes the bishop and keeps the pin on d7. After 14…O-O-O 15.Nxd7 Rxd7 16.Bxd7+ the bishop takes a rook. The order changes what falls on d7.","V partii bílý začal šachem a po výměně dam měl pěšce navíc. 14.Rxd1 získá střelce a drží vazbu na d7. Po 14…O-O-O 15.Nxd7 Rxd7 16.Bxd7+ střelec bere věž. Pořadí mění poslední kořist na d7.","Pelissä valkea aloitti shakilla ja jäi daamien vaihdon jälkeen sotilaan voitolle. 14.Rxd1 lyö lähetin ja säilyttää kiinnityksen d7:ssä. Jatkossa 14…O-O-O 15.Nxd7 Rxd7 16.Bxd7+ lähetti lyö tornin. Siirtojärjestys ratkaisee, mikä d7:ssä putoaa.","В партии белые начали с шаха и после размена ферзей остались с лишней пешкой. 14.Rxd1 забирает слона и сохраняет связку на d7. После 14…O-O-O 15.Nxd7 Rxd7 16.Bxd7+ слон забирает ладью. От порядка ходов зависит, что упадёт на d7.","W partii białe zaczęły od szacha i po wymianie hetmanów miały pionka więcej. 14.Rxd1 zabiera gońca i zachowuje związanie na d7. Po 14…O-O-O 15.Nxd7 Rxd7 16.Bxd7+ goniec zbija wieżę. Kolejność zmienia ostatnią zdobycz na d7.","In der Partie begann Weiß mit Schach und erreichte ein Endspiel ohne Damen mit Mehrbauern. 14.Rxd1 nimmt den Läufer und hält die Fesselung auf d7. Nach 14…O-O-O 15.Nxd7 Rxd7 16.Bxd7+ fällt ein Turm. Die Reihenfolge entscheidet, was auf d7 verloren geht.","実戦では先にチェックし、クイーン交換後に白が一歩得。14.Rxd1 ならビショップを取りつつ d7 のピンを維持します。14…O-O-O 15.Nxd7 Rxd7 16.Bxd7+ で今度はルークが取れます。順番次第で最後に d7 で取れる駒が変わります。"]},
+
+   'eKing_0-0':{lead:["55.Kc5 白王奔向后翼。黑方有 …Ne4+，将军后马能吃 c3。白王继续到 b6 时，想一想谁该吃 b7，谁该防 d 兵。","55.Kc5 白王奔向后翼。黑方有 …Ne4+，將軍後馬能吃 c3。白王繼續到 b6 時，想一想誰該吃 b7，誰該防 d 兵。","55.Kc5 sends the king to the queenside. After …Ne4+ the knight can take c3. Once the king reaches b6, decide which piece should take b7 and which should stop the d-pawn.","Po 55.Kc5 míří král na dámské křídlo. Po …Ne4+ může jezdec vzít na c3. Až král dorazí na b6, kdo vezme b7 a kdo zastaví pěšce d?","55.Kc5 vie kuninkaan daamisivustalle. Shakin …Ne4+ jälkeen ratsu voi lyödä c3:een. Kun kuningas pääsee b6:een, kuka lyö b7:ään ja kuka pysäyttää d-sotilaan?","После 55.Kc5 король идёт на ферзевый фланг. После …Ne4+ конь может взять на c3. Когда король дойдёт до b6, решите, кто возьмёт на b7 и кто остановит пешку d.","Po 55.Kc5 król rusza na skrzydło hetmańskie. Po …Ne4+ skoczek może zbić na c3. Gdy król dojdzie na b6, kto ma bić na b7, a kto powstrzymać pionka d?","Mit 55.Kc5 zieht der König zum Damenflügel. Nach …Ne4+ kann der Springer auf c3 nehmen. Wer soll auf b7 schlagen und wer den d-Bauern stoppen, wenn der König b6 erreicht?","55.Kc5 でキングはクイーンサイドへ。…Ne4+ の後、黒ナイトは c3 を取れます。キングが b6 に来たら、b7 を取る役と d ポーンを止める役を誰に任せますか。"]},
+   "eKing_0-4":{"u":"d8e6","ask":["吃 b7 前，先算黑方的 d 兵。马在哪能同时控制 d4 和 g5？","吃 b7 前，先算黑方的 d 兵。馬在哪能同時控制 d4 和 g5？","Before taking b7, count the d-pawn’s steps. Where can the knight cover d4 and g5 at once?","Než vezmete b7, spočítejte kroky pěšce d. Odkud jezdec hlídá d4 i g5?","Laske d-sotilaan askeleet ennen b7:n lyöntiä. Mistä ratsu valvoo sekä d4:ää että g5:tä?","До взятия на b7 посчитайте ходы пешки d. Откуда конь контролирует d4 и g5?","Przed biciem na b7 policz kroki pionka d. Skąd skoczek kontroluje d4 i g5?","Zähle vor dem Schlag auf b7 die Schritte des d-Bauern. Wo deckt der Springer d4 und g5 zugleich?","b7 を取る前に黒の d ポーンの手数を数えます。ナイトが d4 と g5 を同時に押さえるマスは？"],"why":["57.Ne6 让白王去吃 b7，马留在 f5 兵的保护下。57…Ke5 58.Kxb7 d4 时有 59.Nxd4，消灭黑方最快的通路兵。实战 57.Nxb7 Ne4 后，白马在另一翼，黑兵就能抢跑。","57.Ne6 讓白王去吃 b7，馬留在 f5 兵的保護下。57…Ke5 58.Kxb7 d4 時有 59.Nxd4，消滅黑方最快的通路兵。實戰 57.Nxb7 Ne4 後，白馬在另一翼，黑兵就能搶跑。","57.Ne6 leaves b7 to the king. The pawn on f5 protects the knight. After 57…Ke5 58.Kxb7 d4, 59.Nxd4 stops the fastest passer. In the game 57.Nxb7 Ne4 left the knight on the wrong wing for that job.","Po 57.Ne6 vezme b7 král a jezdce kryje f5. Po 57…Ke5 58.Kxb7 d4 zastaví 59.Nxd4 nejrychlejšího pěšce. V partii po 57.Nxb7 Ne4 byl jezdec na opačném křídle.","57.Ne6 jättää b7:n kuninkaalle ja f5 suojaa ratsua. Jatkossa 57…Ke5 58.Kxb7 d4 59.Nxd4 pysäyttää nopeimman sotilaan. Pelissä 57.Nxb7 Ne4 jätti ratsun väärälle sivustalle.","После 57.Ne6 пешку b7 возьмёт король, а коня защищает f5. На 57…Ke5 58.Kxb7 d4 есть 59.Nxd4. В партии после 57.Nxb7 Ne4 конь оказался на другом фланге.","Po 57.Ne6 na b7 bije król, a skoczka broni f5. Po 57…Ke5 58.Kxb7 d4 ruch 59.Nxd4 zatrzymuje najszybszego pionka. W partii po 57.Nxb7 Ne4 skoczek był na drugim skrzydle.","Nach 57.Ne6 übernimmt der König b7, der Bauer f5 deckt den Springer. Auf 57…Ke5 58.Kxb7 d4 folgt 59.Nxd4. In der Partie stand der Springer nach 57.Nxb7 Ne4 dafür am falschen Flügel.","57.Ne6 なら b7 はキングに任せ、ナイトは f5 の兵に守られます。57…Ke5 58.Kxb7 d4 には 59.Nxd4。実戦の 57.Nxb7 Ne4 ではナイトが反対側にいて止められません。"]},
+   "rCenter_1-6":{"u":"b1d3","ask":["黑车已到 g6。若另一辆车经 e5 来到 h5，白王会很危险。白后能否先盯住 e4 的马？","黑車已到 g6。若另一輛車經 e5 來到 h5，白王會很危險。白后能否先盯住 e4 的馬？","One rook is on g6. If the second reaches h5 via e5, White’s king is in danger. Can the queen put pressure on e4 first?","Jedna věž je na g6. Druhá může přes e5 na h5 s útokem na krále. Jak může dáma předem napadnout e4?","Toinen torni on g6:ssa. Jos toinen pääsee e5:n kautta h5:een, kuningas on vaarassa. Voiko daami painostaa e4:ää ensin?","Ладья уже на g6. Если вторая попадёт через e5 на h5, белому королю грозит опасность. Как ферзю сначала напасть на коня e4?","Jedna wieża stoi na g6. Druga może przejść przez e5 na h5 z atakiem na króla. Jak hetman może wcześniej zaatakować e4?","Ein Turm steht auf g6. Kommt der zweite über e5 nach h5, ist der weiße König in Gefahr. Kann die Dame vorher e4 angreifen?","黒ルークはすでに g6。もう一枚が e5 経由で h5 に来ると危険です。先に白クイーンで e4 のナイトを狙えますか。"],"why":["23.Qd3 直接攻马，黑马若走 c5，白后退 c2，车可上 c1。实战 23.Nd4 留给黑方 …Re5，另一辆车已经在 g6，白方没有时间慢慢调子。","23.Qd3 直接攻馬，黑馬若走 c5，白后退 c2，車可上 c1。實戰 23.Nd4 留給黑方 …Re5，另一輛車已經在 g6，白方沒有時間慢慢調子。","23.Qd3 attacks the knight. After …Nc5, Qc2 makes room for a rook on c1. The game move 23.Nd4 allows …Re5. With a rook already on g6, White has no time for a slow manoeuvre.","23.Qd3 útočí na jezdce. Po …Nc5 a Qc2 může věž na c1. Tah 23.Nd4 dovolí …Re5. S věží už na g6 není čas na pomalý manévr.","23.Qd3 uhkaa ratsua. Siirtojen …Nc5 ja Qc2 jälkeen torni pääsee c1:een. Pelin 23.Nd4 sallii …Re5. Toinen torni on jo g6:ssa eikä valkealla ole aikaa.","23.Qd3 нападает на коня. После …Nc5 и Qc2 можно поставить ладью на c1. Ход 23.Nd4 допускает …Re5. Вторая ладья уже на g6, медлить нельзя.","23.Qd3 atakuje skoczka. Po …Nc5 i Qc2 wieża może wejść na c1. Zagrane 23.Nd4 pozwala na …Re5. Druga wieża już stoi na g6, nie ma czasu na manewry.","23.Qd3 greift den Springer an. Nach …Nc5 und Qc2 kann der Turm nach c1. Der Partiezug 23.Nd4 erlaubt …Re5. Mit einem Turm auf g6 fehlt die Zeit für langsame Manöver.","23.Qd3 でナイト取り。…Nc5 に Qc2 と引くとルークが c1 に出られます。実戦の 23.Nd4 には …Re5。もう一枚はすでに g6 にいて、ゆっくり駒を動かす余裕はありません。"]},
+   "guard_1-8":{"u":"d2f1","ask":["黑兵离升变只差一步。先封住升变格，还是先动王？算到 …e3。","黑兵離升變只差一步。先封住升變格，還是先動王？算到 …e3。","The pawn is one step from promotion. Should you blockade it or move the king first? Include …e3.","Pěšci zbývá krok do proměny. Máte ho zablokovat, nebo nejprve táhnout králem? Počítejte s …e3.","Sotilas on askeleen päässä korotuksesta. Saarra ensin vai siirrä kuningasta? Laske mukaan …e3.","До превращения один ход. Сначала блокировать пешку или пойти королём? Учтите …e3.","Pionek jest o krok od przemiany. Najpierw blokada czy ruch królem? Uwzględnij …e3.","Noch ein Schritt zur Umwandlung. Zuerst blockieren oder den König ziehen? Rechne mit …e3.","あと一歩で昇格です。先に封鎖しますか、それともキングを動かしますか。…e3 も読みましょう。"],"why":["37.Nf1 直接堵住 f 兵。若 37.Kd1 e3，黑方第二个兵就守住了 f2，还攻击 d2 的马。白方少了一个整顿防线的回合。","37.Nf1 直接堵住 f 兵。若 37.Kd1 e3，黑方第二個兵就守住了 f2，還攻擊 d2 的馬。白方少了一個整頓防線的回合。","37.Nf1 blocks the f-pawn immediately. After 37.Kd1 e3 the second pawn both protects f2 and attacks the knight on d2. White has lost a tempo for defence.","37.Nf1 hned blokuje pěšce f. Po 37.Kd1 e3 druhý pěšec kryje f2 a napadá jezdce d2. Bílému chybí tempo na obranu.","37.Nf1 pysäyttää f-sotilaan heti. Jatkossa 37.Kd1 e3 toinen sotilas suojaa f2:ta ja uhkaa ratsua d2:ssa. Valkea menettää puolustustempon.","37.Nf1 сразу блокирует пешку f. После 37.Kd1 e3 вторая пешка защищает f2 и нападает на коня d2. Белым не хватает темпа для обороны.","37.Nf1 od razu blokuje pionka f. Po 37.Kd1 e3 drugi pionek broni f2 i atakuje skoczka d2. Białe straciły tempo na obronę.","37.Nf1 blockiert sofort den f-Bauern. Nach 37.Kd1 e3 deckt der zweite Bauer f2 und greift den Springer d2 an. Weiß hat ein Verteidigungstempo verloren.","37.Nf1 ですぐに f ポーンを止めます。37.Kd1 e3 だともう一つの兵が f2 を守りながら d2 のナイトを攻撃。白は守備の一手を失います。"]},
+   "lift_0-6":{"u":"f3g4","ask":["黑王在 c8，在 f1 的黑马逃走之前，白象能否将军？注意 …f5 挡将。","黑王在 c8，在 f1 的黑馬逃走之前，白象能否將軍？注意 …f5 擋將。","The king is on c8. Can the bishop give check before Black’s knight escapes from f1? Look for …f5 blocking the diagonal.","Král je na c8. Může střelec šachovat, než jezdec unikne z f1? Počítejte s překrytím …f5.","Kuningas on c8:ssa. Voiko lähetti shakata ennen ratsun pakoa f1:stä? Huomaa tukinta …f5.","Король на c8. Можно ли дать шах слоном, пока конь не ушёл с f1? Учтите перекрытие …f5.","Król stoi na c8. Czy goniec może szachować, zanim skoczek ucieknie z f1? Uwzględnij zasłonę …f5.","Der König steht auf c8. Kann der Läufer Schach geben, bevor der Springer f1 entkommt? Beachte die Sperre …f5.","黒キングは c8。f1 のナイトが逃げる前にビショップでチェックできますか。…f5 の合駒も考えます。"],"why":["38.Bg4+ 让黑方先应将。38…f5 39.exf5 Ne3 之后，40.fxg6+ 打开 g4–c8 斜线，白方抢在黑马吃象前又将了一次军。","38.Bg4+ 讓黑方先應將。38…f5 39.exf5 Ne3 之後，40.fxg6+ 打開 g4–c8 斜線，白方搶在黑馬吃象前又將了一次軍。","38.Bg4+ demands a reply. After 38…f5 39.exf5 Ne3, 40.fxg6+ reopens g4–c8. White gets another check before the knight takes the bishop.","38.Bg4+ vynutí odpověď. Po 38…f5 39.exf5 Ne3 otevře 40.fxg6+ znovu diagonálu g4–c8. Bílý stihne ještě šach, než jezdec vezme střelce.","38.Bg4+ pakottaa vastaamaan. 38…f5 39.exf5 Ne3 40.fxg6+ avaa uudelleen viiston g4–c8. Valkea ehtii shakata taas ennen lähetin menetystä.","38.Bg4+ требует ответа. После 38…f5 39.exf5 Ne3 ход 40.fxg6+ вновь открывает диагональ g4–c8. До взятия слона белые успевают дать ещё один шах.","38.Bg4+ wymusza odpowiedź. Po 38…f5 39.exf5 Ne3 ruch 40.fxg6+ ponownie otwiera przekątną g4–c8. Białe zdążą jeszcze raz zaszachować, zanim skoczek zbije gońca.","38.Bg4+ erzwingt eine Antwort. Nach 38…f5 39.exf5 Ne3 öffnet 40.fxg6+ wieder g4–c8. Weiß gibt noch ein Schach, bevor der Springer den Läufer schlägt.","38.Bg4+ で応手を迫ります。38…f5 39.exf5 Ne3 の後、40.fxg6+ で g4–c8 の斜線が再び開きます。ビショップを取られる前にもう一度チェックです。"]}
+ };
  function analysed(q,i,m){
    const data=typeof modelAnalysis!=='undefined'&&modelAnalysis[tag(q)+'-'+i];
    if(!data||data[0]!==m.lan)return [];
@@ -319,13 +328,14 @@ const ModelLesson=(()=>{
    }
    if(!line.length)return;
    const note=make('p','reader-purpose');
+   const insight=coaching[tag(item)+'-'+session.points[session.index]];
    const choose=j=>{
      if(!holder.isConnected)return;
      const a=line[j],d=StudyCoach.details(a);
      const after=new Chess(a.after);
      ground.set({fen:a.after,turnColor:a.color==='w'?'black':'white',lastMove:[a.from,a.to],check:after.isCheck()});
      ground.setAutoShapes(d.arrows||[]);
-     note.textContent=d.text;
+     note.textContent=!j&&insight?.u===a.lan?insight.why[language]:d.text;
      for(const btn of bar.children)btn.removeAttribute('aria-current');
      bar.children[j].setAttribute('aria-current','step')
    };
@@ -353,7 +363,7 @@ const ModelLesson=(()=>{
    const data=build(q);if(!data)return false;
    const old=!reset&&saved.modelLessons?.[tag(q)];
    const valid=old&&data.points[old.index]!=null&&['show','ask','right','done','alternative'].includes(old.stage);
-   session={...data,index:valid?old.index:0,stage:valid?old.stage:q.study?.quiz.includes(0)?'ask':'show',help:valid?old.help:0,
+   session={...data,index:valid?old.index:0,stage:valid?old.stage:q.study?.quiz.includes(0)||coaching[tag(q)+'-0']?.ask?'ask':'show',help:valid?old.help:0,
      redo:valid?(old.redo||[]).filter(i=>data.points[i]!=null):[],missed:valid?(old.missed||[]).filter(i=>data.points[i]!=null):[],errors:valid?old.errors:0,
      alternative:valid?old.alternative:null,dirty:valid&&!!old.dirty,first:valid?old.first:null,choices:valid?{...old.choices}:{},complete:!!saved.modelLessons?.[tag(q)]?.complete};
    mode='model';item=q;persist();render();return true
@@ -418,6 +428,8 @@ const ModelLesson=(()=>{
    const s=session,{points,history,index,stage}=s,i=points[index],m=history[i];
    const quiz=stage==='ask',done=stage==='done';
    const options=analysed(item,i,m);
+   const insight=coaching[tag(item)+'-'+i];
+   const improvement=insight&&options.find(x=>x.ok&&x.path[0]===insight.u);
    const alternate=stage==='alternative'&&options.find(x=>x.path[0]===s.alternative);
    const panel=make('section','course-panel model-panel game-reader line-reader'),nav=make('div','study-result-tools eg-finish-actions');
    const go=(txt,fn,primary=true)=>nav.append(button(txt,()=>{if(holder.isConnected)fn()},primary?'button':'button button-empty'));
@@ -438,7 +450,8 @@ const ModelLesson=(()=>{
    const feedback=make('p','model-feedback');
    const color=m.color==='w'?'white':'black';
    const boardAt=new Chess(quiz||alternate?m.before:m.after);
-   const mark=()=>ground.setAutoShapes(s.help?[{orig:m.from,...(s.help>1?{dest:m.to}:{}),brush:'green'}]:[]);
+   const cue=improvement?.path[0]||m.lan;
+   const mark=()=>ground.setAutoShapes(s.help?[{orig:cue.slice(0,2),...(s.help>1?{dest:cue.slice(2,4)}:{}),brush:'green'}]:[]);
    function attempt(from,to,promotion){
      if(!holder.isConnected||!quiz)return;
      const choices=boardAt.moves({square:from,verbose:true}).filter(x=>x.to===to);
@@ -457,7 +470,7 @@ const ModelLesson=(()=>{
    }
    if(quiz){
      panel.append(make('strong','',turnText(m.color)),feedback);
-     feedback.textContent=ConversionStudies.text(item.study?.ask[i])||word('try');
+     feedback.textContent=improvement?insight.ask[language]:ConversionStudies.text(item.study?.ask[i])||word('try');
      const restore=index?bridge(panel,history,points[index-1],i,holder,mark):null;
      go(t('hint'),()=>{restore?.();s.help=Math.min(2,s.help+1);miss();mark()},false);
      go(studyLexicon.t('see'),()=>{miss();s.stage='show';show()},false)
@@ -478,7 +491,7 @@ const ModelLesson=(()=>{
      const steps=make('div','reader-notation'),note=make('p','reader-purpose');
      const describe=j=>{
        const a=history[j],detail=StudyCoach.details(a);
-       note.textContent=ConversionStudies.text(item.study?.why[j])||(j===0?StrategyCourse.explain(item):detail.text||a.san+' · '+a.from+' → '+a.to);
+       note.textContent=coaching[tag(item)+'-'+j]?.lead?.[language]||ConversionStudies.text(item.study?.why[j])||(j===0?StrategyCourse.explain(item):detail.text||a.san+' · '+a.from+' → '+a.to);
        const b=new Chess(a.after);
        ground.set({fen:a.after,turnColor:b.turn()==='w'?'white':'black',lastMove:[a.from,a.to],check:b.isCheck()});
        ground.setAutoShapes(detail.arrows||[]);
@@ -491,8 +504,11 @@ const ModelLesson=(()=>{
      if(stage==='right')steps.lastElementChild.prepend('✓ ');
      panel.append(steps,note);
      if(item.study?.compare&&(item.study.compareAt!=null?i===item.study.compareAt:index===points.length-1))ConversionStudies.compare(panel,item,holder,false);
-     const strongest=options.find(x=>x.ok&&x.score-x.original>=90);
-     if(strongest&&stage==='right'&&!item.study)comparison(panel,holder,m,strongest,()=>describe(i),false);
+     const strongest=improvement||options.find(x=>x.ok&&x.score-x.original>=90&&x.original<140);
+     if(strongest&&stage==='right'&&!item.study){
+       if(improvement)panel.append(make('p','challenge-note',insight.ask[language]));
+       comparison(panel,holder,m,strongest,()=>describe(i),false)
+     }
      const original=window.localGameNotes?.[tag(item)]?.[0]?.[s.base+i+1];
      if(original)panel.append(make('p','source-note',original));
      if(stage==='show')go(word('play'),ask);
@@ -503,7 +519,7 @@ const ModelLesson=(()=>{
          else if(s.missed.includes(step))Mistakes.studyCard(key,tag(item),i,m,item.study?.game||StrategyCourse.caption(item),s.choices[step]||[])
        }
        else if(index+1<points.length){
-         s.index++;s.dirty=false;s.stage=s.index===points.length-1||item.study?.quiz.includes(points[s.index])?'ask':'show';s.help=0;show();return
+         s.index++;s.dirty=false;s.stage=s.index===points.length-1||item.study?.quiz.includes(points[s.index])||coaching[tag(item)+'-'+points[s.index]]?.ask?'ask':'show';s.help=0;show();return
        }else{
          s.first=points.length-s.missed.length;s.redo=[...s.missed]
        }
@@ -527,7 +543,7 @@ const ModelLesson=(()=>{
    if(game&&card.modelPly===0)return StrategyCourse.explain(game);
    return StudyCoach.details(playUci(new Chess(card.fen),card.moves[0])).text
  }
- return {entry,links,view,resumeLesson,build,protectedFen,explanation,analysed,cardAccepts}
+ return {entry,links,view,resumeLesson,build,protectedFen,explanation,analysed,cardAccepts,coaching}
 })();
 // A named study can revisit the same game at widely separated decisions.
 // Positions are keyed independently of the student's scored exercise IDs.
