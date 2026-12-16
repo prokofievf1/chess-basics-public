@@ -451,7 +451,8 @@ const PuzzleRepeat=(()=>{
     const seconds=Math.floor(PuzzleStudy.time()/1000);
     const status=after.querySelector('.complete');
     status.textContent=current+' · '+graded+'/10';
-    panel.querySelector('h2').after(status);
+    const heading=panel.querySelector('h2'),summary=make('header','puzzle-heading');
+    heading.before(summary);summary.append(heading,status);
     const progress=make('progress','study-count');
     progress.max=total;progress.value=count;
     progress.setAttribute('aria-label',sectionName(key));

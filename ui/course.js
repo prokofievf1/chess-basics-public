@@ -1035,7 +1035,10 @@ function render(){
       PuzzleStudy.mount(boardSide,holder,side,hintButton);
       const hintNote=make('p','course-coaching');
       hintNote.id='coaching-hint';hintNote.hidden=true;
-      side.append(help,hintNote);
+      hintNote.setAttribute('role','status');
+      side.classList.add('puzzle__tools');
+      side.querySelector('#puzzle-moves').before(hintNote);
+      side.append(help);
       controls.classList.add('puzzle__more');
     }else if(!styledPuzzle())controls.append(hintButton);
     if(!item.strategy)controls.append(button(t('review'),()=>requestRestart(key),'button button-empty restart-topic'));
@@ -1164,8 +1167,10 @@ function hint(){
     ground.selectSquare(null);
     ground.setAutoShapes([{orig:target,brush:'blue'}]);
     const hintNote=$('coaching-hint');
-    hintNote.hidden=!hintVisible;
-    hintNote.textContent=hintVisible?coachingNote(key,false)??coachText('forcing'):'';
+    $('feedback').hidden=true;
+    hintNote.hidden=false;
+    hintNote.textContent=coachingNote(key,false)??coachText('forcing');
+    hintNote.parentElement.scrollTop=0;
     return;
   }
   if(item.strategy){if(StrategyCourse.clue(item))return;status(t('moveHint'));paint(undefined,undefined,[item.moves[0].slice(0,2)]);return}
@@ -1209,6 +1214,7 @@ function move(from,to,promotion){
     $('hint').setAttribute('aria-pressed','false');
     $('hint').classList.add('button-empty');
     $('coaching-hint').hidden=true;
+    $('feedback').hidden=false;
   }
   promotion=typeof promotion==='string'&&/^[qrbn]$/.test(promotion)?promotion:undefined;
   const uci=lichessPuzzle.uciFor({from,to,promotion});

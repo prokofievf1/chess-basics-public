@@ -127,7 +127,7 @@
 #course .course-grid.puzzle-inspect:focus{outline:none}
 #course .course-grid.puzzle-inspect:focus-visible .puzzle__solution-nav{outline:2px solid var(--accent)}
 
-#course .puzzle__tools>strong.complete{display:block;color:var(--accent);margin-bottom:8px;font-size:15px}
+#course .puzzle__tools .puzzle-heading strong.complete{display:block;color:var(--accent);margin-bottom:8px;font-size:15px}
 
 #course :is(.study-tools,.study-result-tools) button{white-space:normal;overflow-wrap:anywhere;min-width:0}
 @media(max-width:380px){
@@ -277,4 +277,16 @@
   html body.course-app #top{gap:1px;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.3fr)}
   html body.course-app #top #appearance{padding-inline:0}
   html body.course-app #top #cloud-open{font-size:clamp(10px,2.7vw,12px);padding-inline:1px}
+}
+#course .puzzle__tools #feedback[hidden]{display:none}
+#course .puzzle__tools .chess-notation.fail:not([aria-pressed=true]){color:var(--c-bad,#b12f37)}
+@media(max-width:750px){
+ #course.learn-basic .course-panel.puzzle__tools{padding:7px 10px}
+ #course.learn-basic .puzzle-heading{display:flex;align-items:baseline;justify-content:space-between;gap:0 6px;flex-wrap:wrap}
+ #course.learn-basic .puzzle__tools h2{font-size:14px;line-height:20px;margin:0 0 4px}
+ #course.learn-basic .puzzle__tools .puzzle__feedback{padding:9px 10px;margin-top:6px}
+ #course.learn-basic .puzzle__tools .puzzle__moves{padding:4px 6px;margin-block:4px;line-height:1.35}
+ #course.learn-basic .puzzle__tools #coaching-hint{margin-block:4px;padding:8px 10px;line-height:1.4}
+ #course.learn-basic .puzzle__tools .puzzle-heading strong.complete{margin:0 0 4px;line-height:20px;font-size:13px}
+ #course.learn-basic .puzzle__tools>.puzzle__solution-nav{margin-block:4px}
 }
