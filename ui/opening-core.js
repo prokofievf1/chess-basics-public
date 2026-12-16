@@ -2,6 +2,46 @@
 function OpeningCore(Chess){
   const pos=b=>b.fen().split(' ').slice(0,4).join(' ');
   const board=(line,fen)=>{const b=fen?new Chess(fen):new Chess();for(const m of line)b.move(m);return b};
+  function decodePGN(input,encoding='auto'){
+    const bytes=new Uint8Array(input);
+    let result;
+    if(encoding!=='auto')result=new TextDecoder(encoding).decode(bytes);
+    else if(bytes[0]===255&&bytes[1]===254)result=new TextDecoder('utf-16le').decode(bytes);
+    else if(bytes[0]===254&&bytes[1]===255)result=new TextDecoder('utf-16be').decode(bytes);
+    else{
+      result=new TextDecoder().decode(bytes);
+      if(result.includes('\uFFFD')){
+        // Some archives contain a few single-byte punctuation marks inside
+        // otherwise valid UTF-8. Never reinterpret the entire file as Latin.
+        const utf=new TextDecoder('utf-8',{ignoreBOM:true}),legacy=new TextDecoder('windows-1252');
+        const parts=[];
+        let start=0;
+        for(let i=0;i<bytes.length;){
+          const lead=bytes[i];
+          if(lead<128){i++;continue}
+          const length=lead>=194&&lead<=223?2:lead>=224&&lead<=239?3:lead>=240&&lead<=244?4:0;
+          const second=bytes[i+1];
+          let valid=!!length&&i+length<=bytes.length&&!(lead===224&&second<160||lead===237&&second>159||lead===240&&second<144||lead===244&&second>143);
+          for(let n=1;n<length&&valid;n++)valid=(bytes[i+n]&192)===128;
+          if(valid){i+=length;continue}
+          if(start<i)parts.push(utf.decode(bytes.subarray(start,i)));
+          parts.push(legacy.decode(bytes.subarray(i,i+1)));
+          start=++i
+        }
+        parts.push(utf.decode(bytes.subarray(start)));result=parts.join('')
+      }
+    }
+    return result.replace(/^\uFEFF/,'').replace(/\u0000/g,'')
+  }
+  async function readPGN(file,encoding){
+    if(file.arrayBuffer)return decodePGN(await file.arrayBuffer(),encoding);
+    if(typeof FileReader==='undefined')return file.text();
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>{try{resolve(decodePGN(reader.result,encoding))}catch(e){reject(e)}};
+      reader.onerror=()=>reject(reader.error);reader.readAsArrayBuffer(file)
+    })
+  }
   function splitGames(source){
     // A new header block after movetext starts a record. Event is optional in
     // many course exports, which instead start with White, SetUp or FEN.
@@ -39,7 +79,14 @@ function OpeningCore(Chess){
     const games=[],cache=options.cache||new Map(),standard=pos(new Chess());
     for(const chunk of splitGames(raw)){
       const tags={},lines=[],notes={},comments={},variations=[],issues=[];
-      const body=chunk.replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
+      const body=chunk.replace(/^%.*$/gm,'').replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
+      if(tags.FEN&&options.positions){
+        const fields=tags.FEN.trim().split(/\s+/);
+        if(fields.length===4)fields.push('0','1');
+        else if(fields.length===5)fields.push('1');
+        if(fields.length===6&&fields[5]==='0')fields[5]='1';
+        tags.FEN=fields.join(' ')
+      }
       const initial=tags.FEN?new Chess(tags.FEN):null,root=initial?pos(initial):standard;
       if(!options.positions&&root!==standard)throw Error('FEN');
       const offset=initial?2*(initial.moveNumber()-1)+Number(initial.turn()==='b'):0;
@@ -80,7 +127,7 @@ function OpeningCore(Chess){
           }else unplayed.push(word.startsWith('{')?word.slice(1,-1).trim():word)
           continue
         }
-        if(word==='--'){placeholder=true;continue}
+        if(word==='--'||word==='Z0'&&options.articles&&!branch){placeholder=true;continue}
         if(word==='Ν'||word==='N'&&path.length){note('N');continue}
         if(word==='('){
           if(!path.length&&!placeholder)throw Error('(');
@@ -101,6 +148,7 @@ function OpeningCore(Chess){
           }
         }
         word=word.replace(/^\d+\.+|^\.+/g,'');
+        if((word==='--'||word==='Z0')&&options.articles&&!branch){placeholder=true;continue}
         if(!word||/^(\*|1-0|0-1|1\/2-1\/2)$/.test(word)){if(word)tags.Result=word;continue}
         function truncate(reason){
           if(!recover||!branch)throw Error(reason);
@@ -337,6 +385,6 @@ function OpeningCore(Chess){
     record.due=reviewDate(record,selected);
     record.level=Math.min(...selected.map(p=>decisions[p]?.level??0))
   }
-  return {board,pos,splitGames,duePlies,reviewDate,schedule,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
+  return {board,pos,readPGN,decodePGN,splitGames,duePlies,reviewDate,schedule,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

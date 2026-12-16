@@ -379,7 +379,7 @@ const Openings=(()=>{
      async function fallback(){
        worker?.terminate();worker=null;
        try{
-         const source=file?await file.text():text;
+         const source=file?await C.readPGN(file,settings.encoding):text;
          finish(null,await C.importBook(source,{...settings,batch:2},(i,n)=>{
            if(signal.aborted||settled)throw Error('cancelled');
            wait();progress(i,n)
@@ -559,6 +559,9 @@ const Openings=(()=>{
      branches.type='checkbox';area.placeholder=T('或在这里粘贴 PGN 棋谱','或在這裡貼上 PGN 棋譜','Or paste PGN here');
      for(const [k,v] of [['w',white()],['b',black()]])side.add(new Option(v,k));
      for(const k of ['Auto','White','Black','Event','Site'])group.add(new Option(({Auto:T('自动','自動','Auto'),White:white(),Black:black(),Event:T('赛事','賽事','Event'),Site:T('地点','地點','Site')})[k],k));
+     const encoding=make('select'),encodingName=Studio.L('文件编码','檔案編碼','File encoding','Kódování souboru','Merkistökoodaus','Кодировка файла','Kodowanie pliku','Dateikodierung','文字コード');
+     encoding.setAttribute('aria-label',encodingName);
+     for(const k of ['auto','utf-8','windows-1252','windows-1251','gb18030','big5','shift_jis'])encoding.add(new Option(k==='auto'?T('自动','自動','Auto'):k.toUpperCase(),k));
      const meter=make('progress','ac-meter'),details=make('details'),log=make('pre');
      const summary=make('summary');details.append(summary,log);
      const abort=btn(T('取消','取消','Cancel'),()=>controller?.abort());
@@ -573,7 +576,7 @@ const Openings=(()=>{
        const {signal}=controller,inputs=selected.length?selected:[null],added=[],warnings=[],failed=[];
        const observer=new MutationObserver(()=>{if(!submit.isConnected)controller.abort()});
        observer.observe(app,{childList:true});
-       const fields=[file,side,group,area,branches,submit];
+       const fields=[file,side,group,area,branches,encoding,submit];
        fields.forEach(x=>x.disabled=true);abort.hidden=meter.hidden=false;details.hidden=true;
        meter.max=inputs.length;meter.value=0;
        const showReport=()=>{
@@ -587,7 +590,7 @@ const Openings=(()=>{
            const name=f?.name||'PGN',prefix=(index+1)+' / '+inputs.length+' · '+name;
            status.textContent=prefix;meter.value=index;
            try{
-             const result=await parseFile(f,f?'':area.value,{filename:f?.name.replace(/\.pgn$/i,''),side:colour,field,include,batch:8},(i,n,ticks)=>{
+             const result=await parseFile(f,f?'':area.value,{filename:f?.name.replace(/\.pgn$/i,''),side:colour,field,include,batch:8,encoding:encoding.value},(i,n,ticks)=>{
                meter.value=index+i/n;
                status.textContent=prefix+' · '+i+' / '+n+(ticks?' · '+T('解析中','解析中','Parsing')+' '+ticks:'');
              },signal);
@@ -630,7 +633,7 @@ const Openings=(()=>{
        }
      },true);
      const options=make('details');
-     options.append(make('summary','',T('分章与旁线','分章與旁線','Chapters and variations')),row(label(T('分章字段','分章欄位','Group chapters by')),group),row(branches,label(T('将旁线单独列为练习','將旁線單獨列為練習','Train variations separately'))));
+     options.append(make('summary','',T('分章与旁线','分章與旁線','Chapters and variations')),row(label(T('分章字段','分章欄位','Group chapters by')),group),row(label(encodingName),encoding),row(branches,label(T('将旁线单独列为练习','將旁線單獨列為練習','Train variations separately'))));
      wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),file,area,row(label(T('执棋方','執棋方','Play as')),side),options,submit,status,meter,abort,details);return
    }
    const books=data.books.filter(x=>x.chapters?.length);

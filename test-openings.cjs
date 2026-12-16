@@ -24,6 +24,15 @@ assert.equal(C.noteMoves('e4 d5, 1...Qh4, 33.Nf3, 5...O-O',[],null,0).length,0);
  C.schedule(record,plies,[2],new Set(),now+4*h);
  assert.equal(record.due,now+28*h);assert.equal(record.decisions[0].due,now+168*h);
 }
+const mix=Buffer.concat([Buffer.from('Świercz · 中文 '),Buffer.from([0xe9,0x20,0x96,0x20]),Buffer.from('Линия')]);
+assert.equal(C.decodePGN(mix),'Świercz · 中文 é – Линия');
+assert.equal(C.decodePGN(Buffer.from([0xcf,0xe5,0xf8,0xea,0xe0]),'windows-1251'),'Пешка');
+assert.equal(C.decodePGN(Buffer.from('\ufeff[White "白方"]','utf16le')),'[White "白方"]');
+assert.equal(C.decodePGN(Buffer.from('Réti\0')),'Réti');
+const introductory=C.parse('% BOOKTITLE = Intro\n[White "Guide"]\n{Intro} 1.Z0 {Overview} *',false,true,{articles:true});
+assert.equal(introductory[0].comments[0],'Intro\nOverview');
+assert.equal(C.parse('[FEN "4k3/8/8/8/8/8/8/4K3 b - - 0 0"]\n1... Kd7 *',false,true,{positions:true})[0].tags.FEN,'4k3/8/8/8/8/8/8/4K3 b - - 0 1');
+assert.throws(()=>C.parse('1.e4 Z0 2.Nf3 *',false,true,{articles:true}));
 const missingEvent='[White "Guide"]\n[Black "Intro"]\n{A reading-only note} 1. -- *\n\n[White "Guide"]\n[Black "Line"]\n1.e4 Ν e5 *';
 const sections=C.parse(missingEvent,false,true,{articles:true});
 assert.equal(sections.length,2);
