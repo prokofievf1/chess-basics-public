@@ -93,6 +93,14 @@ function OpeningCore(Chess){
           const flat=repairAnnotationTail(body,true);
           if(flat!==body){body=flat;issues.push('PGN {…}')}
         }
+        body=body.replace(/\{[^}]*\}|;[^\n]*|(\b\d+)[ \t]+(?=\.{1,3}\s)/g,(s,n)=>n||s);
+        body=body.replace(/^\s*(\d{1,2}:[0-5]\d:[0-5]\d)\s*(?=\{)/,'{$1}\n');
+        if(options.articleFallback&&body.includes('{')){
+          // A plan described with two consecutive moves by the same side
+          // belongs in the reader, never in the legal move tree.
+          const prose=body.replace(/\{([^}]*)\}|(?:\bZ0\b|--)/g,(s,note)=>note==null?'…':'\n'+note+'\n').replace(/\s*\*\s*$/,'').trim();
+          body='{'+prose.replace(/[{}]/g,' ')+'} *'
+        }
         // Some exports use right braces as list punctuation in a text-only
         // lesson. Preserve that prose, without inventing playable moves.
         const article=body.match(/^\s*\{([\s\S]*)\}\s*1\.\s*(?:--|Z0)\s*\*?\s*$/);
@@ -179,7 +187,8 @@ function OpeningCore(Chess){
         const glued=word.match(/^(.+?)\.(\d+)\./);
         const remainder=glued&&recover&&branch?word.slice(glued[1].length+1):'';
         if(remainder){issues.push(word);word=glued[1]}
-        word=word.replace(/[–—]/g,'-');
+
+        word=word.replace(/[–—]/g,'-').replace(/！/g,'!').replace(/？/g,'?');
         // Older scores omit the x in a pawn capture, e.g. bc3 or gh8Q.
         // Require adjacent files and let the rules engine validate the capture.
         if(/^[a-h][a-h][1-8](?:=?[QRBN])?[+#?!]*$/.test(word)&&Math.abs(word.charCodeAt(0)-word.charCodeAt(1))===1)
@@ -290,6 +299,15 @@ function OpeningCore(Chess){
             try{if(cleaned===ch)throw e;collect(cleaned,i+j);warnings.push('#'+number(i+j)+' · RAV')}
             catch{
               if(options.articles){
+                if(e.message==='Null move'){
+                  try{
+                    const [article]=parse(ch,false,true,{...options,articleFallback:true});
+                    if(!article.main.length){
+                      if(options.accept)options.accept(article);else games.push(article);
+                      warnings.push('#'+number(i+j)+' · article-null');continue
+                    }
+                  }catch{}
+                }
                 const repaired=repairAnnotationTail(ch);
                 if(repaired!==ch){
                   try{collect(repaired,i+j);warnings.push('#'+number(i+j)+' · PGN …');continue}catch{}

@@ -223,6 +223,13 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  const older=C.parse('1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.a3 Bxc3+ 5.bc3 *')[0];
  assert.equal(older.main.at(-1),'bxc3');
  assert.throws(()=>C.parse('1.bc3 *'));
+ const plan=await C.importBook('1.d4 {Plan} Z0 2.c4 {Space} *',options);
+ assert.equal(plan.book.chapters[0].article,true);
+ assert.match(plan.book.chapters[0].notes[0],/Plan\s+… 2.c4\s+Space/);
+ assert.deepEqual(plan.book.tree,{});
+ assert.deepEqual(plan.warnings,['#1 · article-null']);
+ const punctuation=await C.importBook('1.e4！ 1 ... c5？ *',options);
+ assert.deepEqual(punctuation.book.chapters[0].notes,{1:'!',2:'?'});
  const edge=await C.importBook('[Event "Intro"]\n[To Move "White"]\n\n{1} watch 2} calculate} 1. -- *\n[Event "Empty"]\n*\n[Event "Line"]\n1.e4+– e5–+ * Adams',options);
  assert.equal(edge.book.chapters.length,2);
  assert.equal(edge.book.chapters[0].notes[0],'1) watch 2) calculate');
