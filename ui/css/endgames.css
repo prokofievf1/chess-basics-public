@@ -320,3 +320,16 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 #course .ac-layout .ac-seek.reader-nav{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;text-align:center}
 #course .ac-layout .ac-seek button{height:44px;width:44px;padding:0;font-size:19px;text-align:center}
 #course .ac-layout .training-meter{padding-inline:10px}
+.ac-recap{display:grid;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--directory-line);margin-bottom:12px}
+.ac-recap .ac-finish,.ac-corrections{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ac-recap .ac-finish{justify-content:space-between;font-size:17px;font-weight:700;color:var(--accent)}
+.ac-numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px}
+.ac-numbers>div{display:grid;align-content:start;padding:10px 12px;border-radius:6px;background:var(--wash);font-size:13px;overflow-wrap:anywhere}
+.ac-numbers strong{font-size:23px;font-variant-numeric:tabular-nums;line-height:1.28}
+#course .ac-recap p{margin:0;font-size:13px}
+#course .ac-corrections button{padding:4px 9px;background:var(--wash);font-size:15px;text-transform:none}
+#course .ac-summary-line{padding:0 0 8px;line-height:1.5}
+@media(max-height:700px){.ac-recap{gap:6px}.ac-numbers>div{padding:6px}}
+#course .ac-foot .ac-result-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));width:100%;margin:0;gap:6px}
+#course .ac-result-actions button{white-space:normal;overflow-wrap:anywhere;min-width:0;line-height:1.3}
+#course .ac-panel .obbody>select{max-width:100%;margin-block:8px}

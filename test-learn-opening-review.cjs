@@ -50,7 +50,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await play('d2d4');await check(/再试一次/);await next('e2e4');await check(/错招重练 1\/2/);
   await next('e2e4');await next('e2e4');
   assert.equal(await page.locator('.ac-panel .obbody').evaluate(e=>e.scrollTop),0);
-  await check(/87\.5%/);await check(/到期复习 · 0/);
+  await check(/87\.5%/);assert.equal(await panel.locator('.ac-remaining strong').innerText(),'0');
+  await panel.locator('.ac-corrections button').click();
+  assert.equal(await panel.locator('.annotated-score [aria-current]').innerText(),'1. e4');
+  await book.click();await check(/87\.5%/);
   await btn('返回课程');await page.getByRole('button',{name:'复习已学 · 1',exact:true}).waitFor();
   assert.equal(await page.locator('.ac-resume').count(),0);assert.deepEqual(errors,[]);console.log('Opening review: 8 decisions, two clean recalls, failed second retry resets streak, 87.5%, queue cleared.');
  }finally{await browser.close()}

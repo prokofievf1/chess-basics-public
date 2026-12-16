@@ -701,7 +701,7 @@ const Openings=(()=>{
              r.last=Date.now()
            }
            progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint();save()
-           s.done=true;s.p=x.line.length;show();return
+           s.done=true;show();return
          }
        }
        s.p=s.q[s.idx];s.guide=!s.retry&&s.kind==='learn'&&s.round===1;show()
@@ -762,16 +762,34 @@ const Openings=(()=>{
 
      if(reading){
        const seek=p=>{s.p=p;s.browsing=true;show()},next=s.remaining[0];
-       if(s.done){
-         if(!s.browsing)grid.classList.add('ac-result');
-         if(s.kind==='review')body.append(make('p','ac-remaining',daily+' · '+queue(shelfGroup?group:cat.lines,true).length));
-         body.append(title('✓ '+finish+' · '+s.initial.length+' / '+s.initial.length));
+       if(s.done&&!s.browsing){
+         grid.classList.add('ac-result');
+         const recap=div('ac-recap'),stats=div('ac-numbers');
+         recap.append(div('ac-finish',label('✓ '+finish),label(s.initial.length+' / '+s.initial.length)));
          if(s.firstPass.size){
            const correct=[...s.firstPass.values()].filter(Boolean).length;
-           body.append(make('p','first-score',StudyCoach.t('firstPass')+' · '+correct+' / '+s.firstPass.size+' · '+Math.round(1000*correct/s.firstPass.size)/10+'%'))
+           stats.append(div('first-score',make('strong','',Math.round(1000*correct/s.firstPass.size)/10+'%'),label(StudyCoach.t('firstPass')+' · '+correct+' / '+s.firstPass.size)))
          }
-         if(s.errors.size)body.append(make('p','obsub',StudyCoach.t('replayed')+' · '+s.errors.size));
-         if(state(x).due)body.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString()));
+         if(s.kind==='review'){
+           const pending=queue(shelfGroup?group:cat.lines,true).length;
+           stats.append(div('ac-remaining',make('strong','',String(pending)),label(daily)))
+         }
+         if(stats.childElementCount)recap.append(stats);
+         if(s.errors.size){
+           const misses=div('ac-corrections',label(StudyCoach.t('replayed')+' · '+s.errors.size));
+           for(const p of [...s.errors].sort((a,b)=>a-b))misses.append(btn(moveText(x.line[p],p,x.fen,true),()=>seek(p+1)));
+           recap.append(misses)
+         }
+         if(state(x).due)recap.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString(courseLanguages[language],{dateStyle:'short',timeStyle:'short'})));
+         body.append(recap);
+         const strip=div('annotated-score ac-summary-line');
+         x.line.forEach((m,p)=>{
+           const move=btn(moveText(m,p,x.fen),()=>seek(p+1));
+           if(p+1===s.p)move.setAttribute('aria-current','step');
+           strip.append(move)
+         });
+         body.append(strip);
+         note(s.p)
        }
        const controls=row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.p-1))),label(s.p+' / '+x.line.length),btn('›',()=>seek(Math.min(x.line.length,s.p+1))),btn('⏭',()=>seek(x.line.length)));
        controls.classList.add('ac-seek','reader-nav');stage.append(controls);
@@ -782,7 +800,7 @@ const Openings=(()=>{
        if(!s.origin&&steps(x).length)actions.append(btn(s.done?again:due(x)?daily:state(x).due?again:learn,()=>begin(x,s.done?'extra':due(x)?'review':state(x).due?'extra':'learn'),!next));
        const goBack=()=>{lesson=s.parent;show()};
        if(s.parent)toolbar.prepend(btn(StudyCoach.t('back'),goBack,true));
-       if(last){
+       if(last&&(!s.done||s.browsing)&&!x.notes[s.p]){
          const detail=StudyCoach.details(last);
          body.append(make('p','ply-info',detail.text));
          if(detail.arrows.length)ground.setAutoShapes(detail.arrows)
@@ -808,11 +826,13 @@ const Openings=(()=>{
            forks.get(v.start).push(btn(moves,()=>visit(i)))
          }
          select.onchange=()=>{if(select.value!=='')visit(+select.value)};
-         if(choices.length)actions.append(select)
+         if(choices.length)(s.done?body:actions).append(select)
        }
        if(s.done){
          if(!next)actions.append(btn(T('返回课程','返回課程','Back to course'),exit));
-         toolbar.append(actions)
+         actions.classList.add('ac-result-actions');toolbar.append(actions);
+         top.append(Courses.bookControl(!!s.browsing,()=>{s.browsing=!s.browsing;show()}));
+         if(!s.browsing)return
        }else body.append(actions);
        const moves=div('study-moves annotated-score');body.append(moves);
        note(0,moves);
