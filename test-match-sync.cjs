@@ -70,7 +70,15 @@ const bb=await b.locator('cg-board').boundingBox();
 for(const i of [0,2])await b.mouse.click(bb.x+(move.charCodeAt(i)-96.5)*bb.width/8,bb.y+(8.5-Number(move[i+1]))*bb.height/8);
 await b.waitForSelector('.round-summary');
 assert.equal(await b.locator('.round-score').innerText(),'1 / 1');
-console.log('PASS direct training, reveal, finish, retry, auto completion');
+await b.locator('.round-dots button.clean').click();
+await b.locator('.match-attempt button').click();
+assert.equal(await b.evaluate(()=>ground.getFen()),await b.evaluate(move=>{
+ const initial=Object.values(saved.matchReviews['chess:abc'].items)[0];
+ const game=new Chess(initial.fen);playUci(game,move);return game.fen().split(' ')[0]
+},move));
+await b.locator('.course-heading button').click();
+assert.equal(await b.locator('.round-score').innerText(),'1 / 1');
+console.log('PASS direct training, reveal, finish, retry, first answer replay, auto completion');
 await a.evaluate(()=>{
  const items=saved.matchReviews['chess:abc'].items;
  for(const [i,san] of new Chess().moves().slice(0,13).entries()){
@@ -98,17 +106,26 @@ for(let i=0;i<10;i++){
    await b.waitForSelector('.round-meter');
    assert.equal(await b.locator('.round-meter').getAttribute('value'),'4');
    assert.equal(await b.evaluate(()=>ground.getFen()),before);
-   console.log('PASS cross-device round and position at question five')
+   assert.equal(await b.evaluate(()=>saved.matchReviews['chess:abc'].round.answers[3]),'f7f6');
+   console.log('PASS cross-device round, original wrong move and position at question five')
  }
  const position=await a.evaluate(()=>ground.getFen());
  assert(!seen.has(position));seen.add(position);
  assert(await a.locator('.course-heading h1').innerText().then(s=>s.includes('round')));
- await a.getByText('显示走法',{exact:true}).click();
+ if(i===3){
+   const area=await a.locator('cg-board').boundingBox();
+   for(const u of ['f7f6','e7e5']){
+     for(const j of [0,2])await a.mouse.click(area.x+(104.5-u.charCodeAt(j))*area.width/8,area.y+(Number(u[j+1])-.5)*area.height/8);
+     if(u==='f7f6')await a.getByText(/f6.*再试一次/).waitFor()
+   }
+   assert.equal(await a.locator('.match-attempt button').innerText(),'1... f6')
+ }else await a.getByText('显示走法',{exact:true}).click();
  await a.locator('.round-next').click();
 }
 assert.equal(await a.locator('.round-score').innerText(),'0 / 10');
 assert.equal(await a.locator('cg-board').count(),0);
 await a.locator('.round-dots button').nth(3).click();
+assert.equal(await a.locator('.match-attempt button').innerText(),'1... f6');
 await a.locator('.round-browse button').last().click();
 assert.equal(await a.locator('.round-meter').getAttribute('value'),'5');
 await a.locator('.course-heading button').click();

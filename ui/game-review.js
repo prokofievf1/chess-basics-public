@@ -327,7 +327,7 @@ const GameReview=(()=>{
      const remote=snapshot(profile);
      const updated=Math.max(Date.now(),(remote?.round?.updated||0)+1);
      const state=index>=round.queue.length?{updated,done:true}:
-       {updated,ids:round.queue.map(itemId),index,help:[...round.help].map(itemId)};
+       {updated,ids:round.queue.map(itemId),index,help:[...round.help].map(itemId),answers:round.answers};
      if(remote&&profile.id.startsWith(prefix()+':')){
        remote.round=state;
        remember()
@@ -348,7 +348,12 @@ const GameReview=(()=>{
    const lookup=new Map(profile.puzzles.map(q=>[itemId(q),q]));
    const queue=state.ids.map(id=>lookup.get(id));
    if(queue.some(q=>!q))return false;
-   round={queue,index:state.index,help:new Set(queue.filter(q=>state.help.includes(itemId(q))))};
+   const answers=queue.map((q,i)=>{
+     const u=state.answers?.[i];
+     if(typeof u!=='string'||!/^([a-h][1-8]){2}[qrbn]?$/.test(u))return null;
+     try{playUci(new Chess(q.fen),u);return u}catch{return null}
+   });
+   round={queue,index:state.index,answers,help:new Set(queue.filter(q=>state.help.includes(itemId(q))))};
    practice(queue[round.index],false);return true
  }
  function startRound(retry){
@@ -363,7 +368,7 @@ const GameReview=(()=>{
      const j=Math.floor(Math.random()*(i+1));
      [queue[i],queue[j]]=[queue[j],queue[i]]
    }
-   round={queue:queue.slice(0,10),index:0,help:new Set()};
+   round={queue:queue.slice(0,10),index:0,answers:[],help:new Set()};
    mode='match-review';practice(round.queue[0])
  }
  function advanceRound(){
@@ -549,12 +554,20 @@ const GameReview=(()=>{
      busy=true;
      const u=move.from+move.to+(move.promotion||'');
      let good=u===q.best.moves[0];
-     if(!good){
+     // Avoid a fresh search for the exact move already flagged during the scan.
+     if(!good&&u!==q.played.moves[0]){
+       ground.set({movable:{color:undefined,dests:new Map()},selectable:{enabled:false},draggable:{enabled:false}});
+       const status=panel.querySelector('strong');
+       if(status)status.textContent=t('engineWorking');
        const result=await engineSearch(q.fen,u);
        if(!holder.isConnected||solved||selected!==q)return;
        if(!result.played){notice=T('请重试','請重試','Please retry');render();return}
-       good=cp(result.played)>=cp(q.best)-45
+       // Compare against a baseline from this search. A scan on another
+       // device can have a different depth. Preserve a forced mate objective.
+       const baseline=q.best.kind==='mate'?q.best:(result.best||q.best);
+       good=cp(result.played)>=cp(baseline)-45
      }
+     if(round&&!round.answers[round.index])round.answers[round.index]=u;
      if(good){solved=true;q.done=true;notice='✓ '+move.san;pv=u===q.best.moves[0]?q.best.moves:[u];cursor=1}
      else{markHelp(q);q.done=false;q.missed=true;notice=move.san+' · '+T('再试一次','再試一次','Try again')}
      saveAnswer(q);render();
@@ -593,6 +606,15 @@ const GameReview=(()=>{
      }else if(round){
        const go=btn(round.index+1===round.queue.length?words()[7]:t('next'),advanceRound,true);
        go.classList.add('round-next');tools.after(go)
+     }
+     const answer=round?.answers?.[round.viewed??round.index];
+     if(answer){
+       const board=new Chess(q.fen),m=playUci(board,answer);
+       const label=Studio.L('首次作答','首次作答','First attempt','První pokus','Ensimmäinen yritys','Первая попытка','Pierwsza próba','Erster Versuch','最初の回答');
+       const row=make('div','match-line match-attempt');
+       const moves=answer===q.best.moves[0]?q.best.moves:answer===q.played.moves[0]?q.played.moves:[answer];
+       row.append(make('strong','',label),btn(q.fen.split(' ')[5]+(m.color==='b'?'... ':'. ')+m.san,()=>{pv=moves;cursor=1;render()},pv[0]===answer&&cursor===1));
+       panel.append(row)
      }
      for(const [label,line] of [[T('实战','實戰','Played'),q.played],[T('推荐','推薦','Best'),q.best]]){
        const row=make('div','match-line'),board=new Chess(q.fen);row.append(make('strong','',label+' '+score(line)));
