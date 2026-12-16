@@ -317,10 +317,23 @@ const slot=s=>s.id+'-'+s.kind;
 const suspended=q=>!!data().suspended?.[q.id];
 const eligible=(q,kind)=>q&&!suspended(q)&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
 const label=s=>tr(({learn:'学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',test:'再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',review:'复习|複習|Review|Opakování|Kertaus|Повторение|Powtórka|Wiederholen|復習',errors:'错步|錯步|Mistakes|Chyby|Virheet|Ошибки|Błędy|Fehler|ミス'})[s.kind]);
+function retryPosition(s,q){
+ const r=rec(q),index=r.errors?.[0];
+ delete s.branch;
+ s.ply=index;
+ const card=typeof Mistakes!=='undefined'&&Mistakes.due(1).find(c=>c.endgameId===q.id&&c.endgamePly===index&&!c.streak&&c.endgameK!=null);
+ s.k=card?.endgameK??r.lastK??1;
+ if(!card?.endgameFirst)return;
+ const raw=EndgameData.find(x=>x.id===q.id),line=transform(raw,s.k^1);
+ if(line.alternatives?.[index]?.[card.endgameFirst]?.[1]?.length){
+   s.branch={index,first:card.endgameFirst};
+   s.ply=index+2
+ }
+}
 function start(list,kind,keepQueue=false,fromHub=false){
  if(!list.length)return;
  const q=list[0],d=data();
- if(suspended(q)||kind==='review'&&!due(q))return;
+ if(suspended(q)||kind==='review'&&!due(q)||kind==='errors'&&!missed(q))return;
  const prior=d.session;
  d.paused??={};
  for(const [key,value] of Object.entries(d.paused)){
@@ -334,11 +347,12 @@ function start(list,kind,keepQueue=false,fromHub=false){
    d.session.queue=list.slice(1).map(x=>x.id);
    d.session.fromHub=fromHub
  }
- if(kind==='errors'&&!d.session.branch)d.session.ply=rec(q).errors[0];
+ if(kind==='errors')retryPosition(d.session,q);
  resume();return
  }
  d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:kind==='review'?1+((rec(q).lastK??1)%3):kind==='errors'?(rec(q).lastK??1):1,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
  d.session.fromHub=fromHub;
+ if(kind==='errors')retryPosition(d.session,q);
  if(kind==='learn'){
    d.session.study=preferences().study??'key';
    if(d.session.study!=='solve')d.session.preview='intro';
@@ -986,7 +1000,7 @@ function train(){
  const mistake=s.branch?.index??at;
  if(s.kind==='test')return;
  if(expected&&typeof Mistakes!=='undefined')Mistakes.put(1,b.fen(),[expected,...steps[at][1].filter(u=>u!==expected)],
-   {label:caption(q),endgameId:q.id,endgamePly:mistake});
+   {label:caption(q),endgameId:q.id,endgamePly:mistake,endgameK:s.k,endgameFirst:s.branch?.first});
  if(!s.errors.includes(mistake))s.errors.push(mistake);
  d.records[q.id]={...rec(q),lastK:s.k,errors:[...new Set([...(rec(q).errors||[]),mistake])].sort((a,b)=>a-b)};saveSession()
  }
@@ -1032,8 +1046,8 @@ function train(){
  if(s.branch){
   s.branch.last=u
  }else if(u!==expected){
-  s.branch={index:at,first:u,finish:!!completedGoal};
-  if(follow?.[1].length&&!completedGoal){
+  s.branch={index:at,first:u,finish:!!completedGoal||s.kind==='errors'};
+  if(follow?.[1].length&&!completedGoal&&s.kind!=='errors'){
    s.ply=at+2;update();return
   }
  }
@@ -1049,13 +1063,16 @@ function train(){
  }
  if(s.kind==='errors'){
  const completedIndex=s.branch?.index??at;
- const r=rec(q);r.errors=r.errors.filter(i=>i!==completedIndex);
+ const r=rec(q);
  if(typeof Mistakes!=='undefined'){
    const due=Mistakes.due(1).find(card=>card.fen===b.fen()&&card.moves.includes(u)&&
      (!card.endgameId||card.endgameId===q.id&&card.endgamePly===completedIndex));
    if(due)Mistakes.schedule(due,true)
  }
- if(r.errors.length){delete s.branch;s.ply=r.errors[0];update();return}
+ if(typeof Mistakes==='undefined'||!Mistakes.due(1).some(c=>!c.streak&&c.endgameK!=null&&c.endgameId===q.id&&c.endgamePly===completedIndex)){
+   r.errors=r.errors.filter(i=>i!==completedIndex)
+ }
+ if(r.errors.length){retryPosition(s,q);update();return}
  }else if(!s.branch&&s.pending){
  const next=s.pending[s.pending.indexOf(at)+1];if(next!=null){s.ply=next;update();return}
  }else if(!s.branch&&at+2<steps.length){
@@ -1220,7 +1237,7 @@ function train(){
    if(n)controls.append(button(label({kind:'review'})+' · '+n,beginPractical,'button eg-next-line eg-practical'));
    else controls.append(button(Studio.home(),showHub,'button eg-next-line eg-home'))
  }
- if(missed(q)&&s.kind!=='test')controls.prepend(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{viewedLines.delete(s);delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
+ if(missed(q)&&s.kind!=='test')controls.prepend(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{viewedLines.delete(s);delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;retryPosition(s,q);s.errors=[];saveSession();resume()}));
  if(missed(q))panel.append(repeat);else controls.prepend(repeat)
  }
  // Keep side variations out of the learned line and its spaced-repetition state.
