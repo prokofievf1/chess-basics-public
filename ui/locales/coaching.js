@@ -439,147 +439,147 @@ const localizedCoaching = {
   },
   "pl": {
     "labels": {
-      "scan": "Zidentyfikuj zagrożenie ze strony przeciwnika, a następnie wypisz potencjalne ruchy.",
-      "forcing": "Sprawdź wszystkie kontrole, przechwytywania i bezpośrednie zagrożenia. Przed obliczeniem wybierz dwa obiecujące ruchy.",
-      "replies": "Po każdym ruchu zmieniaj strony w głowie i szukaj najsilniejszej odpowiedzi. Na koniec podlicz zdobyty lub utracony materiał i sprawdź obu królów.",
-      "candidates": "Porównaj Sxb5 z Sd5+. Jeden wygrywa pionek. Drugi zmusza czarnego do odpowiedzi na czek i pozwala rycerzowi wziąć hetmana jako następny. Poszukaj odpowiedzi, która uratuje zarówno króla, jak i królową.",
-      "countercheck": "Czarne mogą najpierw zbić pionka e4 lub dać czek na wieżę. Porównaj linie i zwróć uwagę, kiedy białe mogą dać czek z e7.",
-      "candidateTitle": "Porównaj czek i bicie",
-      "counterTitle": "Co się zmieni, jeśli odwrócisz kolejność ruchów?",
+      "scan": "Co grozi ze strony przeciwnika? Wypisz swoje możliwe odpowiedzi.",
+      "forcing": "Sprawdź szachy, bicia i bezpośrednie groźby. Wybierz dwa najbardziej obiecujące ruchy do obliczenia.",
+      "replies": "Po każdym ruchu spójrz na pozycję oczami przeciwnika i znajdź jego najlepszą odpowiedź. Na końcu porównaj materiał i bezpieczeństwo obu króli.",
+      "candidates": "Nxb5 zdobywa piona. Nd5+ atakuje króla i hetmana. Czy czarne mogą jednym ruchem odeprzeć szacha i ocalić hetmana?",
+      "countercheck": "Czarne mogą najpierw zbić piona e4 albo dać szacha wieżą. Kiedy biała wieża może odpowiedzieć szachem z e7?",
+      "candidateTitle": "Szach czy bicie?",
+      "counterTitle": "Co zmienia kolejność ruchów?",
       "basicEndgames": "Podstawowe końcówki"
     },
     "topics": {
       "squareLoose": [
-        "Śledź szeregi, pliki i przekątne od celu. Następnie sprawdź rycerzy, pionki i króla. Przypięty kawałek może nie być w stanie go ponownie złapać.",
-        "Wymień pozornego obrońcę i sprawdź, czy jego odzyskanie jest faktycznie legalne."
+        "Od celu prześledź linie, rzędy i przekątne. Potem sprawdź skoczki, piony i króla.",
+        "Czy pozorny obrońca może odbić, czy jest związany?"
       ],
       "freeCapture": [
-        "Znajdź niebronioną bierkę, a następnie poszukaj czeku przeciwnika lub zbicia gdzie indziej.",
-        "Oblicz jedną odpowiedź dalej. Czy zabranie kawałka odsłoniło cenniejszy egzemplarz?"
+        "Poszukaj niebronionej bierki, którą już atakujesz. Sprawdź bezpieczeństwo swojego króla.",
+        "Czy przeciwnik ma po biciu szacha lub silniejszą groźbę?"
       ],
       "counting": [
-        "Licz tylko legalnych atakujących i obrońców. Rozważ rozpoczęcie od najmniej wartościowego atakującego i dokonaj ponownych obliczeń po każdym schwytaniu.",
-        "Wypisz każdy schwytany element i sprawdź, czy nie ma otwartych linii lub kontroli pośredniej. Sama liczba głów nie decyduje o wymianie."
+        "Policz atakujących i obrońców. Rozważ kolejno bicia obu stron.",
+        "Która linia się otworzy? Czy do wymiany dołączy jeszcze jedna figura?"
       ],
       "developMixed": [
-        "Wyklucz rozwój, który upuści kawałek. Porównaj centralne sterowanie, mobilność i to, czy ruch pomaga w roszczeniu.",
-        "Porównaj kwadrat centralny z kwadratem brzegowym. Licz przydatne miejsca docelowe i testuj natychmiastowe przechwytywania lub ataki."
+        "Znajdź bezpieczne pola dla skoczka lub gońca. Oceń ich wpływ na centrum.",
+        "Z którego pola figura będzie miała więcej możliwości?"
       ],
       "fork": [
-        "Znajdź dwa cele, które jeden element mógłby zaatakować. Jeśli ktoś jest królem, najpierw poszukaj widelca do czeków.",
-        "Czy przeciwnik może zbić rozwidlającą się figurę lub obronić oba cele jednym ruchem?"
+        "Jakie dwa cele może zaatakować jedna bierka? Jeśli jednym z nich jest król, przeciwnik musi najpierw odeprzeć szacha.",
+        "Czy można zbić atakującego lub uratować oba cele jednym ruchem?"
       ],
       "pin": [
-        "Poszukaj dwóch elementów na linii. Jeśli król stoi za pierwszym, przesuwanie tej figury może być nielegalne.",
-        "Jeśli tylna część nie jest królem, sprawdź, co się stanie, jeśli przeciwnik i tak przesunie przednią część."
+        "Co stoi za zagrożoną bierką? Czy jej odejście odsłoniłoby szacha własnemu królowi?",
+        "Czy związana figura może poruszać się po linii związania albo zbić atakującego?"
       ],
       "skewer": [
-        "Śledź linie wieży, gońca i hetmana. Poszukaj cennego przodu, który można wypchnąć, odsłaniając element znajdujący się za nim.",
-        "Przed przejęciem tylnej części ataku przetestuj bloki, chwyty atakującego i kontratak."
+        "Znajdź dwa cele na jednej linii. Zaatakuj cenniejszy z przodu i zmuś go do odejścia.",
+        "Czy po odejściu pierwszej figury można bezpiecznie zbić drugą?"
       ],
       "xray": [
-        "Spójrz poza pierwszą figurę na linii, aby znaleźć ukryty atak lub obronę.",
-        "Po pierwszej wymianie odbuduj linię. Która figura może teraz atakować lub odbijać?"
+        "Wyobraź sobie usunięcie przeszkody. Które pole zacznie atakować lub bronić figura z tyłu?",
+        "Kto będzie mógł zbić jako ostatni?"
       ],
       "discovery": [
-        "Znajdź przyjazną figurę blokującą twoją wieżę, gońca lub hetmana. Zapytaj, jakie drugie zagrożenie może stworzyć blokujący, poruszając się.",
-        "Zidentyfikuj poruszający się element i nowo otwarty atak. Poszukaj odpowiedzi, która dotyczy obu zagrożeń."
+        "Która bierka zasłania własną wieżę, gońca lub hetmana? Czy może odejść z groźbą?",
+        "Czy jeden ruch przeciwnika wystarczy do obrony obu celów?"
       ],
       "discoveredCheck": [
-        "Znajdź bierkę blokującą czek od tyłu. Kiedy odsunie się na bok, przeciwnik musi odpowiedzieć na czek.",
-        "Użyj tej wymuszonej odpowiedzi, aby sprawdzić korzyści materialne. W ramach jednego testu sprawdzaj bloki i przebicia, a także ruchy króla."
+        "Otwórz linię ataku na króla. Odchodząca bierka może jednocześnie zaatakować drugi cel.",
+        "Czy przeciwnik zdoła odeprzeć szacha i uratować drugi cel?"
       ],
       "doubleCheck": [
-        "Znajdź ruch, który odkrywa czek i jednocześnie daje czek poruszającą się figurą.",
-        "Tylko ruchy króla mogą odpowiedzieć na podwójny czek. Uwzględnij schwytanie króla wśród możliwych ucieczek."
+        "Dwie figury szachują jednocześnie. Sprawdzaj tylko ruchy królem.",
+        "Czy król może bezpiecznie zbić którąś z szachujących figur?"
       ],
       "removeGuard": [
-        "Zidentyfikuj zamierzony cel i jego obrońcę. Porównaj schwytanie, przegonienie lub odcięcie obrońcy.",
-        "Sprawdź, czy nagrodę rzeczywiście będzie można odebrać później. Uwzględnij odbicie przeciwnika."
+        "Która bierka uniemożliwia zaplanowane bicie lub mat? Czy możesz ją usunąć?",
+        "Czy inny obrońca może przejąć jej zadanie?"
       ],
       "overload": [
-        "Poszukaj jednej figury strzegącej dwóch celów lub strzegącej zarówno figury, jak i kwadratu mata. Najpierw zaatakuj jedną odpowiedzialność.",
-        "Odegraj najlepszą odpowiedź obrońcy. Wskaż inne zadanie, którego nie może już wykonywać."
+        "Znajdź obrońcę z dwoma zadaniami. Zmuś go do wykonania jednego z nich.",
+        "Który cel straci obronę po pierwszej groźbie?"
       ],
       "defendPiece": [
-        "Porównaj odwrót, dodanie obrońcy, wymianę i kontratak. Wyklucz ruchy, które natychmiastowo tracą figurę.",
-        "Czy nowego obrońcę można unieruchomić lub odciągnąć? Jeśli wykonasz kontratak, czy przeciwnik może po prostu zabrać Twój kawałek?"
+        "Porównaj wycofanie, obronę, wymianę i kontratak.",
+        "Czy bierka jest bezpieczna nawet po najsilniejszej odpowiedzi?"
       ],
       "defendKing": [
-        "Znajdź najsilniejszy czek teraz lub w następnym ruchu. Rozważ ruchy króla, wzięcie atakującego i zablokowanie linii.",
-        "Po obronie przed głównym zagrożeniem sprawdź, czy kolejny test nie odnawia ataku."
+        "Znajdź najgroźniejszego szacha. Rozważ ruch królem, bicie lub zasłonę.",
+        "Czy w następnym ruchu nadal grozi mat?"
       ],
       "decoy": [
-        "Zdecyduj, którą bierkę przeciwnika chcesz na którym kwadracie. Poszukaj przejęcia lub czeku, który go tam zmusi.",
-        "Co się stanie, jeśli przeciwnik odrzuci przynętę? Oblicz ponownie, biorąc pod uwagę najsilniejszą dostępną obronę."
+        "Na jakie pole chcesz zwabić figurę przeciwnika, aby zadziałała kombinacja?",
+        "Czy przeciwnik musi przyjąć ofiarę?"
       ],
       "interference": [
-        "Znajdź linię, która zapewnia kluczową obronę. Sprawdź, czy możesz umieścić pionek pomiędzy obrońcą a jego celem.",
-        "Sprawdź, czy element blokujący może zostać zbity i czy to zbicie pozwala na wykonanie innego zagrożenia."
+        "Co łączy obrońcę z celem? Wstaw bierkę na tę linię.",
+        "Które pole przestanie być bronione po zbiciu wstawionej bierki?"
       ],
       "trap": [
-        "Przed atakiem wypisz bezpieczne pola celu. Szukaj ataku, który jednocześnie odcina mu ucieczkę.",
-        "Przetestuj każdą możliwą ucieczkę i handel. Legalne miejsce docelowe niekoniecznie jest bezpieczne."
+        "Sprawdź wszystkie pola ucieczki. Czy można odciąć ostatnią bezpieczną drogę?",
+        "Czy przeciwnik ma ruch pośredni ratujący figurę?"
       ],
       "zwischen": [
-        "Zatrzymaj się przed oczywistym odbiciem. Najpierw rozglądaj się za szachem, groźbą mata lub zbiciem cenniejszej figury.",
-        "Czy nadal możesz później wykonać oryginalne odbicie? Jeśli nie, porównaj materiał końcowy."
+        "Zanim odbijesz, poszukaj szacha lub silniejszej groźby.",
+        "Jak wymuszona odpowiedź wpłynie na pierwotną wymianę?"
       ],
       "promotionTactics": [
-        "Licz ruchy do awansu i szukaj awansów z czekiem. Porównaj królową z innymi opcjami promocji.",
-        "Czy królowa spowodowałaby impas lub zostałaby schwytana? Czy rycerz dałby czek, czy stworzyłby widelec? Oblicz rzeczywistą odpowiedź."
+        "Policz ruchy do promocji. Sprawdź szachy przeciwnika i jego wolne piony.",
+        "Czy promocja na skoczka daje szacha? Czy promocja na wieżę pozwala uniknąć pata?"
       ],
       "drawTactics": [
-        "Gdy jest gorzej, szukaj nieustannej kontroli, powtórzeń lub impasu. Określ, który mechanizm rysujący może tu zadziałać.",
-        "Zanim zgłosisz remis, sprawdź, czy przeciwnik może odstąpić od gry, zablokować czek lub pozostawić legalny ruch."
+        "Szukaj wiecznego szacha, pata lub wymiany prowadzącej do remisowej końcówki.",
+        "Czy przeciwnik może uniknąć powtórzenia pozycji i nadal wygrać?"
       ],
       "mateOne": [
-        "Wypisz każdy czek. Dla każdego z nich przetestuj kwadraty ucieczki, zbicia pionka sprawdzającego i bloki.",
-        "Nazwij zablokowane pola ucieczki i elementy je zakrywające. Wystarczy jedna odpowiedź prawna, aby wykluczyć partnera."
+        "Sprawdź wszystkie szachy. Czy król może odejść, czy można zbić atakującego lub się zasłonić?",
+        "Które pole ucieczki pozostało otwarte?"
       ],
       "mateTwo": [
-        "Poszukaj pierwszego ruchu, który odcina ucieczkę lub wymusza obronę. Przygotuj ruch godowy na każdą odpowiedź prawną.",
-        "Przeczytaj tę linię jako twój ruch, ich ruch, twój partner. Przetestuj mechanizmy obronne, które nie współpracują."
+        "Znajdź pierwszy ruch, po którym na każdą obronę masz mata w jednym ruchu.",
+        "Jak dasz mata po najmniej oczywistej obronie?"
       ],
       "mateNets": [
-        "Narysuj pola ucieczki króla i zakrywające je elementy. Własne pionki obrońcy mogą również wbić króla.",
-        "Nazwij bierkę sprawdzającą i strażników z pola ucieczki. Sprawdź, czy ostateczna pozycja to mat, a nie pat."
+        "Które bierki odbierają królowi pola ucieczki? Która może dać ostatniego szacha?",
+        "Dlaczego przeciwnik nie może zbić matującej figury?"
       ],
       "endWinPiece": [
-        "W przypadku zredukowanego materiału ruch może zmienić wyścig o awans. Sprawdź zbicia i sprawdzenia, a następnie policz ruchy każdego przekazanego pionka.",
-        "Oceń pozycję po wymianie. Czy dodatkowy materiał lub szybsza promocja wystarczą, aby wygrać?"
+        "Na otwartej szachownicy wieża lub goniec mogą szybko zmienić cel. Szukaj niebronionych bierek na obu skrzydłach.",
+        "Porównaj materiał po ostatnim biciu."
       ],
       "mixed": [
-        "Zidentyfikuj zagrożenie ze strony przeciwnika, wypisz dwóch kandydatów i oblicz na podstawie najsilniejszej odpowiedzi.",
-        "Znajdź pierwszą odpowiedź, którą przeoczyłeś. Wróć na tę pozycję i porównaj, gdzie kandydat przesuwa prowadzenie."
+        "Co grozi ze strony przeciwnika? Przejrzyj szachy, bicia i bezpośrednie groźby.",
+        "Jaka odpowiedź obala twój pierwszy pomysł?"
       ],
       "ladderMate": [
-        "Użyj jednej wieży, aby zablokować rangę, podczas gdy druga daje czek. Zmieniajcie swoje role, aby zmniejszyć przestrzeń króla.",
-        "Jeśli król zbliża się do wieży, zachowaj dystans. Zanim przesuniesz wieżę, sprawdź, czy druga nadal odcina ucieczkę."
+        "Jedna wieża zamyka drogę powrotną, a druga szachuje. Zamieniaj ich role, aż król znajdzie się na brzegu.",
+        "Gdy król zbliża się do wieży, sprawdź, czy można ją przenieść na drugie skrzydło."
       ],
       "queenMate": [
-        "Zablokuj króla z królową, a następnie przyprowadź bliżej własnego króla. Przygotuj matę, gdy przeciwny król znajdzie się na krawędzi.",
-        "Po zmniejszeniu pola sprawdź, czy obrońca nadal ma legalny ruch, jeśli nie jest szachowany."
+        "Ogranicz przestrzeń króla hetmanem. Zbliż własnego króla, gdy przeciwnik ma jeszcze ruch.",
+        "Czy przed matem pozostaje co najmniej jeden dozwolony ruch?"
       ],
       "rookMate": [
-        "Przetnij szachownicę wieżą i użyj króla, aby zakryć kluczowe pola. Zmniejsz dostępną przestrzeń i zwiąż na krawędzi.",
-        "Odsuń wieżę daleko, jeśli jest ścigana. Sprawdź, czy twój król zasłania pola ucieczki za linią maty."
+        "Odetnij wieżą linię lub rząd. Pomóż własnym królem w spychaniu przeciwnika do brzegu.",
+        "Czy wieża jest bezpieczna? Czy szach zmusza króla do odwrotu?"
       ],
       "bishopsMate": [
-        "Kontroluj sąsiednie przekątne za pomocą gońców i zakrywaj luki swoim królem. Doprowadź obrońcę do rogu.",
-        "Zanim przeniesiesz gońca, upewnij się, że nie otworzysz ponownie loży i nie doprowadzisz do impasu króla."
+        "Gońce działają na polach różnych kolorów. Zamknij sąsiednie przekątne i przyprowadź króla.",
+        "Którą przekątną możesz zmienić, nie pozwalając królowi wrócić do centrum?"
       ],
       "kingPawn": [
-        "Sprawdź odległość królów od pionka i pola promocji. Zanim zaczniesz naciskać, spróbuj zająć kluczowe pola swoim królem.",
-        "Porównaj tę samą pozycję z drugą stroną, aby się poruszyć. Od tego pojedynczego tempa może zależeć sprzeciw i impas."
+        "Porównaj drogi króli do piona i pola promocji. Zajmij pola kluczowe.",
+        "Kto ma opozycję? Czy zmiana strony na ruchu zmienia wynik?"
       ],
       "check1": [
-        "Znajdź legalny ruch dający natychmiastowy szach. Sprawdź otwarte linie, a potem szachy skoczkiem i pionem.",
-        "Wskaż szachującą figurę i możliwe sposoby obrony."
+        "Przejrzyj otwarte linie i przekątne prowadzące do króla. Sprawdź również szachy skoczkiem i pionem.",
+        "Która bierka daje szacha i jak przeciwnik może odpowiedzieć?"
       ],
       "check2": [
-        "Znajdź bezpieczny ruch przygotowujący szacha. Sprawdź, czy przeciwnik może zbić figurę lub zamknąć linię.",
-        "Sprawdź, czy drugi ruch daje szacha również po innej obronie."
+        "Przygotuj szacha. Czy przeciwnik może zbić atakującego lub zamknąć linię?",
+        "Czy po każdej odpowiedzi możesz dać szacha w drugim ruchu?"
       ]
     }
   },
