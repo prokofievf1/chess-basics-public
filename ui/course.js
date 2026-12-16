@@ -1071,7 +1071,7 @@ function render(){
   if(solved&&item.strategy){status(StrategyCourse.explain(item));StrategyCourse.solution(item)}
   else if(solved)status(t('right'));
   else if(styledPuzzle())puzzleFeedback(wrongMove?'fail':puzzlePly?'good':'play');
-  else if(mode==='play'&&wrongMove){wrongPreview=true;paintWrong();status(t('puzzleRetry'),true);}
+  else if(mode==='play'&&wrongMove){wrongPreview=true;paintWrong();const note=StrategyCourse.neutral(item,wrongMove);status(note||t('puzzleRetry'),!note);}
 }
 function paint(last,wrong,extra=[],position=board){
   const color=position.turn()==='w'?'white':'black';
@@ -1273,7 +1273,7 @@ function developmentOptions(position,goal){
 function paintWrong(){
   const preview=new Chess(board.fen());
   try {playUci(preview,wrongMove);} catch { /* Older checkpoints can store failed attempts without a legal move. */ }
-  paint(wrongMove,wrongMove,[],preview);
+  paint(wrongMove,StrategyCourse.neutral(item,wrongMove)?undefined:wrongMove,[],preview);
 }
 
 function retryMove(){
@@ -1310,7 +1310,7 @@ function rejectMove(uci,message,penalty=true) {
       $('retry-move').hidden=true;
       paint();
     },300);
-  }else status(message,true);
+  }else status(message,penalty);
 }
 
 function restoreUci(uci){return String(uci).replace(/\[object Object\]$/,'');}

@@ -87,6 +87,30 @@ const StrategyCourse=(()=>{
    return text(positionBook.topics[q.strategy][key]).replace(/\{([axyz])\}/g,(_,name)=>fields[name])
  }
  const gameNotes={
+passer_14:[
+"通兵到 b6 后只差两步，但对方的后已经在 f3。先算自己的王还能等几步。象从 a7 回到 d4，能先切断对方的长斜线。|通兵到 b6 後只差兩步，但對方的后已經在 f3。先算自己的王還能等幾步。象從 a7 回到 d4，能先切斷對方的長斜線。|On b6 the passer needs two more moves, but the enemy queen is already on f3. How much time does your king have? Bringing the bishop back from a7 to d4 first blocks the long diagonal.|Z b6 stačí volnému pěšci dva tahy, ale soupeřova dáma je už na f3. Kolik času má váš král? Návrat střelce z a7 na d4 přeruší dlouhou diagonálu.|Ruudusta b6 vapaasotilas tarvitsee kaksi siirtoa, mutta vastustajan daami on jo f3:ssa. Paljonko kuninkaalla on aikaa? Lähetin paluu a7:stä d4:ään katkaisee pitkän viiston.|От b6 до превращения два хода, но чужой ферзь уже на f3. Сколько времени у вашего короля? Можно сначала вернуть слона с a7 на d4 и перекрыть большую диагональ.|Z b6 pion potrzebuje dwóch ruchów, ale hetman rywala jest już na f3. Ile czasu ma twój król? Powrót gońca z a7 na d4 przecina długą przekątną.|Von b6 braucht der Freibauer noch zwei Züge, doch die gegnerische Dame steht schon auf f3. Wie viel Zeit hat dein König? Der Läufer kann zuerst von a7 nach d4 zurück und die lange Diagonale sperren.|b6 まで進めば昇格まであと二手ですが、相手のクイーンはすでに f3 にいます。自分のキングに余裕はありますか。先にビショップを a7 から d4 に戻せば長い対角線を遮れます。",
+"对手推到 h4，接着要走 h3，保护后在 g2 的将杀。实战车到 d4，准备让后到 d5 争夺长斜线。通兵只能先等。|對手推到 h4，接著要走 h3，保護后在 g2 的將殺。實戰車到 d4，準備讓后到 d5 爭奪長斜線。通兵只能先等。|The reply h4 threatens h3 to support mate by the queen on g2. The rook went to d4, preparing to contest the diagonal with the queen on d5. The passer has to wait.|Po h4 hrozí h3 s podporou matu dámou na g2. Věž šla na d4 a připravila dámě boj o diagonálu z d5. Volný pěšec musí počkat.|Siirto h4 uhkaa jatkaa h3 ja tukea daamin mattia g2:ssa. Torni siirtyi d4:ään valmistellen daamin tuloa d5:een taistelemaan viistosta. Vapaasotilaan on odotettava.|После h4 грозит h3 с поддержкой мата ферзём на g2. Ладья пошла на d4, готовя выход ферзя на d5 для борьбы за диагональ. Проходная подождёт.|Po h4 grozi h3 ze wsparciem mata hetmanem na g2. Wieża poszła na d4, przygotowując walkę o przekątną hetmanem z d5. Wolny pion musi poczekać.|Nach h4 droht h3 mit Matt durch die Dame auf g2. Der Turm zog nach d4, damit die Dame von d5 aus um die Diagonale kämpfen kann. Der Freibauer muss warten.|h4 の後は h3 で g2 でのクイーンのメイトを支える狙いです。実戦はルークを d4 に出し、クイーンを d5 に置いて対角線を争う準備をしました。パスポーンは待つしかありません。"
+],
+pStorm_4:[
+"兵推到 g4，攻击 h5 的马。卡尔森算到了吃马的机会，危险却在 f2。这个兵只差一步升变，对手一定要救马吗？|兵推到 g4，攻擊 h5 的馬。卡爾森算到了吃馬的機會，危險卻在 f2。這個兵只差一步升變，對手一定要救馬嗎？|Carlsen pushed g4 to attack the knight on h5. Now look at f2. That pawn is one step from promotion. Does the knight really have to move?|Carlsen zahrál g4 a napadl jezdce h5. Podívejte se ale na f2. Pěšci chybí jediný krok do proměny. Musí jezdec opravdu ustoupit?|Carlsen pelasi g4 ja uhkasi ratsua h5:ssä. Katso kuitenkin f2:een. Sotilas on yhden askeleen päässä korotuksesta. Onko ratsun pakko väistyä?|Карлсен сыграл g4, напав на коня h5. Но посмотрите на f2. До превращения пешки один шаг. Обязательно ли спасать коня?|Carlsen zagrał g4, atakując skoczka h5. Spójrz jednak na f2. Pion jest o krok od przemiany. Czy skoczek musi odejść?|Carlsen spielte g4 und griff den Springer h5 an. Schau auf f2. Diesem Bauern fehlt nur ein Schritt zur Umwandlung. Muss der Springer wirklich weichen?|カールセンは g4 と突き、h5 のナイトを狙いました。ところが f2 のポーンは昇格まであと一歩。ナイトを逃がす必要はあるでしょうか。",
+"丁立人把象走到 h4，保护 f2。实战马在 h5 被吃，车却先吃 e5 兵，攻击 e4 的马。连着两次反击都比救子更有力。|丁立人把象走到 h4，保護 f2。實戰馬在 h5 被吃，車卻先吃 e5 兵，攻擊 e4 的馬。連著兩次反擊都比救子更有力。|Ding put the bishop on h4 to protect f2. After the knight fell on h5, the rook took the e5 pawn, attacking the knight on e4. Two counterthreats in a row outweighed saving a piece.|Ding postavil střelce na h4 a pokryl f2. Po ztrátě jezdce h5 věž vzala pěšce e5 a napadla jezdce e4. Dvě protihrozby byly silnější než ústup.|Ding siirsi lähetin h4:ään suojaamaan f2:ta. Kun ratsu h5 lyötiin, torni otti e5-sotilaan ja hyökkäsi e4-ratsun kimppuun. Kaksi vastauhkausta oli perääntymistä vahvempi ratkaisu.|Дин перевёл слона на h4, защитив f2. После взятия коня h5 ладья забрала пешку e5 и напала на коня e4. Две встречные угрозы оказались сильнее отступления.|Ding ustawił gońca na h4, broniąc f2. Po stracie skoczka h5 wieża zbiła piona e5 i zaatakowała skoczka e4. Dwie kolejne kontrgroźby były silniejsze od odwrotu.|Ding deckte f2 mit dem Läufer auf h4. Nach dem Verlust des Springers h5 schlug der Turm den Bauern e5 und griff den Springer e4 an. Zwei Gegendrohungen waren stärker als der Rückzug.|ディンはビショップを h4 に置いて f2 を守りました。h5 のナイトを取られても、ルークで e5 のポーンを取り e4 のナイトを攻撃。二度の反撃が駒を逃がすより強力でした。"
+],
+pin_15:[
+"象到 b4 后，d2 的马挡在王前，不能走。但塔拉什指出，这只象还有防守任务。先看它若回到 f8，能守住哪一个兵。|象到 b4 後，d2 的馬擋在王前，不能走。但塔拉什指出，這隻象還有防守任務。先看它若回到 f8，能守住哪一個兵。|The bishop on b4 pins the d2 knight to the king. Tarrasch pointed out that this bishop still had a defensive job. Which pawn could it cover from f8?|Střelec na b4 váže jezdce d2 ke králi. Tarrasch upozornil, že tento střelec měl ještě obranný úkol. Kterého pěšce by mohl krýt z f8?|Lähetti b4 kiinnittää ratsun d2 kuninkaaseen. Tarrasch huomautti, että lähetillä oli vielä puolustustehtävä. Mitä sotilasta se voisi suojata f8:sta?|Слон b4 связывает коня d2 с королём. Тарраш заметил, что у слона была и защитная задача. Какую пешку он мог бы защитить с f8?|Goniec na b4 wiąże skoczka d2 z królem. Tarrasch wskazał, że goniec miał też zadanie obronne. Którego piona mógłby bronić z f8?|Der Läufer b4 fesselt den Springer d2 an den König. Tarrasch wies darauf hin, dass der Läufer noch eine Verteidigungsaufgabe hatte. Welchen Bauern könnte er von f8 aus decken?|b4 のビショップは d2 のナイトをキングに対してピンします。タラッシュはこのビショップに守りの役目もあったと指摘しました。f8 からどのポーンを守れますか。",
+"兵到 a3 赶象。象在 d2 换马后，对方长易位，随后两辆车先后到 g1 和 g2。此时 g7 兵少了一个重要守卫。|兵到 a3 趕象。象在 d2 換馬後，對方長易位，隨後兩輛車先後到 g1 和 g2。此時 g7 兵少了一個重要守衛。|The pawn goes to a3 to chase the bishop. After the trade on d2 the opponent castles long and later doubles rooks on g1 and g2. The g7 pawn now lacks a key defender.|Pěšec a3 napadá střelce. Po výměně na d2 soupeř udělá velkou rošádu a později zdvojí věže na g1 a g2. Pěšci g7 chybí důležitý obránce.|Sotilas siirtyy a3:een uhaten lähettiä. Vaihdon d2 jälkeen vastustaja linnoittaa pitkälle ja tuo tornit g1:een ja g2:een. Sotilaalta g7 puuttuu tärkeä puolustaja.|Ход a3 гонит слона. После размена на d2 соперник делает длинную рокировку и позже сдваивает ладьи на g1 и g2. Пешке g7 не хватает важного защитника.|Pion idzie na a3 i przepędza gońca. Po wymianie na d2 przeciwnik robi długą roszadę i później zdwaja wieże na g1 i g2. Pionowi g7 brakuje ważnego obrońcy.|Der Bauer zieht nach a3 und greift den Läufer an. Nach dem Tausch auf d2 rochiert die Gegenseite lang und verdoppelt später die Türme auf g1 und g2. Dem Bauern g7 fehlt ein wichtiger Verteidiger.|a3 でビショップを追います。d2 で交換した後、相手はクイーンサイドにキャスリングし、やがてルークを g1 と g2 に重ねます。g7 のポーンは大切な守り駒を失っています。"
+],
+majority_26:[
+"实战把兵推到 f4。鲍特维尼克赛后指出，时间紧时这步看似主动，却可能让对方的王得到 e5。他建议先把王退到 d2，保留兵形。|實戰把兵推到 f4。鮑特維尼克賽後指出，時間緊時這步看似主動，卻可能讓對方的王得到 e5。他建議先把王退到 d2，保留兵形。|In time trouble Botvinnik played f4. He later pointed out that this could give the enemy king e5. He suggested keeping the pawns intact and stepping back to d2.|V časové tísni Botvinnik zahrál f4. Později upozornil, že tím může soupeřovu králi přenechat e5. Navrhl místo toho zachovat pěšce a ustoupit králem na d2.|Aikapulassa Botvinnik pelasi f4. Hän huomautti myöhemmin, että vastustajan kuningas voi näin päästä e5:een. Hän ehdotti sotilaiden jättämistä paikoilleen ja kuninkaan siirtoa d2:een.|В цейтноте Ботвинник сыграл f4. Позже он отметил, что этим можно отдать поле e5 чужому королю. Он предложил сохранить пешечную структуру и отступить королём на d2.|W niedoczasie Botwinnik zagrał f4. Później zauważył, że może tak oddać pole e5 królowi rywala. Zaproponował zachowanie struktury pionów i odwrót królem na d2.|In Zeitnot spielte Botwinnik f4. Später wies er darauf hin, dass der gegnerische König so e5 bekommen könnte. Er schlug vor, die Bauern stehen zu lassen und den König nach d2 zu ziehen.|時間に追われたボトヴィニクは f4 と指しました。後で相手のキングに e5 を明け渡す危険を指摘し、ポーンの形を保ってキングを d2 に引く案を挙げました。",
+"对手在 f4 吃兵带将，王吃回后，对手马上推进到 c4。留意两翼的联系，守方既要拦住通兵，还得防着对方的王进入 e5。|對手在 f4 吃兵帶將，王吃回後，對手馬上推進到 c4。留意兩翼的聯繫，守方既要攔住通兵，還得防著對方的王進入 e5。|The capture on f4 comes with check. After the king recaptures, the opponent breaks with c4. Watch both wings. The defender must stop a passer and keep the enemy king out of e5.|Braní na f4 je se šachem. Po dobrání králem přijde průlom c4. Obránce musí zastavit volného pěšce a zároveň nepustit soupeřova krále na e5.|Lyönti f4:ään tulee shakilla. Kun kuningas lyö takaisin, vastustaja murtautuu siirrolla c4. Puolustajan pitää pysäyttää vapaasotilas ja pitää vastustajan kuningas poissa e5:stä.|Взятие на f4 идёт с шахом. После ответного взятия королём следует прорыв c4. Защищающейся стороне надо и остановить проходную, и не пустить короля на e5.|Bicie na f4 daje szacha. Po odbiciu królem następuje przełom c4. Trzeba zatrzymać wolnego piona i nie wpuścić króla rywala na e5.|Das Schlagen auf f4 gibt Schach. Nach dem Rückschlag mit dem König folgt der Durchbruch c4. Die Verteidigung muss den Freibauern aufhalten und dem gegnerischen König e5 verwehren.|f4 での取りはチェック。キングで取り返すと相手は c4 で突破します。パスポーンを止めながら、相手のキングが e5 に入るのも防ぐ必要があります。"
+],
+hole_18:[
+"象从 g3 到 e5，一条斜线攻 g7，另一条通过 c3 瞄准 b2 的后。通兵一动，后就会受到攻击。|象從 g3 到 e5，一條斜線攻 g7，另一條透過 c3 瞄準 b2 的后。通兵一動，后就會受到攻擊。|From g3 the bishop comes to e5. One diagonal points at g7, the other at the queen on b2 through c3. Advancing the passer would expose the queen.|Střelec jde z g3 na e5. Jednou diagonálou míří na g7, druhou přes c3 na dámu b2. Postup volného pěšce by dámu odkryl.|Lähetti siirtyy g3:sta e5:een. Se tähtää sekä g7:ään että c3:n kautta daamiin b2:ssa. Vapaasotilaan eteneminen paljastaisi daamin.|Слон идёт с g3 на e5. По одной диагонали он атакует g7, по другой через c3 смотрит на ферзя b2. Продвижение проходной подставит ферзя.|Goniec idzie z g3 na e5. Po jednej przekątnej atakuje g7, po drugiej przez c3 celuje w hetmana b2. Ruch wolnego piona odsłoni hetmana.|Der Läufer zieht von g3 nach e5. Auf einer Diagonale greift er g7 an, auf der anderen zielt er über c3 auf die Dame b2. Zieht der Freibauer, steht die Dame im Angriff.|ビショップが g3 から e5 に出ると、一方の対角線で g7 を、もう一方で c3 越しに b2 のクイーンを狙います。パスポーンを進めるとクイーンが狙われます。",
+"对方推 b4 后，另一只象从 d5 退到 b3，控制通兵的下一站 c2，同时沿斜线瞄准 g8。两只象分工拦兵，仍能威胁王。|對方推 b4 後，另一隻象從 d5 退到 b3，控制通兵的下一站 c2，同時沿斜線瞄準 g8。兩隻象分工攔兵，仍能威脅王。|After b4 the other bishop drops from d5 to b3, covering the next square c2 and looking along the diagonal to g8. Both bishops help stop the pawn while keeping pressure near the king.|Po b4 druhý střelec ustoupí z d5 na b3. Kryje další pole pěšce c2 a míří na g8. Oba střelci zastavují pěšce a současně působí u krále.|Siirron b4 jälkeen toinen lähetti palaa d5:stä b3:een. Se vartioi sotilaan seuraavaa ruutua c2 ja tähtää g8:aan. Lähetit pysäyttävät sotilaan ja painostavat kuninkaan asemaa.|После b4 второй слон отходит с d5 на b3, контролируя следующее поле пешки c2 и глядя на g8. Оба слона сдерживают пешку и давят на позицию короля.|Po b4 drugi goniec cofa się z d5 na b3. Kontroluje kolejne pole piona c2 i patrzy na g8. Oba gońce hamują piona i naciskają na pozycję króla.|Nach b4 geht der andere Läufer von d5 nach b3. Er deckt das nächste Feld c2 und zielt auf g8. Beide Läufer halten den Bauern auf und wirken zugleich in Königsnähe.|b4 の後、もう一方のビショップが d5 から b3 に引き、次の進出地点 c2 を押さえつつ g8 をにらみます。両ビショップでポーンを止めながらキングにも圧力をかけます。"
+],
+pCenter_31:[
+"实战先提车到 f4，准备从边线将军。比较更强制的办法，象先吃 g7，马回吃后再弃后，把守王引到 g7。|實戰先提車到 f4，準備從邊線將軍。比較更強制的辦法，象先吃 g7，馬回吃後再棄后，把守王引到 g7。|In the game the rook lifted to f4 to check on the edge. Compare a forcing order. The bishop takes on g7, the knight recaptures and a queen sacrifice draws the king to g7.|V partii šla věž na f4 s úmyslem šachovat na kraji. Porovnejte vynucenější postup. Střelec vezme na g7, jezdec dobere a oběť dámy vyláká krále na g7.|Pelissä torni nousi f4:ään valmistellen reunashakkia. Vertaa pakottavampaa tapaa. Lähetti lyö g7:ään, ratsu lyö takaisin ja daamin uhri houkuttelee kuninkaan g7:ään.|В партии ладья вышла на f4, готовя шах с края доски. Сравните более форсированный путь. Слон берёт на g7, конь бьёт в ответ, и жертва ферзя выманивает короля на g7.|W partii wieża wyszła na f4, by dać szacha ze skraju szachownicy. Porównaj wymuszającą linię. Goniec bije na g7, skoczek odbija, a ofiara hetmana wyciąga króla na g7.|In der Partie schwenkte der Turm nach f4, um am Rand Schach zu geben. Vergleiche die zwingende Folge. Der Läufer nimmt auf g7, der Springer schlägt zurück und ein Damenopfer lockt den König nach g7.|実戦では端からのチェックを狙ってルークを f4 に上げました。より強制的な手順もあります。ビショップで g7 を取り、ナイトが取り返すとクイーンを捨ててキングを g7 に誘います。",
+"实战兵到 f6，车还能去 h4。另一条线中，后离开 g3，c3 的车便能去 g3 将军，王回 h7 时就转到 h3 再将。|實戰兵到 f6，車還能去 h4。另一條線中，后離開 g3，c3 的車便能去 g3 將軍，王回 h7 時就轉到 h3 再將。|In the game the pawn moved to f6 and the rook reached h4. In the other line the queen vacates g3 for the c3 rook. It checks on g3 and, if the king goes to h7, again on h3.|V partii šel pěšec na f6 a věž na h4. Ve druhé variantě dáma uvolní g3 pro věž z c3. Ta šachuje na g3 a po ústupu krále na h7 znovu na h3.|Pelissä sotilas siirtyi f6:een ja torni h4:ään. Toisessa jatkossa daami vapauttaa g3:n c3-tornille. Se shakkaa g3:sta ja kuninkaan siirtyessä h7:ään uudestaan h3:sta.|В партии пешка пошла на f6, а ладья на h4. В другой линии ферзь освобождает g3 для ладьи с c3. Она шахует с g3, а при отходе короля на h7 ещё раз с h3.|W partii pion poszedł na f6, a wieża na h4. W drugim wariancie hetman zwalnia g3 dla wieży z c3. Szachuje ona z g3, a po odejściu króla na h7 ponownie z h3.|In der Partie zog der Bauer nach f6 und der Turm nach h4. In der Variante räumt die Dame g3 für den Turm c3. Er gibt auf g3 Schach und nach dem Königszug nach h7 erneut auf h3.|実戦はポーンが f6、ルークが h4 に進みました。別の手順ではクイーンが g3 を空け、c3 のルークが g3 からチェック。キングが h7 に逃げれば h3 から再びチェックです。"
+],
 eKing_2:[
 '马在 h2 堵住了通兵，却也不能轻易离开。王从 f4 走到 g3，一面保护马，一面威胁吃 h3。对方可以从两个方向将军，哪一个能保住兵？|馬在 h2 堵住了通兵，卻也被困在兵前。王從 f4 走到 g3，一面保護馬，一面威脅吃 h3。對方可以從兩個方向將軍，哪一個能保住兵？|The knight on h2 stops the passer but is tied to the blockade. The king comes from f4 to g3, defending the knight and threatening h3. Can either rook check save the pawn?|Jezdec h2 blokuje pěšce, ale nemůže odejít. Král z f4 přechází na g3, kryje jezdce a napadá h3. Zachrání některý ze dvou šachů věží pěšce?|Ratsu h2 pysäyttää sotilaan mutta on sidottu tehtäväänsä. Kuningas siirtyy ruudusta f4 ruutuun g3, suojaa ratsua ja uhkaa sotilasta h3. Pelastaako kumpikaan tornishakki sotilaan?|Конь h2 блокирует проходную, но сам связан этой задачей. Король с f4 идёт на g3, защищает коня и нападает на h3. Спасёт ли пешку один из двух шахов ладьёй?|Skoczek h2 blokuje wolnego pionka, ale jest związany tym zadaniem. Król idzie z f4 na g3, broni skoczka i atakuje h3. Czy któryś z dwóch szachów wieżą ratuje pionka?|Der Springer h2 ist an die Blockade gebunden. Der König zieht von f4 nach g3, deckt den Springer und greift h3 an. Rettet eines der beiden Turmschachs den Bauern?|h2のナイトはパスポーンを止めていますが、持ち場を離れられません。キングがf4からg3へ来てナイトを守り、h3を狙います。２通りのルークのチェックで兵は助かりますか？',
 '实战的车从 g2 将军，王便直接吃掉 h3 兵，同时盯住 g2 的车。改从 d3 将军，王要先绕到 g4，才能再吃 h3。两种将军相差一步。|實戰的車從 g2 將軍，王便直接吃掉 h3 兵，同時盯住 g2 的車。改從 d3 將軍，王要先繞到 g4，才能再吃 h3。兩種將軍相差一步。|In the game the check from g2 lets the king take h3 at once, attacking the rook on g2. A check from d3 makes the king detour via g4 before taking h3. The difference is one tempo.|Po šachu z g2 král ihned bere na h3 a napadá věž g2. Po šachu z d3 musí nejprve přes g4 a teprve pak bere na h3. Rozdíl je jedno tempo.|Shakki ruudusta g2 sallii lyönnin h3 heti ja hyökkäyksen torniin g2. Shakki ruudusta d3 pakottaa kuninkaan kiertämään ruudun g4 kautta ennen lyöntiä h3. Ero on yksi tempo.|После шаха с g2 король сразу забирает на h3 и атакует ладью g2. Шах с d3 заставляет короля сначала обойти через g4 и лишь потом взять на h3. Разница в один темп.|Po szachu z g2 król od razu bije na h3 i atakuje wieżę g2. Szach z d3 zmusza króla do obejścia przez g4 przed biciem na h3. Różnica wynosi jedno tempo.|Auf das Schach von g2 schlägt der König sofort auf h3 und greift den Turm g2 an. Ein Schach von d3 erzwingt vor dem Schlag auf h3 den Umweg über g4. Das kostet ein Tempo.|実戦のg2からのチェックにはすぐh3で取り、g2のルークも攻撃できます。d3からのチェックには先にg4を経由してからh3で取ります。一手の差です。'
@@ -299,6 +323,10 @@ eLever_27:[
    panel.classList.add('plan-play');
    const candidates=make('div','plan-options');
    const opts=g.options.slice();
+   if(independent(q)){
+     const best=alternatives(q).find(x=>x.ok&&x.score>=x.original+80);
+     if(best&&!opts.some(o=>o[0]===best.path[0]))opts.splice(q.idx%(opts.length+1),0,[best.path[0]])
+   }
    if(q.part===0||q.part===2)opts.splice(opts.findIndex(o=>o[0]!==g.line[0]),1);
    for(const [u] of opts){
      const m=playUci(pos,u);pos.undo();
@@ -335,40 +363,58 @@ eLever_27:[
  function alternativeLabel(){
    return text(['另一种走法','另一種走法','Alternative move','Jiná možnost','Toinen siirto','Другой ход','Inny ruch','Andere Möglichkeit','別の手'])
  }
- function compareLines(q,panel,line,step,entry,played){
+ function authorMove(q,u){
+   return q.strategy==='majority'&&q.idx===26&&(q.mirror?reflect(u,q.mirror):u)==='e3d2'
+ }
+ function compareLines(q,panel,line,step,entries,played){
    const menu=make('div','plan-compare'),alt=make('div','plan-line plan-alternative');
-   const b=new Chess(q.fen),path=[];
-   for(const u of entry.path){
-     if(path.length&&ModelLesson.protectedFen(b.fen()))break;
-     path.push(playUci(b,u))
+   const actual=button(text(['实战','實戰','Game','Partie','Peli','Партия','Partia','Partie','実戦'])+' · '+line.children[1].textContent,()=>choose(-1),'button button-empty');
+   const paths=entries.map(entry=>{
+     const b=new Chess(q.fen),path=[];
+     for(const u of entry.path){
+       if(path.length&&ModelLesson.protectedFen(b.fen()))break;
+       path.push(playUci(b,u))
+     }
+     return path
+   });
+   function choose(n){
+     [...menu.children].forEach((tab,j)=>tab.setAttribute('aria-pressed',String(j===n+1)));
+     line.hidden=n>=0;alt.hidden=n<0;
+     if(n<0){step(1);$('task-side').hidden=true;return}
+     const path=paths[n];
+     function show(i){
+       ++playback;
+       const m=path[i],pos=new Chess(m.after),note=StudyCoach.details(m);
+       $('feedback').textContent=!i&&authorMove(q,m.lan)?insight(q,0):note.text||m.san;
+       paint(m.lan,undefined,[],pos);ground.setAutoShapes(note.arrows||[]);
+       const side=$('task-side');side.hidden=pos.isGameOver();
+       side.textContent=turnText(pos.turn());side.className='task-side '+(pos.turn()==='w'?'white-side':'black-side');
+       [...alt.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
+     }
+     alt.replaceChildren(...path.map((m,j)=>renderNotation(button('',()=>show(j),'button button-empty'),m,j)));
+     show(0)
    }
-   const actual=button(text(['实战','實戰','Game','Partie','Peli','Партия','Partia','Partie','実戦'])+' · '+line.children[1].textContent,()=>choose(false),'button button-empty');
-   const other=button((played?t('playedLine'):alternativeLabel())+' · '+path[0].san,()=>choose(true),'button button-empty');
-   function show(i){
-     ++playback;
-     const m=path[i],pos=new Chess(m.after),note=StudyCoach.details(m);
-     $('feedback').textContent=note.text||m.san;
-     paint(m.lan,undefined,[],pos);ground.setAutoShapes(note.arrows||[]);
-     const side=$('task-side');side.hidden=false;
-     side.textContent=turnText(pos.turn());side.className='task-side '+(pos.turn()==='w'?'white-side':'black-side');
-     [...alt.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
-   }
-   function choose(use){
-     actual.setAttribute('aria-pressed',String(!use));other.setAttribute('aria-pressed',String(use));
-     line.hidden=use;alt.hidden=!use;
-     if(use)show(0);else{step(1);$('task-side').hidden=true}
-   }
-   menu.append(actual,other);
-   path.forEach((m,j)=>alt.append(renderNotation(button('',()=>show(j),'button button-empty'),m,j)));
-   line.before(menu);line.after(alt);choose(played)
+   menu.append(actual);
+   paths.forEach((path,j)=>{
+     const label=played&&j===0?t('playedLine'):authorMove(q,path[0].lan)?'Botvinnik':alternativeLabel();
+     menu.append(button(label+' · '+path[0].san,()=>choose(j),'button button-empty'))
+   });
+   line.before(menu);line.after(alt);choose(played?0:-1)
+ }
+ function neutral(q,u){
+   if(!q?.strategy||!u)return '';
+   const option=alternatives(q).find(x=>x.path[0]===u);
+   if(option&&!option.ok)return '';
+   if(option)return roleReminder();
+   return text(['这步合法，尚未评估，不扣分。可分析局面或换一种走法。','這步合法，尚未評估，不扣分。可分析局面或換一種走法。','Legal move, not evaluated. No points lost. Analyze it or try another move.','Legální tah bez hodnocení. Body neztrácíte. Zkuste rozbor nebo jiný tah.','Laillinen siirto, jota ei ole arvioitu. Et menetä pisteitä. Analysoi siirtoa tai kokeile toista.','Допустимый ход без оценки. Баллы сохранены. Разберите позицию или попробуйте другой ход.','Legalny ruch bez oceny. Nie tracisz punktów. Przeanalizuj go lub spróbuj innego ruchu.','Zulässiger Zug ohne Bewertung. Kein Punktabzug. Analysiere ihn oder versuche einen anderen Zug.','合法手ですが未評価です。減点はありません。分析するか、別の手を試してください。'])
  }
  function attempt(u){
-   const btn=app.querySelector('[data-choice="'+u+'"]');
    const alternative=alternatives(item).find(x=>x.path[0]===u);
    const eligible=accepts(item,u);
-   if(!eligible&&alternative?.ok){paint();status(roleReminder());return}
-   if(!eligible&&!btn&&!independent(item)){
-     paint();status(text(['这是合法着法。请在列出的候选着中比较，未扣分。','這是合法著法。請在列出的候選著中比較，未扣分。','Legal move. Compare the listed candidates. No penalty.']));return
+   if(!eligible&&(!alternative||alternative.ok)){
+     rejectMove(u,neutral(item,u),false);
+     for(const el of app.querySelectorAll('[data-choice]'))el.disabled=true;
+     return
    }
    if(!eligible){
      rejectMove(u,text(['实战另有选择。','實戰另有選擇。','A different move was played. '])+(independent(item)?exerciseGoal():format(item,'ask')));
@@ -414,8 +460,10 @@ eLever_27:[
    GameStudy.mount(panel,q);
    if(q.mixed)$('feedback').textContent=text(positionBook.topics[q.strategy].title)+' · '+explain(q);
    const chosen=takenLine[0],played=!!chosen&&chosen!==q.moves[0];
-   const comparison=alternatives(q).find(x=>x.ok&&(played?x.path[0]===chosen:x.score>=x.original+80));
-   if(comparison)compareLines(q,panel,line,step,comparison,played);
+   const optionsToCompare=alternatives(q).filter(x=>x.ok&&(x.path[0]===chosen||x.score>=x.original+80||authorMove(q,x.path[0])));
+   const rank=x=>x.path[0]===chosen?2:authorMove(q,x.path[0])?1:0;
+   optionsToCompare.sort((a,b)=>rank(b)-rank(a));
+   if(optionsToCompare.length)compareLines(q,panel,line,step,optionsToCompare.slice(0,3),played);
  }
  function groupRows(contents,ids){
    if(!sets[ids[0]])return;
@@ -502,5 +550,5 @@ eLever_27:[
    }
    ground.setAutoShapes(shapes)
  }
- return {partLabel:q=>text(parts[q.part]),alternatives,accepts,exerciseGoal,alternateLine,meetsGoal,independent,prediction,clue,insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
+ return {partLabel:q=>text(parts[q.part]),alternatives,accepts,neutral,exerciseGoal,alternateLine,meetsGoal,independent,prediction,clue,insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
 })();

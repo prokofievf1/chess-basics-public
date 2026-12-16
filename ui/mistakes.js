@@ -216,6 +216,18 @@ const Mistakes=(()=>{
      let ok=c.moves?.includes(uci(m))||(!c.modelId&&!q?.strategy&&(c.source!==0||q?.line)&&b.isCheckmate());
      if(!ok&&c.modelId)ok=ModelLesson.cardAccepts(c,uci(m));
      if(!ok&&q?.strategy&&q.fen===c.fen)ok=StrategyCourse.accepts(q,uci(m));
+     if(!ok&&q?.strategy&&q.fen===c.fen){
+       const neutral=StrategyCourse.neutral(q,uci(m));
+       if(neutral){
+         ground.set({fen:b.fen(),turnColor:b.turn()==='w'?'white':'black',lastMove:[m.from,m.to],check:b.isCheck(),
+           selectable:{enabled:false},draggable:{enabled:false},movable:{color:undefined,dests:new Map()}});
+         ground.setAutoShapes([]);
+         for(const btn of panel.querySelectorAll('button'))btn.disabled=true;
+         status.textContent=m.san+' · '+neutral;
+         panel.append(button(t('retryMove'),()=>render(),'button mist-neutral'));
+         return
+       }
+     }
      if(!ok&&(c.drill||c.source===3)){
        status.textContent=t('engineWorking');
        try{
