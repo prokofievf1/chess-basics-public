@@ -33,6 +33,6 @@ await p.click('#home');await p.locator('.hub-course .eg-learn').last().click();
 assert.equal(await act('saved.endgames.session.id'),started);
 assert.equal(await act('saved.endgames.session.preview'),'key');
 await act('Courses.shelf(true)');await p.locator('.learn-card').nth(1).locator('.eg-learn').click();
-await p.click('.chapter-reader .eg-advance');const target=await act('key');await p.click('#home');await p.locator('.hub-course .eg-learn').last().click();
-assert.ok(await act("['rules','play'].includes(mode)"));assert.equal(await act('key'),target);
+await p.click('.chapter-reader .eg-advance');const target=await act('key');assert.equal(await act('mode'),'model');const game=await act('ground.getFen()');await p.click('#home');await p.locator('.hub-course .eg-learn').last().click();
+assert.equal(await act('mode'),'model');assert.equal(await act('ground.getFen()'),game);assert.equal(await act('key'),target);
 console.log('Scheduled review and practical endgame resume OK');assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})
