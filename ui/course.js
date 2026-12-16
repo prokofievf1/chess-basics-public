@@ -615,7 +615,8 @@ function basicsDirectory(overview){
  const nextId=active||ids.find(id=>!completed(id));
  const records=reviewEntries().filter(r=>ids.includes(r.id));
  const wrong=records.filter(needsReview);
- const studyButton=button(nextId?(active?t('resume'):basicLabel('learn')):t('reviewTopic'),()=>Courses.chapterStart(nextId||ids[0]),'button eg-learn');
+ const resumeGame=GameSeminars.continuation(ids);
+ const studyButton=button(resumeGame?t('resume'):nextId?(active?t('resume'):basicLabel('learn')):t('reviewTopic'),resumeGame||(()=>Courses.chapterStart(nextId||ids[0])),'button eg-learn');
  const history=button(coachText('history')+' · '+records.length,()=>openReviewLibrary(ids),'button eg-review');
  history.disabled=!records.length;
  const source=level===4?1:0;

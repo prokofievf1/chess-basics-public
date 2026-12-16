@@ -261,6 +261,17 @@ const GameSeminars=(()=>{
    }
    render()
  }
+ function continuation(ids){
+   const cutoff=saved.location?.updated||0;
+   let selected,latest=cutoff;
+   for(const c of cases){
+     const record=saved.seminarPractice?.[practiceKey(c)];
+     if(!record||record.done||record.updated<=latest||!ids.includes(pages[c[0]-1]?.[0]))continue;
+     if(!decisions(c).includes(record.at))continue;
+     latest=record.updated;selected=c
+   }
+   if(selected)return ()=>open(selected,true)
+ }
  function examples(p){
    const group=cases.filter(c=>c[0]===p+1);
    return group.map(c=>{
@@ -492,5 +503,5 @@ const GameSeminars=(()=>{
    const g=c[1];
    return tr(words[g<0?'lab':'game'])+' · '+cases.filter(x=>x[0]===chapter).length
  }
- return {insert,view,badge,examples}
+ return {insert,view,badge,examples,continuation}
 })();

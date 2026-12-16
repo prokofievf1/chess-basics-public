@@ -25,7 +25,7 @@ await hide();const middle=await act("ground.getFen()");
 assert.notEqual(middle,start);
 assert.match(await p.locator('.study-question').innerText(),/Kxd8/);
 assert.equal(await p.locator('.previous-decision .move-san').count(),2);
-await p.reload();await p.waitForFunction(()=>window.__courseReady);await enter();await hide();
+await p.reload();await p.waitForFunction(()=>window.__courseReady);await p.locator('.hub-course .eg-learn').first().click();await p.waitForSelector('.recall-help');await hide();
 assert.equal(await act('ground.getFen()'),middle);
 await play('d2g5');await p.waitForSelector('.first-score');
 assert.match(await p.locator('.first-score').innerText(),/2 \/ 2 · 100%/);

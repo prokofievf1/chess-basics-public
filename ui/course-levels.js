@@ -61,12 +61,14 @@ const Courses=(()=>{
  function lessonButtons(i,ids,actions){
      const pending=ids.filter(id=>!completed(id)),source=i===4?1:0;
      const due=Mistakes.due(source).filter(c=>ids.includes(c.topic));
-     const learn=button(basicLabel('learn'),()=>{
+     const resumeGame=GameSeminars.continuation(ids);
+     const learn=button(resumeGame?t('resume'):basicLabel('learn'),()=>{
+       if(resumeGame)return resumeGame();
        const last=saved.location?.key;
        chapterStart(pending.includes(last)&&(saved.attempts[last]||saved.location.screen==='rules')?last:pending.find(id=>saved.attempts[id])||pending[0])
      },'eg-learn');
      const review=button(L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+(due.length?' · '+due.length:''),()=>Mistakes.begin(source,ids),'eg-review');
-     learn.disabled=!pending.length;review.disabled=!due.length;
+     learn.disabled=!pending.length&&!resumeGame;review.disabled=!due.length;
      actions.append(learn,review)
  }
  function quickStart(end,box){
