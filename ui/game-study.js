@@ -98,7 +98,7 @@ const GameStudy=(()=>{
    const player=new Chess(start),history=[];
    for(const u of main)history.push(playUci(player,u));
    const action=(txt,fn,active=false)=>button(txt,fn,active?'button':'button button-empty');
-   let current=at,branch=null,auto=false,handle,shown=!teaching;
+   let current=at,branch=null,auto=false,handle,shown=!teaching,replied=!teaching;
    const base=()=>branch?.base??0;
    const end=()=>branch?base()+branch.moves.length:main.length;
    function stop(){auto=false;clearTimeout(handle)}
@@ -107,7 +107,8 @@ const GameStudy=(()=>{
      if(manual)stop();
      branch=sub;current=Math.min(end(),Math.max(base(),n));
      if(current>at)shown=true;
-     const pos=new Chess(history[base()]?.before||start),steps=branch?branch.moves:main;
+     if(!branch&&current>=at+2)replied=true;
+     const pos=new Chess(history[base()]?.before||history.at(-1)?.after||start),steps=branch?branch.moves:main;
      let last;
      for(const u of steps.slice(0,current-base()))last=playUci(pos,u);
      const color=pos.turn()==='w'?'white':'black';
@@ -131,9 +132,9 @@ const GameStudy=(()=>{
      if(branch)nav('↩ '+w('back'),()=>show(branch.base));
      else if(at)nav(w('before'),()=>show(0));
      const intro=action('↤',()=>show(base(),branch));intro.title=w('before');line.append(intro);
-     const b=new Chess(history[base()]?.before||start);
+     const b=new Chess(history[base()]?.before||history.at(-1)?.after||start);
      for(const [i,u] of steps.entries()){
-       if(!shown&&!branch&&i>=at)break;
+       if(!branch&&(!shown&&i>=at||!replied&&i>at))break;
        const m=playUci(b,u),j=base()+i+1,mark=branch?annotations[branch.id+'_'+(i+1)]:notes[j];
        const sn=m.color==='b'&&!i?m.before.split(' ')[5]+'…'+m.san:san(b,m);
        const a=action(sn+(mark?' •':'')+(!branch&&vars[j]?.length?' ⑂':''),()=>show(j,branch),j===current);
@@ -152,7 +153,25 @@ const GameStudy=(()=>{
        detail.append(make('summary','',last.san+' · '+last.from+' → '+last.to),facts(pos,last));
        if(!branch&&current===at+1){
          article.append(make('h3','',w('plan')),make('p','',StrategyCourse.explain(q)),make('h3','',w('reply')),make('p','',w('test')),threats(pos));
-         if(current<end())article.append(action(w('show'),()=>show(at+2),true))
+         if(current<end()){
+           const actual=main[at+1],choices=new Map();
+           choices.set(actual,null);
+           for(const [index,moves] of (vars[at+1]||[]).entries()){
+             if(moves.length&&!choices.has(moves[0]))choices.set(moves[0],{base:at+1,moves,id:(at+1)+'_'+index,label:w('var')+' '+(index+1)})
+           }
+           if(engine.length&&!choices.has(engine[0]))choices.set(engine[0],{base:at+1,moves:engine,id:'engine',label:w('alternative')});
+           if(choices.size>1){
+             const compare=make('div','reader-branches reader-candidates');
+             // A predicted reply is a line to investigate, never a graded mistake.
+             for(const [u,path] of [...choices].sort(([a],[b])=>a.localeCompare(b))){
+               const move=playUci(new Chess(pos.fen()),u);
+               const choice=action(move.san,()=>show(at+2,path));
+               choice.classList.add('reader-candidate');compare.append(choice)
+             }
+             article.append(compare)
+           }
+           article.append(action(w('show'),()=>show(at+2),true))
+         }
        }
        if(!branch&&current===at+2)article.append(label(w('reply'),StrategyCourse.effect(q,2)),threats(pos));
        if(branch||current<at||current>at+2){
@@ -168,7 +187,7 @@ const GameStudy=(()=>{
        note.append(make('summary','',w('original')),make('p','',original));article.insertBefore(note,article.querySelector('.reader-facts'))
      }
      if(!branch&&current===at+2){if(engine.length)article.append(compare(history,at,engine));article.append(trace(history.slice(at)))}
-     if(!branch){
+     if(!branch&&(replied||current<at)){
        const choice=make('div','reader-branches');
        const forks=current===at+2?[at+1,current]:[current];
        for(const j of forks){

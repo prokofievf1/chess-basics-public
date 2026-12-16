@@ -83,3 +83,6 @@ html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:u
 #course .game-reader .reader-notation [aria-current=step] :is(.move-san,.move-number){color:inherit}
 #course .line-reader .reader-text h3{margin-top:5px;font-weight:600}
 #course .line-reader :is(.reader-text,.reader-explanation) p{margin-block:5px 10px}
+
+#course .game-reader .reader-candidates .reader-candidate{font:600 16px/1.35 Consolas,monospace;text-transform:none;min-width:60px;border:1px solid var(--directory-line);border-radius:6px;color:var(--accent)}
+#course .game-reader .reader-candidates .reader-candidate:hover{background:var(--wash)}
