@@ -362,7 +362,7 @@ window.ChessCloud=(()=>{
    if(b.openingReview)slot.reviewCursor=copy(b.openingReview);
    if(b.progress?.[route]){
      const {paused,...record}=b.progress[route];
-     slot.records[route]={updated:Math.max(b.openingSession?.updated||0,b.openingReview?.updated||0),record:copy(record)}
+     slot.records[route]={updated:Math.max(b.openingSession?.updated||0,b.openingReview?.updated||0,record.readAt||0),record:copy(record)}
    }
    const {reviewLog,...course}=state;
    save('course',course);return true

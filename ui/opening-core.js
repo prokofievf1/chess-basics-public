@@ -2,12 +2,44 @@
 function OpeningCore(Chess){
   const pos=b=>b.fen().split(' ').slice(0,4).join(' ');
   const board=(line,fen)=>{const b=fen?new Chess(fen):new Chess();for(const m of line)b.move(m);return b};
+  function splitGames(source){
+    // A new header block after movetext starts a record. Event is optional in
+    // many course exports, which instead start with White, SetUp or FEN.
+    const raw=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
+    const parts=[];
+    let start=0,body=false,comment=false;
+    const keys=new Set();
+    for(const line of raw.matchAll(/^.+$/gm)){
+      const text=line[0].trim();
+      if(!text)continue;
+      const tag=!comment&&text.match(/^\[(\w+)\s+".*"\s*\]$/);
+      if(tag){
+        const key=tag[1].toLowerCase();
+        if(body||keys.has(key)&&['event','white','fen'].includes(key)){
+          const part=raw.slice(start,line.index).trim();
+          if(part)parts.push(part);
+          start=line.index;keys.clear();body=false
+        }
+        keys.add(key);
+        continue
+      }
+      if(text.startsWith('%')&&!comment)continue;
+      body=true;
+      for(const token of text.matchAll(/[{};]/g)){
+        if(token[0]===';'&&!comment)break;
+        if(token[0]!==';')comment=token[0]==='{'
+      }
+    }
+    const last=raw.slice(start).trim();
+    if(last)parts.push(last);
+    return parts
+  }
   function parse(raw,mainOnly=false,recover=false,options={}){
     if(raw.length>16000000)throw Error('PGN > 16 MB');
     const games=[],cache=options.cache||new Map(),standard=pos(new Chess());
-    for(const chunk of raw.trim().split(/\r?\n\s*(?=\[Event\s)/i)){
+    for(const chunk of splitGames(raw)){
       const tags={},lines=[],notes={},comments={},variations=[],issues=[];
-      const body=chunk.replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[k]=v;return ''});
+      const body=chunk.replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
       const initial=tags.FEN?new Chess(tags.FEN):null,root=initial?pos(initial):standard;
       if(!options.positions&&root!==standard)throw Error('FEN');
       const offset=initial?2*(initial.moveNumber()-1)+Number(initial.turn()==='b'):0;
@@ -49,6 +81,7 @@ function OpeningCore(Chess){
           continue
         }
         if(word==='--'){placeholder=true;continue}
+        if(word==='Ν'||word==='N'&&path.length){note('N');continue}
         if(word==='('){
           if(!path.length&&!placeholder)throw Error('(');
           stack.push([path,ids,placeholder,branch]);
@@ -91,14 +124,14 @@ function OpeningCore(Chess){
         path.push(edge[0]);ids.push(edge[1]);if(remainder)note(remainder);note(suffix.replace(/^[+](?!-)/,''));
       }
       if(stack.length||depth)throw Error(')');
-      end();if(lines.length)games.push({tags,lines,notes,main:path,comments,ids,variations,issues});
+      end();if(lines.length||options.articles&&(comments[0]||initial))games.push({tags,lines,notes,main:path,comments,ids,variations,issues});
     }
     if(!games.length)throw Error('PGN');
     return games;
   }
   async function course(text,progress=()=>{},only=true,options={}){
     options={...options,cache:new Map()};
-    const games=[],warnings=[],chunks=text.trim().split(/\r?\n\s*(?=\[Event\s)/i);
+    const games=[],warnings=[],chunks=splitGames(text);
     for(let i=0;i<chunks.length;i+=(options.batch||40)){
       progress(i,chunks.length);
       let ticks=0,stamp=Date.now();
@@ -150,6 +183,7 @@ function OpeningCore(Chess){
       const tags={White:tag('White'),Black:tag('Black'),Event:tag('Event'),Site:tag('Site')};
       if(tags.White)white.add(tags.White);
       const c={tags,line:g.main,notes:g.comments,variations:g.variations};
+      if(!g.main.length)c.article=true;
       if(g.tags.FEN)c.fen=g.tags.FEN;
       b.chapters.push(c);
       g.main.forEach((m,p)=>{
@@ -159,7 +193,7 @@ function OpeningCore(Chess){
         if(g.comments[p+1]&&!b.notes[to])b.notes[to]=g.comments[p+1];
       });
     }
-    const {warnings}=await course(text,progress,false,{accept,positions:true,batch});
+    const {warnings}=await course(text,progress,false,{accept,positions:true,articles:true,batch});
     if(!b.chapters.length)throw Error(warnings[0]||'PGN');
     const key=field==='Auto'?(white.size&&white.size<b.chapters.length*.8?'White':'Event'):field;
     for(const c of b.chapters){
@@ -169,6 +203,7 @@ function OpeningCore(Chess){
           const fields=c.fen?.split(' '),p=i+Number(fields?.[1]==='b');
           return (p%2?(i?'':fields[5]+'... '):(Number(fields?.[5]||1)+Math.floor(p/2))+'. ')+m
         }).join(' ');
+      c.caption||=c.group;
       c.title=c.group+' · '+c.caption;
       delete c.tags;
     }
@@ -302,6 +337,6 @@ function OpeningCore(Chess){
     record.due=reviewDate(record,selected);
     record.level=Math.min(...selected.map(p=>decisions[p]?.level??0))
   }
-  return {board,pos,duePlies,reviewDate,schedule,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
+  return {board,pos,splitGames,duePlies,reviewDate,schedule,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

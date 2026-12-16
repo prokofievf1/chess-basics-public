@@ -24,6 +24,14 @@ assert.equal(C.noteMoves('e4 d5, 1...Qh4, 33.Nf3, 5...O-O',[],null,0).length,0);
  C.schedule(record,plies,[2],new Set(),now+4*h);
  assert.equal(record.due,now+28*h);assert.equal(record.decisions[0].due,now+168*h);
 }
+const missingEvent='[White "Guide"]\n[Black "Intro"]\n{A reading-only note} 1. -- *\n\n[White "Guide"]\n[Black "Line"]\n1.e4 Ν e5 *';
+const sections=C.parse(missingEvent,false,true,{articles:true});
+assert.equal(sections.length,2);
+assert.equal(sections[0].comments[0],'A reading-only note');
+assert.deepEqual(sections[0].main,[]);
+assert.equal(sections[1].comments[1],'N');
+assert.deepEqual(sections[1].main,['e4','e5']);
+assert.equal(C.parse('[event "F"]\n[fen "4k3/8/8/8/8/8/8/4K3 b - - 0 42"]\n42...Kd7 *',false,true,{positions:true})[0].tags.Event,'F');
 const tree=C.graph(games.flatMap(g=>g.lines));
 const {notes}=games[0];
 assert.equal(notes[C.pos(C.board(['e4','c5']))],'Sicilian');

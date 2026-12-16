@@ -442,7 +442,7 @@ const Openings=(()=>{
        })};
        if(v)branches.push(assign);else assign();
        const notes=v?C.variationIndex(c).notes[v]:c.notes;
-       const item={fen:c.fen,key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
+       const item={article:!!c.article,fen:c.fen,key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
        lines.push(item);section.push(item)
      }
    }
@@ -617,7 +617,7 @@ const Openings=(()=>{
          await commitImport(next);
          data=next;book=added[0];saveChoice(book);flipped=false;
          if(!submit.isConnected)return;
-         const report=T('已导入','已匯入','Imported')+' '+added.length+' / '+inputs.length+' · '+added.reduce((n,b)=>n+b.chapters.length,0)+' '+T('条主线','條主線','main lines');
+         const report=T('已导入','已匯入','Imported')+' '+added.length+' / '+inputs.length+' · '+added.reduce((n,b)=>n+b.chapters.filter(c=>!c.article).length,0)+' '+T('条主线','條主線','main lines');
          home();
          const notice=div('ac-import-result',make('strong','',report),details);
          app.querySelector('.study-library')?.prepend(notice);
@@ -646,8 +646,12 @@ const Openings=(()=>{
    const dueSteps=x=>C.duePlies(state(x),steps(x));
    const pendingSummary=list=>lineText+' · '+list.length+'   /   '+Studio.L('走法','走法','Moves','Tahy','Siirrot','Ходы','Ruchy','Züge','手数')+' · '+list.reduce((n,x)=>n+dueSteps(x).length,0);
    const due=x=>state(x).due<=Date.now()&&!state(x).paused,unseen=x=>!state(x).due&&!state(x).paused&&steps(x).length;
-   const queue=(list,reviewing)=>{const q=list.filter(reviewing?due:unseen).filter(x=>steps(x).length);return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
+   const unread=x=>x.article&&!state(x).readAt&&!state(x).paused;
+   const queue=(list,reviewing)=>{const q=list.filter(x=>reviewing?due(x)&&steps(x).length:unseen(x)||unread(x));return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
    function begin(x,kind,remaining=[],focus){
+     if(x.article){
+       lesson={item:x,kind:'read',p:0,remaining,articleStudy:kind==='learn'};show();return
+     }
      const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):kind==='review'?dueSteps(x):steps(x),p=kind==='read'?0:q[0];
      if(kind!=='read'&&!q.length)return;
      const intro=kind==='learn'&&book.guidedPreview&&prefs.intro&&(x.notes?.[0]||'').replace(/\[[^\]]*\]/g,'').trim().length>=100;
@@ -669,14 +673,14 @@ const Openings=(()=>{
      const quizDelay={normal:650,slow:1300,fast:300}[prefs.quiz]||650;
      checkpoint(s);
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
-     const group=cat.groups.get(x.name)||[],trainable=group.filter(y=>steps(y).length),finished=trainable.filter(y=>state(y).due).length;
+     const group=cat.groups.get(x.name)||[],trainable=group.filter(y=>steps(y).length||y.article),finished=trainable.filter(y=>state(y).due||state(y).readAt).length;
      const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+trainable.length)),meter(finished,trainable.length),menu);
      const stage=div('reader-stage',holder),grid=div('course-grid reader-grid',stage,panel),layout=div('ac-layout',rail,grid);
      layout.classList.toggle('is-review',s.kind==='review'||s.kind==='mistakes');
      const tabs=div('reader-tabs');
      for(const [text,review] of [[learn,false],[daily,true]]){
        const list=queue(group,review);
-       const choice=btn(text+' · '+list.length,()=>train(group,review));
+       const choice=btn(!review&&list.length&&list.every(y=>y.article)?read:text+' · '+list.filter(y=>!y.article).length,()=>train(group,review));
        choice.className='reader-tab'+(!reading&&s.kind===(review?'review':'learn')?' selected':'');
        choice.disabled=!list.length;tabs.append(choice)
      }
@@ -730,7 +734,7 @@ const Openings=(()=>{
        group.slice(start,start+60).forEach((y,j)=>{
          const link=btn('',()=>jump(y)),r=state(y);
          link.className='ac-link';link.title=routeName(y,start+j);
-         link.append(make('small','',String(start+j+1).padStart(2,'0')),label(link.title),label(r.paused?'Ⅱ':due(y)?'↻':r.due?'✓':'○'));
+         link.append(make('small','',String(start+j+1).padStart(2,'0')),label(link.title),label(r.paused?'Ⅱ':due(y)?'↻':r.due||r.readAt?'✓':'○'));
          if(x.key===y.key){activeLink=link;link.setAttribute('aria-current','step')}
          menu.append(link)
        });
@@ -763,7 +767,7 @@ const Openings=(()=>{
        toolbar.append(btn(toggle.title,resumePlay,true))
      }
      if(!reading)stage.append(div('reader-nav training-meter',meter(s.idx+(s.correct?1:0),s.q.length)));
-     if(s.kind==='read'&&!s.origin&&!s.parent){
+     if(s.kind==='read'&&!s.origin&&!s.parent&&!x.article){
        const prev=btn('‹ '+T('上一条','上一條','Previous line'),()=>jump(group[pos-1])),nxt=btn(T('下一条','下一條','Next line')+' ›',()=>jump(group[pos+1]));
        prev.disabled=pos<=0;nxt.disabled=pos<0||pos+1>=group.length;if(group.length>1)toolbar.append(prev,nxt)
      }
@@ -884,6 +888,27 @@ const Openings=(()=>{
        if(text)container.append(annotatedText(text,p))
      };
 
+     if(x.article){
+       note(0);
+       const bar=div('reader-nav ac-article-nav');
+       const list=s.articleStudy?s.remaining:group.slice(pos+1);
+       const next=list[0];
+       const go=()=>{
+         if(s.articleStudy){
+           progress(x).readAt=Date.now();
+           if(window.ChessCloud?.active){
+             const article={...book,openingSession:undefined,openingReview:undefined};
+             ChessCloud.saveOpeningProgress(saved,article,x.key)
+           }else save()
+         }
+         if(!next)return exit();
+         if(s.articleStudy)begin(next,'learn',list.slice(1));
+         else begin(next,'read')
+       };
+       if(!s.articleStudy&&pos>0)bar.append(btn('‹ '+back,()=>begin(group[pos-1],'read')));
+       const forward=btn(next?nextText+' ›':finish,go,true);forward.classList.add('ac-intro-next');bar.append(forward);
+       stage.append(bar);return
+     }
      if(reading){
        const seek=p=>{s.p=p;s.browsing=true;show()},next=s.remaining[0];
        if(s.done&&!s.browsing){
@@ -1134,7 +1159,7 @@ const Openings=(()=>{
    }
    if(requested==='learn'&&freshLines.length)return train(list,false);
    if(requested==='review'&&ready.length)return train(list,true);
-   const learnAction=btn(learn+' · '+freshLines.length,()=>train(list,false),!ready.length&&!!freshLines.length);
+   const learnAction=btn(freshLines.length&&freshLines.every(y=>y.article)?read:learn+' · '+freshLines.filter(x=>!x.article).length,()=>train(list,false),!ready.length&&!!freshLines.length);
    learnAction.disabled=!freshLines.length;
    controls.append(learnAction);
    const review=btn((ready.length?daily:T('复习已学','複習已學','Review learned'))+' · '+(ready.length||learned.length),()=>{
@@ -1272,7 +1297,7 @@ const Openings=(()=>{
    const search=make('input');search.placeholder=T('查找章节或走法','尋找章節或走法','Find chapter or moves');search.value=term;
    const rows=div('study-rows'),filters=div('ac-filters');
    let filter=()=>true;
-   for(const [caption,test] of [[T('全部','全部','All'),()=>true],[T('未学','未學','New'),unseen],[daily,due],[T('已学','已學','Learned'),y=>state(y).due&&!state(y).paused],[T('已暂停','已暫停','Paused'),y=>state(y).paused]]){
+   for(const [caption,test] of [[T('全部','全部','All'),()=>true],[T('未学','未學','New'),x=>unseen(x)||unread(x)],[daily,due],[T('已学','已學','Learned'),y=>(state(y).due||state(y).readAt)&&!state(y).paused],[T('已暂停','已暫停','Paused'),y=>state(y).paused]]){
      const chip=btn(caption,()=>{filter=test;for(const child of filters.children)child.setAttribute('aria-pressed',String(child===chip));draw()});
      chip.setAttribute('aria-pressed',String(!filters.children.length));filters.append(chip)
    }
@@ -1290,7 +1315,7 @@ const Openings=(()=>{
          count++;
          const x=items[0],r=state(x),a=btn(name,()=>{if(shelfGroup)begin(x,'read');else{shelfGroup=name;term='';show()}});a.classList.add('study-name');
          const line=row(make('small','ac-index',String(ordinal).padStart(2,'0')),a);line.classList.add('ac-entry');
-         if(!shelfGroup){const n=queue(items,true).length,trainable=items.filter(y=>steps(y).length);line.append(label(trainable.length?trainable.filter(y=>state(y).due).length+' / '+trainable.length:read));if(n)line.append(btn(daily+' '+n,()=>train(items,true)))}
+         if(!shelfGroup){const n=queue(items,true).length,trainable=items.filter(y=>steps(y).length||y.article);line.append(label(trainable.length?trainable.filter(y=>state(y).due||state(y).readAt).length+' / '+trainable.length:read));if(n)line.append(btn(daily+' '+n,()=>train(items,true)))}
          else{
            line.classList.add('reader-entry');const sample=x.line.map((m,i)=>moveText(m,i,x.fen,i===0)).join(' ');
            a.append(make('small','',(book.side==='b'?'● ':'○ ')+sample));
@@ -1867,12 +1892,13 @@ const Openings=(()=>{
    const cat=catalog(selected),resume=restoreCheckpoint(selected,cat);
    const practice=cat.lines.filter(x=>(selected.allMoves?x.all:x.moves).length&&!selected.progress?.[x.key]?.paused);
    const count=practice.filter(x=>!selected.progress?.[x.key]?.due).length;
+   const articles=cat.lines.filter(x=>x.article&&!selected.progress?.[x.key]?.readAt&&!selected.progress?.[x.key]?.paused).length;
    const dueDates=practice.map(x=>C.reviewDate(selected.progress?.[x.key]||{},selected.allMoves?x.all:x.moves)).filter(Boolean);
    description.textContent=selected.name;description.title=selected.name;
    const openMode=action=>{book=selected;data.active=data.books.indexOf(selected);open(action)};
    const reviewResume=restoreCheckpoint(selected,cat,true);
-   const learn=button(resume?t('resume'):Studio.L('学习','學習','Learn','Studovat','Opiskele','Учить','Nauka','Lernen','学習')+(count?' · '+count:''),()=>openMode(resume?'resume':'learn'),'eg-learn');
-   learn.disabled=!count&&!resume;
+   const learn=button(resume?t('resume'):!count&&articles?StudyCoach.t('read'):Studio.L('学习','學習','Learn','Studovat','Opiskele','Учить','Nauka','Lernen','学習')+(count?' · '+count:''),()=>openMode(resume?'resume':'learn'),'eg-learn');
+   learn.disabled=!count&&!articles&&!resume;
    const review=button('',()=>openMode(reviewResume?'resume-review':'review'),'eg-review');
    box.replaceChildren(learn,review);
    if(books.length>1){

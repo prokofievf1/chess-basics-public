@@ -402,3 +402,5 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 .opening-options footer{justify-content:flex-end;border-top:1px solid var(--directory-line)}
 #course .ac-context .ac-preferences{width:36px;min-height:40px;padding:0;font-size:21px;color:var(--directory-muted);background:none;box-shadow:none;border:0;flex-shrink:0}
 @media(max-width:480px){.opening-options .ac-option-tabs,.opening-options footer{padding-inline:10px}.opening-options section{padding-inline:14px}.opening-options button.ac-pref-tab{font-size:14px;padding-inline:5px}}
+#course .ac-article-nav{justify-content:space-between}
+#course .ac-article-nav .button{margin-inline-start:auto}
