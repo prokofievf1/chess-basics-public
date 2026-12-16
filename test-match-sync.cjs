@@ -59,7 +59,12 @@ await b.waitForSelector('.round-meter');
 await b.getByText('显示走法',{exact:true}).click();
 await b.locator('.round-next').click();
 assert.equal(await b.locator('.round-score').innerText(),'0 / 1');
-await b.locator('.round-summary button').first().click();
+await b.locator('.round-dots button.again').click();
+await b.waitForSelector('.match-line');
+assert.equal(await b.evaluate(()=>ground.getFen()),await b.evaluate(()=>Object.values(saved.matchReviews['chess:abc'].items)[0].fen.split(' ')[0]));
+await b.locator('.course-heading button').click();
+assert.equal(await b.locator('.round-score').innerText(),'0 / 1');
+await b.locator('.round-summary > button').first().click();
 await b.evaluate(()=>saved.autoAdvance=true);
 const bb=await b.locator('cg-board').boundingBox();
 for(const i of [0,2])await b.mouse.click(bb.x+(move.charCodeAt(i)-96.5)*bb.width/8,bb.y+(8.5-Number(move[i+1]))*bb.height/8);
@@ -103,7 +108,12 @@ for(let i=0;i<10;i++){
 }
 assert.equal(await a.locator('.round-score').innerText(),'0 / 10');
 assert.equal(await a.locator('cg-board').count(),0);
-console.log('PASS 10 distinct unsolved positions, end of queue');
+await a.locator('.round-dots button').nth(3).click();
+await a.locator('.round-browse button').last().click();
+assert.equal(await a.locator('.round-meter').getAttribute('value'),'5');
+await a.locator('.course-heading button').click();
+assert.equal(await a.locator('.round-score').innerText(),'0 / 10');
+console.log('PASS 10 distinct unsolved positions, end of queue, read-only replay');
 assert(!errors.length);
 console.log('PASS real Stockfish, isolated browsers, mock transport, PGN privacy, retry and solved in both directions')
 }finally{await browser.close();server.close()}})()

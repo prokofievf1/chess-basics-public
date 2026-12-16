@@ -1,6 +1,49 @@
 'use strict';
 const GameReview=(()=>{
- const T=(a,b,c)=>[a,b][language]||c;
+ const reviewLabels={
+   "Incomplete. Retry":["Nedokončeno. Zkuste to znovu","Kesken. Yritä uudelleen","Не завершено. Повторите попытку","Nie ukończono. Spróbuj ponownie","Unvollständig. Erneut versuchen","未完了です。もう一度お試しください"],
+   "Or enter the player name and import a PGN":["Nebo zadejte jméno hráče a importujte PGN","Tai syötä pelaajan nimi ja tuo PGN","Или введите имя игрока и импортируйте PGN","Możesz też wpisać nazwę gracza i zaimportować PGN","Oder Spielernamen eingeben und PGN importieren","プレイヤー名を入力して PGN を読み込むこともできます"],
+   "Please wait before retrying":["Chvíli počkejte a zkuste to znovu","Odota hetki ja yritä uudelleen","Немного подождите и повторите попытку","Poczekaj chwilę i spróbuj ponownie","Kurz warten und erneut versuchen","少し待ってから再試行してください"],
+   "games scanned":["analyzovaných partií","analysoitua peliä","партий проверено","przeanalizowanych partii","Partien geprüft","局を解析"],
+   "blunders":["hrubých chyb","vakavaa virhettä","грубых ошибок","poważnych błędów","grobe Fehler","件の悪手"],
+   "skipped":["přeskočeno","ohitettua","пропущено","pominiętych","übersprungen","局をスキップ"],
+   "Engine interrupted":["Analýza přerušena","Analyysi keskeytyi","Анализ прерван","Analiza przerwana","Analyse unterbrochen","解析が中断されました"],
+   "No games with player names":["Nenalezeny partie se jmény hráčů","Pelaajien nimiä ei löytynyt peleistä","Нет партий с именами игроков","Brak partii z nazwami graczy","Keine Partien mit Spielernamen","プレイヤー名のある対局が見つかりません"],
+   "Loading games…":["Načítání partií…","Ladataan pelejä…","Загрузка партий…","Wczytywanie partii…","Partien werden geladen…","対局を読み込み中…"],
+   "Paused":["Pozastaveno","Keskeytetty","Приостановлено","Wstrzymano","Pausiert","一時停止中"],
+   "Available history checked":["Dostupná historie zkontrolována","Saatavilla olevat pelit tarkistettu","Доступные партии проверены","Sprawdzono dostępne partie","Verfügbare Partien geprüft","取得できた対局の確認が完了しました"],
+   "Scanning":["Kontrola","Tarkistetaan","Проверка","Sprawdzanie","Prüfung läuft","確認中"],
+   "mistakes":["chyb","virhettä","ошибок","błędów","Fehler","件のミス"],
+   "Review":["Opakovat","Kertaa","Повторить","Powtórz","Wiederholen","復習"],
+   "Check username":["Zkontrolujte uživatelské jméno","Tarkista käyttäjänimi","Проверьте имя пользователя","Sprawdź nazwę użytkownika","Benutzernamen prüfen","ユーザー名を確認してください"],
+   "One-time code":["Jednorázový kód","Kertakäyttökoodi","Одноразовый код","Kod jednorazowy","Einmalcode","ワンタイムコード"],
+   "Connect":["Připojit","Yhdistä","Подключить","Połącz","Verbinden","連携"],
+   "Open this link in your browser, then paste the one-time code here.":["Otevřete odkaz v prohlížeči a sem vložte jednorázový kód.","Avaa linkki selaimessa ja liitä kertakäyttökoodi tähän.","Откройте ссылку в браузере и вставьте сюда одноразовый код.","Otwórz link w przeglądarce i wklej tutaj kod jednorazowy.","Link im Browser öffnen und den Einmalcode hier einfügen.","ブラウザでリンクを開き、ワンタイムコードをここに貼り付けてください。"],
+   "Authorize Lichess":["Propojit s Lichess","Yhdistä Lichess-tili","Подключить Lichess","Połącz z Lichess","Lichess verbinden","Lichess と連携"],
+   "Missed mates":["Přehlédnuté maty","Huomaamatta jääneet matit","Упущенные маты","Przeoczone maty","Verpasste Matts","逃したメイト"],
+   "Mate defence":["Obrana proti matu","Matin torjunta","Защита от мата","Obrona przed matem","Mattabwehr","メイトを防ぐ"],
+   "Opening mistakes":["Chyby v zahájení","Avausvirheet","Ошибки в дебюте","Błędy w debiucie","Eröffnungsfehler","序盤のミス"],
+   "Middlegame mistakes":["Chyby ve střední hře","Keskipelivirheet","Ошибки в миттельшпиле","Błędy w grze środkowej","Mittelspielfehler","中盤のミス"],
+   "Endgame mistakes":["Chyby v koncovce","Loppupelivirheet","Ошибки в эндшпиле","Błędy w końcówce","Endspielfehler","終盤のミス"],
+   "Synced players":["Synchronizovaní hráči","Synkronoidut pelaajat","Синхронизированные игроки","Zsynchronizowani gracze","Synchronisierte Spieler","同期済みのプレイヤー"],
+   "Player username":["Uživatelské jméno hráče","Pelaajan käyttäjänimi","Имя игрока","Nazwa gracza","Spielername","プレイヤー名"],
+   "Scan all games":["Prověřit všechny partie","Tarkista kaikki pelit","Проверить все партии","Sprawdź wszystkie partie","Alle Partien prüfen","全対局を確認"],
+   "Resume scan":["Pokračovat v kontrole","Jatka tarkistusta","Продолжить проверку","Wznów sprawdzanie","Prüfung fortsetzen","確認を再開"],
+   "Import game PGN":["Importovat partii z PGN","Tuo peli PGN-tiedostosta","Импорт партии из PGN","Importuj partię z PGN","PGN importieren","対局の PGN を読み込む"],
+   "Due mistakes":["Chyby k opakování","Kerrattavat virheet","Ошибки к повторению","Błędy do powtórki","Fällige Fehler","復習するミス"],
+   "Check new games on launch":["Při spuštění zkontrolovat nové partie","Tarkista uudet pelit käynnistettäessä","Проверять новые партии при запуске","Sprawdzaj nowe partie przy uruchomieniu","Beim Start neue Partien prüfen","起動時に新しい対局を確認"],
+   "Deep scan every move (slower)":["Podrobně analyzovat každý tah (pomalejší)","Analysoi jokainen siirto tarkasti (hitaampi)","Глубокий анализ каждого хода (медленнее)","Dogłębna analiza każdego ruchu (wolniej)","Jeden Zug gründlich prüfen (langsamer)","全手を詳しく解析（低速）"],
+   "Pause scan":["Pozastavit kontrolu","Keskeytä tarkistus","Приостановить проверку","Wstrzymaj sprawdzanie","Prüfung pausieren","確認を一時停止"],
+   "Exercises and progress sync. Original files stay on this device.":["Úlohy a postup se synchronizují. Původní soubory zůstávají na tomto zařízení.","Tehtävät ja edistyminen synkronoidaan. Alkuperäiset tiedostot jäävät tälle laitteelle.","Упражнения и прогресс синхронизируются. Исходные файлы остаются на устройстве.","Ćwiczenia i postępy są synchronizowane. Pliki źródłowe zostają na tym urządzeniu.","Aufgaben und Fortschritt werden synchronisiert. Die Originaldateien bleiben auf diesem Gerät.","問題と進捗は同期されます。元のファイルはこの端末に残ります。"],
+   "Finished standard games only. Results stay on this device. Keep the app open while scanning.":["Pouze dokončené partie klasického šachu. Výsledky zůstanou v zařízení. Během kontroly aplikaci nezavírejte.","Vain päättyneet tavalliset shakkipelit. Tulokset jäävät tälle laitteelle. Pidä sovellus auki tarkistuksen ajan.","Только завершённые партии по обычным правилам. Результаты остаются на устройстве. Не закрывайте приложение до конца проверки.","Tylko zakończone partie zwykłych szachów. Wyniki pozostają na urządzeniu. Nie zamykaj aplikacji podczas analizy.","Nur beendete Partien nach Standardregeln. Ergebnisse bleiben auf diesem Gerät. Die App während der Prüfung geöffnet lassen.","終了した通常のチェスの対局のみ対象です。結果は端末に保存されます。確認中はアプリを閉じないでください。"],
+   "Please retry":["Zkuste to znovu","Yritä uudelleen","Повторите попытку","Spróbuj ponownie","Erneut versuchen","もう一度お試しください"],
+   "Try again":["Zkuste jiný tah","Kokeile toista siirtoa","Попробуйте другой ход","Spróbuj innego ruchu","Anderen Zug versuchen","別の手を試しましょう"],
+   "Draw":["Remíza","Tasapeli","Ничья","Remis","Remis","引き分け"],
+   "Find a better move than in the game.":["Najděte lepší tah, než jaký se hrál v partii.","Etsi pelissä tehtyä siirtoa parempi siirto.","Найдите ход сильнее сыгранного в партии.","Znajdź lepszy ruch niż w partii.","Finde einen besseren Zug als in der Partie.","実戦より良い手を見つけましょう。"],
+   "Played":["V partii","Pelattu","В партии","W partii","Gespielt","実戦"],
+   "Best":["Nejlepší","Paras","Лучший ход","Najlepszy ruch","Bester Zug","最善手"]
+ };
+ const T=(a,b,c)=>[a,b][language]||reviewLabels[c]?.[language-3]||c;
  const loginLabel=()=>['登录','登入','Sign in','Přihlásit','Kirjaudu','Войти','Zaloguj','Anmelden','ログイン'][language];
  const title=()=>['错题复习','錯題複習','Mistake review','Opakování chyb','Virheiden kertaus','Повторение ошибок','Powtórka błędów','Fehlertraining','ミスの復習'][language];
  const site='https://prokofievf1.github.io/chess-basics-public/';
@@ -333,13 +376,31 @@ const GameReview=(()=>{
    const label=words(),box=make('section','match-wrap round-summary'),miss=round.queue.filter(q=>round.help.has(q));
    box.append(make('h1','',label[1]),make('strong','round-score',String(round.queue.length-miss.length)+' / '+round.queue.length),make('p','',label[2]));
    const dots=make('div','round-dots');
-   round.queue.forEach((q,i)=>dots.append(make('span',round.help.has(q)?'again':'clean',(i+1)+(round.help.has(q)?' ↻':' ✓'))));
+   round.queue.forEach((q,i)=>{
+     const missed=round.help.has(q);
+     const replay=btn((i+1)+(missed?' ↻':' ✓'),()=>reviewPosition(i));
+     replay.className=missed?'again':'clean';
+     replay.title=T('回看','回看','Review')+' · '+(i+1)+' · '+q.opponent;
+     dots.append(replay)
+   });
    box.append(dots);
    if(miss.length)box.append(btn(label[3]+' · '+miss.length,()=>startRound(miss),true));
    box.append(btn(label[4],()=>startRound(),!miss.length),btn(label[5],()=>open()),btn(label[6],showHub));
    app.append(box)
  }
- function back(){if(selected)open();else showHub()}
+ function reviewPosition(index){
+   const q=round.queue[index];
+   if(!q||round.index!==round.queue.length)return;
+   round.viewed=index;selected=q;solved=true;notice='';
+   pv=q.best.moves;cursor=0;render()
+ }
+ function back(){
+   if(round?.viewed!=null){
+     const idx=round.viewed;delete round.viewed;
+     selected=null;render();
+     app.querySelectorAll('.round-dots button')[idx]?.focus()
+   }else if(selected)open();else showHub()
+ }
 
  function open(train=false){round=null;mode='match-review';selected=null;if(profile&&!running)reconcile(profile,snapshot(profile));if(train===true&&!running&&!connecting&&profile?.puzzles.length)return startRound();render();if(train===true&&!profile&&report)report.dataset.train="1"}
  async function connect(network,name,files){
@@ -478,7 +539,8 @@ const GameReview=(()=>{
  function exercise(){
    app.className='course-screen engine-studio lab127 review127';
    const q=selected,b=new Chess(q.fen),header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel');
-   header.append(make('h1','','vs '+q.opponent),btn('← '+(round?words()[5]:title()),()=>open()));
+   const reviewing=round?.viewed!=null;
+   header.append(make('h1','','vs '+q.opponent),btn('← '+(reviewing?words()[1]:round?words()[5]:title()),back));
    grid.append(holder,panel);app.append(header,grid);
    for(const u of pv.slice(0,cursor))playUci(b,u);
    const color=q.side==='w'?'white':'black';
@@ -505,8 +567,8 @@ const GameReview=(()=>{
    }}}});
    panel.append(make('h2','',title()),make('p','',(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+ (b.isCheckmate()?StudyCoach.t('mate'):b.isDraw()?T('和棋','和棋','Draw'):turnText(b.turn()))),make('strong','',notice));
    if(round){
-     const n=round.index+1,total=round.queue.length;
-     const meter=make('progress','round-meter');meter.value=round.index+Number(solved);meter.max=total;
+     const n=(round.viewed??round.index)+1,total=round.queue.length;
+     const meter=make('progress','round-meter');meter.value=reviewing?n:round.index+Number(solved);meter.max=total;
      panel.querySelector('h2').textContent=title()+' · '+n+' / '+total;panel.prepend(meter)
    }
    if(!solved){
@@ -520,19 +582,27 @@ const GameReview=(()=>{
        mode='analysis';render()};
      tools.append(make('strong','',score(q.best)),make('small','','Stockfish'),btn(t('analyze'),inspect));
      panel.prepend(tools);
-     if(round){
+     if(reviewing){
+       const nav=make('div','review-nav round-browse');
+       for(const delta of [-1,1]){
+         const target=round.viewed+delta;
+         const link=btn(delta<0?'‹ '+round.viewed:(target+1)+' ›',()=>reviewPosition(target));
+         link.hidden=!round.queue[target];nav.append(link)
+       }
+       if(round.queue.length>1)tools.after(nav)
+     }else if(round){
        const go=btn(round.index+1===round.queue.length?words()[7]:t('next'),advanceRound,true);
        go.classList.add('round-next');tools.after(go)
      }
      for(const [label,line] of [[T('实战','實戰','Played'),q.played],[T('推荐','推薦','Best'),q.best]]){
        const row=make('div','match-line'),board=new Chess(q.fen);row.append(make('strong','',label+' '+score(line)));
-       line.moves.slice(0,12).forEach((u,i)=>{playUci(board,u);row.append(btn(((i+(q.side==='b'?1:0))%2===0?Number(q.fen.split(' ')[5])+Math.floor((i+1)/2)+'. ':i===0?'… ':'')+board.history().at(-1),()=>{pv=line.moves;cursor=i+1;render()},pv===line.moves&&cursor===i+1))});panel.append(row)
+       line.moves.slice(0,12).forEach((u,i)=>{playUci(board,u);row.append(btn(((i+(q.side==='b'?1:0))%2===0?Number(q.fen.split(' ')[5])+Math.floor((i+1)/2)+'. ':i===0?q.fen.split(' ')[5]+'... ':'')+board.history().at(-1),()=>{pv=line.moves;cursor=i+1;render()},pv===line.moves&&cursor===i+1))});panel.append(row)
      }
      const nav=make('div','review-nav');
      for(const [glyph,n] of [['⏮',0],['‹',cursor-1],['›',cursor+1],['⏭',pv.length]]){
        const key=btn(glyph,()=>{cursor=n;render()});key.disabled=n<0||n>pv.length||n===cursor;nav.append(key)
      }
-     panel.append(nav,btn(StudyCoach.t('tryAgain'),()=>practice(q)));
+     panel.append(nav);if(!reviewing)panel.append(btn(StudyCoach.t('tryAgain'),()=>practice(q)));
      const next=profile.puzzles.find(a=>!a.done&&a!==q);
      if(!round&&next)panel.append(btn(t('next'),()=>practice(next),true))
    }
