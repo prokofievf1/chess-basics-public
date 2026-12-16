@@ -33,6 +33,9 @@ for(const id of ['plan_hole~8','posChapter0Test']){
    assert.ok(await p.locator('.plan-options').isHidden());
    await p.click('#hint');
    assert.ok(await p.locator('.plan-options').isVisible());
+   await p.click('#appearance');await p.locator('#language').selectOption('6');await p.click('#settings-close');
+   assert.ok(await p.locator('.plan-options').isVisible());
+   assert.equal(await act('assisted'),true);
  }
  await play(u);
  assert.equal(await act('solved'),true);

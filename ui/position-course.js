@@ -335,7 +335,9 @@ eLever_27:[
    }
    panel.append(make('p','plan-source',caption(q)),make('small','plan-instruction',text(['比较候选着，找出符合计划的实战着法。','比較候選著，找出符合計畫的實戰著法。','Compare the candidates. Find the game move that fits the plan.'])),candidates)
    if(independent(q)){
-     candidates.dataset.clue='0';candidates.hidden=true;candidates.previousElementSibling.hidden=true
+     candidates.dataset.clue='0';candidates.hidden=true;candidates.previousElementSibling.hidden=true;
+     panel.captureView=()=>({clue:Number(candidates.dataset.clue)});
+     panel.restoreView=state=>{for(let i=0;i<state.clue;i++)clue(q)}
    }
  }
  function alternatives(q){
@@ -464,6 +466,13 @@ eLever_27:[
    const rank=x=>x.path[0]===chosen?2:authorMove(q,x.path[0])?1:0;
    optionsToCompare.sort((a,b)=>rank(b)-rank(a));
    if(optionsToCompare.length)compareLines(q,panel,line,step,optionsToCompare.slice(0,3),played);
+   const selected=box=>box?[...box.children].findIndex(n=>n.getAttribute('aria-pressed')==='true'):-1;
+   const tabs=panel.querySelector('.plan-compare'),alternate=panel.querySelector('.plan-alternative');
+   panel.captureView=()=>({tab:selected(tabs),step:selected(line.hidden?alternate:line),initial:$('task-side').hidden});
+   panel.restoreView=state=>{
+     if(state.tab>=0)tabs?.children[state.tab]?.click();
+     if(!state.initial)(line.hidden?alternate:line)?.children[state.step]?.click()
+   };
  }
  function groupRows(contents,ids){
    if(!sets[ids[0]])return;

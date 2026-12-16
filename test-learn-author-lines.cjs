@@ -31,5 +31,10 @@ assert.match(await p.locator('#feedback').innerText(),/e7/);
 await trigger('plan_pCenter~8',0,'e4g2');
 await p.locator('.plan-alternative button').last().click();
 assert.ok(await p.locator('.plan-alternative button').count()>=5);
+const pos=await act("ground.getFen()");
+await p.click('#appearance');await p.locator('#language').selectOption('7');await p.click('#settings-close');
+assert.equal(await act('ground.getFen()'),pos);
+assert.equal(await p.locator('.plan-alternative button').last().getAttribute('aria-pressed'),'true');
+assert.equal(await act('scores[number]'),10);
 console.log('PASS game move, Botvinnik annotation, mirrored alternative and eight-ply attack');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})
