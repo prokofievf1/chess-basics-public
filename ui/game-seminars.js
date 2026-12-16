@@ -227,15 +227,25 @@ const GameSeminars=(()=>{
  const key=(c,p)=>[c[1],c[2],p].join('-');
  const decisions=c=>Array.from({length:Math.ceil((c[4]-c[2])/2)},(_,i)=>c[2]+2*i);
  const pending=c=>decisions(c).filter(p=>saved.seminarMoves?.[key(c,p)]?.pending);
- function recordDecision(p,solved){
+ const mateNotes={
+   '35:d5#':'d5 和 d6 都腾出 d7。c8 的象沿 d7、e6、f5 将军，f6 的后控制 f4 和 g5。|d5 和 d6 都騰出 d7。c8 的象沿 d7、e6、f5 將軍，f6 的后控制 f4 和 g5。|Both d5 and d6 clear d7. The bishop checks along c8–d7–e6–f5, and the queen on f6 covers f4 and g5.|d5 i d6 uvolňují d7. Střelec šachuje po diagonále c8–d7–e6–f5 a dáma z f6 kryje f4 a g5.|Sekä d5 että d6 vapauttavat d7:n. Lähetti shakkaa viistolla c8–d7–e6–f5 ja daami f6:sta hallitsee ruutuja f4 ja g5.|И d5, и d6 освобождают d7. Слон даёт шах по диагонали c8–d7–e6–f5, а ферзь с f6 держит f4 и g5.|Zarówno d5, jak i d6 zwalnia d7. Goniec szachuje po przekątnej c8–d7–e6–f5, a hetman z f6 kontroluje f4 i g5.|d5 und d6 räumen beide d7. Der Läufer gibt über c8–d7–e6–f5 Schach, die Dame auf f6 deckt f4 und g5.|d5 も d6 も d7 を空けます。ビショップは c8–d7–e6–f5 の対角線でチェックし、f6 のクイーンが f4 と g5 を押さえます。',
+   '47:Qf7#':'马在 d6 保护 f7，后贴着王将军，无法垫子。实战绕道 h7，白方其实可以直接将杀。|馬在 d6 保護 f7，后貼著王將軍，無法墊子。實戰繞道 h7，白方其實可以直接將殺。|The d6 knight guards f7. The queen checks at point-blank range, so nothing can interpose. The game went via h7, but White can mate immediately.|Jezdec d6 kryje f7. Šach dámou zblízka nelze přikrýt. V partii se hrálo přes h7, ale bílý může matovat hned.|Ratsu d6 suojaa f7:ää. Daami shakkaa viereisestä ruudusta, joten väliin ei pääse. Pelissä edettiin h7:n kautta, mutta valkea voi tehdä matin heti.|Конь d6 защищает f7. Ферзь шахует вплотную, закрыться нельзя. В партии белые пошли через h7, но можно сразу поставить мат.|Skoczek d6 broni f7. Hetman szachuje z sąsiedniego pola, więc nie da się zasłonić. W partii białe zagrały przez h7, ale mogły matować od razu.|Der Springer d6 deckt f7. Gegen das Schach der Dame aus nächster Nähe kann Schwarz nichts dazwischenziehen. In der Partie nahm Weiß den Umweg über h7.|d6 のナイトが f7 を守ります。隣からのチェックには合駒ができません。実戦では h7 を経由しましたが、すぐにメイトできます。',
+   '26:Qe6#':'后在 e6 由 g8 的象保护，在 c7 则由 d5 的马保护。两个落点都能将杀。|后在 e6 由 g8 的象保護，在 c7 則由 d5 的馬保護。兩個落點都能將殺。|The g8 bishop protects the queen on e6. On c7 the d5 knight protects her instead. Both moves are mate.|Na e6 dámu kryje střelec g8, na c7 jezdec d5. Oba tahy dávají mat.|Ruudussa e6 daamia suojaa lähetti g8, ruudussa c7 ratsu d5. Molemmat siirrot tekevät matin.|На e6 ферзя защищает слон g8, а на c7 — конь d5. Оба хода дают мат.|Na e6 hetmana broni goniec g8, a na c7 skoczek d5. Oba ruchy dają mata.|Auf e6 deckt der Läufer g8 die Dame, auf c7 der Springer d5. Beide Züge setzen matt.|e6 では g8 のビショップが、c7 では d5 のナイトがクイーンを守ります。どちらもメイトです。'
+ };
+ function recordDecision(p,solved,mate=''){
    const records=saved.seminarMoves??={},id=key(current,p),old=records[id]||{};
-   records[id]={pending:!solved,last:Date.now(),solved:(old.solved||0)+Number(solved),misses:(old.misses||0)+Number(!solved)};
+   records[id]={mate:mate||old.mate||'',pending:!solved,last:Date.now(),solved:(old.solved||0)+Number(solved),misses:(old.misses||0)+Number(!solved)};
    remember()
  }
  function status(c){
    const n=pending(c).length;
    if(n)return ' · ↻ '+n;
-   return decisions(c).every(p=>saved.seminarMoves?.[key(c,p)]?.solved)?' · ✓':''
+   for(const p of decisions(c)){
+     const step=saved.seminarMoves?.[key(c,p)];
+     if(!step?.solved)return '';
+     if(step.mate)break
+   }
+   return ' · ✓'
  }
  let results=new Map(),blindReplay=false;
  let current,ply,branch,shown,pick,checkpoint,testing,hinted,assistedStep,retrying;
@@ -244,7 +254,7 @@ const GameSeminars=(()=>{
  function savePractice(){
    if(!direct)return;
    const byGame=saved.seminarPractice??={};
-   byGame[practiceKey(current)]={at:checkpoint,first:[...results],updated:Date.now(),retrying,done:shown&&!!pick&&!pending(current).length&&(retrying||checkpoint+2>=current[4])};
+   byGame[practiceKey(current)]={at:checkpoint,first:[...results],updated:Date.now(),retrying,assisted:!shown&&assistedStep,hinted:!shown&&hinted,done:shown&&!!pick&&!pending(current).length&&(retrying||checkpoint+2>=current[4]||pick.endsWith('#'))};
    remember()
  }
  function open(c,learn=false){
@@ -255,7 +265,7 @@ const GameSeminars=(()=>{
      const last=saved.seminarPractice?.[practiceKey(c)];
      if(last&&!last.done&&decisions(c).includes(last.at)){
        results=new Map((last.first||[]).filter(pair=>Array.isArray(pair)&&decisions(c).includes(pair[0])&&typeof pair[1]==='boolean'));
-       retrying=!!last.retrying;
+       retrying=!!last.retrying;assistedStep=!!last.assisted;hinted=!!last.hinted;
        checkpoint=ply=last.at
      }
    }
@@ -340,14 +350,16 @@ const GameSeminars=(()=>{
    function reveal(san){
      if(shown||ply!==checkpoint)return;
      pick=san;
-     if(san!==main[checkpoint+1].m.san)markAssisted();
+     const different=san!==main[checkpoint+1].m.san;
+     const mate=different&&san.endsWith('#')&&new Chess(puzzle().move(san).after).isCheckmate();
+     if(different&&!mate)markAssisted();
      else if(!assistedStep){
        if(!results.has(checkpoint))results.set(checkpoint,true);
-       recordDecision(checkpoint,true)
+       recordDecision(checkpoint,true,mate?san:'')
      }
-     if(san&&san!==main[checkpoint+1].m.san){paintPanel();return}
+     if(san&&different&&!mate){paintPanel();return}
      shown=true;ply=checkpoint+1;branch=-1;
-     if(direct&&san&&!retrying&&checkpoint+2<end){
+     if(direct&&san&&!mate&&!retrying&&checkpoint+2<end){
        quiz(checkpoint+2);savePractice();return
      }
      savePractice();paintPanel()}
@@ -360,7 +372,13 @@ const GameSeminars=(()=>{
      dlg.oncancel=()=>jump(checkpoint);dlg.showModal()
    }
    const color=main[at].fen.split(' ')[1];
-   const state=()=>branch===-1?main:variations[branch];
+   const mating=()=>testing&&shown&&pick.endsWith('#')&&pick!==main[checkpoint+1].m.san;
+   const state=()=>{
+     if(branch!==-1)return variations[branch];
+     if(!mating())return main;
+     const m=puzzle().move(pick);
+     return [...main.slice(0,checkpoint+1),{m,fen:m.after}]
+   };
    ground=LocalChessground.Chessground(boardBox,{fen:state()[ply].fen,viewOnly:false,premovable:{enabled:false},autoCastle:false,movable:{free:false,events:{after:guess}},orientation:color==='w'?'white':'black',coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:true,duration:185}});
    function jump(index,which=-1){
      branch=which;ply=Math.min(index,testing?(shown?checkpoint+1:checkpoint):Infinity);
@@ -414,7 +432,7 @@ const GameSeminars=(()=>{
        const steps=decisions(current);
        panel.append(make('small','study-round',retrying&&unresolved.length?word('retryMoves')+' · '+unresolved.length:(steps.indexOf(checkpoint)+1)+' / '+steps.length))
      }
-     const focus=main[checkpoint+1].m;
+     const focus=mating()?state()[checkpoint+1].m:main[checkpoint+1].m;
      const question=checkpoint!==at?word('next').replace('@',main[checkpoint].m.san):
        language<3?tr(ask):askAt(pos);
      if(direct&&checkpoint>at&&!retrying){
@@ -434,7 +452,7 @@ const GameSeminars=(()=>{
        const help=button(hinted?tr(words.show):t('hint'),()=>{
          if(ply!==checkpoint)return;
          if(hinted)return reveal('');
-         markAssisted();hinted=true;paintPanel()
+         hinted=true;markAssisted();paintPanel()
        },'button button-empty recall-help');
        if(direct)nav.append(help);
        else panel.append(help)
@@ -445,12 +463,15 @@ const GameSeminars=(()=>{
          panel.append(make('h3','',(pick?'✓ ':'')+focus.san));
          if(!pick){
            panel.append(button(word('tryAgain'),()=>quiz(checkpoint,retrying,true),'button recall-again'));
-         }else if(!retrying&&checkpoint+2<end){
+         }else if(!mating()&&!retrying&&checkpoint+2<end){
            const reply=main[checkpoint+2].m;
            panel.append(make('p','lesson-reason',reply.san+' · '+StudyCoach.details(reply).text));
            panel.append(button(t('next'),()=>quiz(checkpoint+2),'button'))
          }else{
-           if(!retrying||(!unresolved.length&&decisions(current).every(p=>saved.seminarMoves?.[key(current,p)]?.solved)))panel.append(make('p','',why));
+           if(mating()){
+             const detail=mateNotes[g+':'+pick];
+             if(detail)panel.append(make('p','lesson-reason mate-note',tr(detail)))
+           }else if(!retrying||(!unresolved.length&&decisions(current).every(p=>saved.seminarMoves?.[key(current,p)]?.solved)))panel.append(make('p','',why));
            if(unresolved.length){
              const restart=unresolved.find(p=>p>checkpoint)??unresolved[0];
              panel.append(button(word('retryMoves')+' · '+unresolved.length,()=>{quiz(restart,true);savePractice()},'button retry-moves'))
