@@ -45,5 +45,12 @@ await back(false);assert.equal(await book.getAttribute('aria-pressed'),'true');
 await back(false);assert.equal(await book.getAttribute('aria-pressed'),'false');
 assert.equal(await act('dismissStudyLayer(false)'),false);
 await back();await p.locator('.eg-menu').waitFor();
-console.log('Back navigates drawer, book, exercise and course in order');
+await back();assert.equal(await act('mode'),'endgames');
+await back();assert.equal(await act('mode'),'end-shelf');
+await back();assert.equal(await act('mode'),'hub');
+await act('menu(0)');await back();assert.equal(await act('mode'),'volume');
+await back();assert.equal(await act('mode'),'basics');
+await back();assert.equal(await act('mode'),'hub');
+await p.locator('#review-library').click();await back();assert.equal(await act('mode'),'hub');
+console.log('Back navigates drawer, book, exercise, chapter, volume, shelf and history in order');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})

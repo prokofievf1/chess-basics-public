@@ -58,7 +58,7 @@ await p.locator('.eg-compare:not(.eg-misses) .eg-variation-step').nth(2).click()
 assert.equal(await act('mode'),'endgames');
 await p.click('.eg-branch-analysis');await p.waitForFunction(()=>mode==='analysis');
 assert.deepEqual(await act('[analysis.selected,analysis.ply]'),[1,2]);
-await p.locator('.course-heading button').last().click();
+if(width<700)assert.equal(await act('dismissStudyLayer(true)'),true);else await p.locator('.course-heading button').last().click();
 await p.waitForSelector('.eg-back-line',{timeout:3500});await check(second);
 await p.click('.eg-back-line');await check(main);assert.equal(await snapshot(),done);
 await p.waitForFunction(()=>document.activeElement?.classList.contains('eg-variation-step'));

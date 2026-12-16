@@ -402,6 +402,17 @@ window.dismissStudyLayer=(mobile=false)=>{
   // Run the same shortcuts as a keyboard user. The host owns the fullscreen shortcut.
   if(!document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})))return true;
   if(!mobile)return false;
+  // Follow the same route as the on-screen Back control. In particular,
+  // analysis can have been opened from a specific branch or review result.
+  if(mode==='studyStep'&&app.querySelector('.study-next')){
+    app.querySelector('.study-next').click();return true
+  }
+  if(['analysis','library','record','menu','volume','end-shelf','basics','mistakes','help'].includes(mode)||
+      mode==='endgames'&&!app.classList.contains('learn-workspace')){
+    const back=app.querySelector(mode==='library'?'.lesson-heading > button':'.course-heading > button.button-empty');
+    if(back)back.click();else showHub();
+    return true
+  }
   if(mode==='endgames'&&app.classList.contains('learn-workspace')){
     app.querySelector('.course-heading')?.lastElementChild?.click();return true
   }
