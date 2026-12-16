@@ -1,40 +1,34 @@
 # Chess Basics
 
-Chess Basics is an offline chess course for beginners and returning players. Its **28 lessons and 5,512 exercises** take you from setting up the board to calculating tactics and playing elementary endgames. Each topic pairs a worked example with positions you can solve on the board.
+Chess Basics helps you learn to read a chess position, calculate a reply and remember the idea in your next game. Start with the rules, study a master game, or turn your own annotated PGN into a course. The installed apps include offline lessons and board analysis.
 
-[Play in your browser](https://prokofievf1.github.io/chess-basics-public/) · [Download Chess Basics for Windows, Android, or Linux](https://github.com/prokofievf1/chess-basics-public/releases/latest)
+[Play in your browser](https://prokofievf1.github.io/chess-basics-public/) · [Download Chess Basics for Windows, Android, or Linux](https://github.com/prokofievf1/chess-basics-public/releases)
 
-## Endgame training
+## Three courses for new players
 
-Study **799 positions across 14 topics**. Start with two kings and a pawn, then explore bishop diagonals, rook checks, fortresses and promotion races. Some positions appear twice with the same pieces and the opposite side to move. Play both to discover when one extra tempo changes a win into a draw.
+| Course | Chapters | What you practice |
+|---|---:|---|
+| From scratch | 7 | Learn how each piece moves, set up the board, castle, promote a pawn and find mate in one. |
+| Calculation and tactics | 40 | Spot loose pieces, count attackers and defenders, compare forcing moves and recognize mating patterns. |
+| Positional play and strategy | 18 | Judge pawn weaknesses, piece activity and space. Choose a plan and test it against the opponent’s best counterplay. |
 
-Follow a guided line, then play it twice from memory. Compare the critical move with a line that gives away the win or draw. In independent practice, try a different winning or drawing move. Where a verified branch is available, the opponent replies and you must preserve the result once more. Guided lines and specific mating or promotion tasks keep their teaching goal. Replay your last completed line from the position list. Open the analysis board to explore your own idea.
+**Learn** opens the next position or continues an unfinished line. In a worked example, follow the notes on the board and explore a variation before returning to the main line. In a puzzle, try your own move first. A hint points out the piece, and a second request shows the move. You then play it again from the original position.
 
-Scheduled reviews change the board orientation or swap colors. Retry individual missed moves and return to unfinished lessons without starting over.
+## Endgames
 
-## Opening practice
+Study **806 theoretical positions** alongside a practical course built around master games. Learn why a rook belongs behind a passed pawn, when to exchange into a pawn ending and how a single spare tempo can change the result. In practical positions, compare plans before calculating the critical line. Advanced lessons return to familiar material with harder defensive resources.
 
-Save the replies you want to remember for each color. Review a small set each day, compare your choices with master games, and revisit positions where you left your preparation. The engine can recognize a sound alternative while still asking you to recall the move you prepared.
+## Your openings
 
-Use **Openings → Games** to load games by username or PGN. If the site rejects a browser request, run `node download-games.cjs lichess USER white games.pgn` from the source folder with Node.js 22 or later. Use `chess` for Chess.com and `black` for Black. Import the file under Games. Transfer your books and review progress between devices with **PGN → Back up books** and **Restore as copies**.
+Import one or more annotated PGNs in **Opening training**. Choose your color, browse chapters and follow the notes move by move. Shared moves are taught once by default. You can also practice entire lines or add side variations to your queue.
 
-## What you’ll train
+**Review** brings back the moves that are due. If you forget one move in a long line, you can rehearse that decision without replaying the whole opening. Use **Opening database** to compare your preparation with master games or explore your own games by player and date.
 
-- **Opening preparation.** Choose a line from 3,865 named openings, try alternatives on the board, and save a repertoire for either color. Study your own annotated PGNs, review due positions, and play from any branch against the engine. Import games to see where you left your preparation and which opponent replies need an answer.
+## Learn from your games
 
-- **Rules and moves.** Set up the board, learn how each piece moves, and practice castling, en passant, promotion, check, and stalemate.
-- **Board vision and tactics.** Find undefended pieces, count attackers and defenders, and work out whether an exchange wins material. Then practice patterns such as forks, pins, skewers, discovered attacks, and removing the defender.
-- **Positional play.** Learn to turn a lead in development, a stronger pawn structure or an active piece into a plan. Compare candidate moves from master games, replay the replies and revisit the idea from a different angle. Each of the 12 strategy chapters ends with a mixed test on fresh positions.
-- **Checkmate.** Start by spotting mate in one. In longer puzzles, learn to account for king escapes, captures, blocks, and the opponent’s strongest defense.
-- **Endgames.** Practice checkmating with two rooks, a queen, a rook, or two bishops. Learn how king activity, opposition, and timing affect basic king-and-pawn endings.
+Connect Lichess, enter a Chess.com username or import games from a PGN. **Mistake review** groups critical positions into short sessions. After a session, select a question to compare your first attempt, the game continuation and Stockfish’s recommendation. Return to the scorecard or retry just the mistakes.
 
-## How you’ll learn
-
-Start by observing the position before moving a piece. Ask what the opponent is threatening, which pieces are undefended, and which checks, captures, or direct threats deserve a closer look. Compare promising moves and calculate the opponent’s strongest reply. Once you reach the end of a line, check what actually changed on the board.
-
-After a puzzle, step through the solution and compare it with the move you tried. **Solve history** lets you revisit both solved and missed puzzles. In **Analysis board**, explore your own variations or ask the bundled Stockfish engine to evaluate a position. The aim is to recognize an idea in a new position and explain why it works against a real defense.
-
-You can work at your own pace with optional hints and automatic advance. Lessons, progress, and engine analysis are available offline. Settings include a choice of 2D and 3D boards and pieces, a live preview, and nine interface and lesson languages.
+**Solve history** keeps both correct and missed exercises. You can work offline, or sign in to sync your courses and progress across devices. Online tactics and game imports require a connection.
 
 ## Install
 
