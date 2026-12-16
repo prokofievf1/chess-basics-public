@@ -11,7 +11,7 @@ try{
  const act=async s=>p.evaluate(s);
  await act("language=2;render()");
 const overview=await act(`(()=>{
-const chapters=[...Courses.list(2),...Courses.list(4)],unique=new Set();
+const chapters=[...Courses.list(2),...Courses.list(4)],unique=new Set(),distinct=Array.from({length:9},()=>new Set());
 for(const pg of chapters){
  page=pg;key=pages[page][0];mode='chapter';
  for(language=0;language<9;language++){
@@ -19,13 +19,21 @@ for(const pg of chapters){
  const goal=app.querySelector('.chapter-question')?.textContent;
  if(!goal||goal.includes('undefined'))throw Error(pg+' / '+language);
  unique.add(goal);
+ const lessons=app.querySelectorAll('.chapter-point');
+ for(let i=0;i<lessons.length-1;i++){
+   const text=lessons[i].querySelector('p')?.textContent;
+   if(!text||text.includes('undefined'))throw Error([pg,language,i]);
+   distinct[language].add(text)
+ }
+ if(language>2&&app.querySelector('.chapter-contents').textContent.includes('Chapter test'))throw Error('English fallback')
+
  if(app.querySelectorAll('.chapter-game').length<6)throw Error('Missing examples '+pg)
  }
 }
-language=2;return [chapters.length,unique.size]})()`);
+language=2;return [chapters.length,unique.size,distinct.map(x=>x.size)]})()`);
 console.log(overview);
 assert.equal(overview[0],22);
-assert(overview[1]>=190);
+assert.equal(overview[1],198);assert.deepEqual(overview[2],Array(9).fill(67));
 await act('menu(pageFor("plan_eTrade~1"))');
 await p.locator('.chapter-game').filter({hasText:'Bönsch'}).click();
 assert.equal(await act('item.study.id'),'conversion2001');
