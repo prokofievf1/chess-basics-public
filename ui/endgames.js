@@ -972,7 +972,7 @@ function train(){
  const d=data(),s=replay||d.session,q=transform(EndgameData.find(x=>x.id===s.id),s.k^1),steps=attemptSteps(q,s);
  const reading=s.kind==='read';
  const preview=!blind(s)&&!s.done&&s.kind==='learn'&&s.round===1&&s.preview;
- const b=new Chess(q.fen),history=[],at=preview==='intro'?0:preview?s.ply+1:cursor??s.ply,active=!preview&&!s.done&&cursor===null;
+ const b=new Chess(q.fen),history=[],at=preview==='intro'?0:preview?s.ply+1:cursor??s.ply,active=!preview&&!s.done&&cursor===null&&s.returnPly==null;
  for(let i=0;i<at;i++)history.push(move(b,steps[i][0]));
  const color=b.turn()==='w'?'white':'black',last=history.at(-1),expected=steps[at]?.[0];
  app.className='course-screen';
@@ -1037,6 +1037,16 @@ function train(){
    s.ply=at+2;update();return
   }
  }
+ // A different winning or drawing continuation tests the original decision,
+ // not the later positions on the model line. Keep the two boards distinct.
+ if(s.branch&&!s.branch.finish&&['learn','review','test'].includes(s.kind)){
+   const order=s.pending||plies(q),index=order.indexOf(s.branch.index);
+   if(index>=0&&index+1<order.length){
+     s.returnPly=order[index+1];
+     s.ply=attemptSteps(q,s).length;
+     update();return
+   }
+ }
  if(s.kind==='errors'){
  const completedIndex=s.branch?.index??at;
  const r=rec(q);r.errors=r.errors.filter(i=>i!==completedIndex);
@@ -1057,7 +1067,7 @@ function train(){
  s.done=true;s.ply=s.pending&&!s.branch?Math.max(...s.pending)+1:s.branch?attemptSteps(q,s).length:at+1;
  if(['learn','review'].includes(s.kind)){
  const r=rec(q),now=Date.now();
- d.records[q.id]={...r,...schedule(q,r,s,now),learned:r.learned??r.reviewed??now,replay:{k:s.k,ply:s.ply,branch:s.branch||null,misses:s.misses||[]},lastK:s.k,reviewed:now,errors:[...new Set([...(r.errors||[]),...s.errors])]};
+ d.records[q.id]={...r,...schedule(q,r,s,now),learned:r.learned??r.reviewed??now,replay:{k:s.k,ply:s.ply,branch:s.branch||null,variations:s.variations||[],misses:s.misses||[]},lastK:s.k,reviewed:now,errors:[...new Set([...(r.errors||[]),...s.errors])]};
  }
  update()
  }
@@ -1109,7 +1119,7 @@ function train(){
    return
  }
  const decisions=s.pending||plies(q);
- const completed=s.pending&&active?Math.max(0,decisions.indexOf(s.ply)):decisions.filter(i=>i<at).length;
+ const completed=s.returnPly!=null?decisions.indexOf(s.returnPly):s.pending&&active?Math.max(0,decisions.indexOf(s.ply)):decisions.filter(i=>i<at).length;
  if(!s.done&&s.kind!=='errors'){
    const progress=make('progress','eg-track');progress.max=decisions.length;progress.value=completed;progress.setAttribute('aria-label',label(s));
    panel.append(progress)
@@ -1152,6 +1162,18 @@ function train(){
    if(eligible(q,kind))actions.append(button(label({kind}),()=>start([lines[index]],kind)));
    panel.append(actions)
  }
+ if(s.returnPly!=null&&cursor===null){
+   panel.append(make('p','eg-feedback',tr('变化正确。回到主线，练习下一个局面。|變化正確。回到主線，練習下一個局面。|Correct variation. Continue from the next position in the main line.|Správná varianta. Pokračujte další pozicí v hlavní variantě.|Oikea muunnelma. Jatka päälinjan seuraavasta asemasta.|Верный вариант. Продолжите со следующей позиции основного варианта.|Poprawny wariant. Przejdź do następnej pozycji w głównym wariancie.|Richtige Variante. Weiter mit der nächsten Stellung der Hauptvariante.|正解です。本譜の次の局面に進みましょう。')));
+   left.append(button(tr('返回主线|返回主線|Back to main line|Zpět na hlavní variantu|Palaa päälinjalle|К основной линии|Wróć do wariantu głównego|Zur Hauptvariante|本譜に戻る'),()=>{
+     if(!holder.isConnected||s.returnPly==null)return;
+     s.variations??=[];
+     if(!s.variations.some(v=>v.index===s.branch.index&&v.first===s.branch.first&&v.last===s.branch.last))s.variations.push(s.branch);
+     s.ply=s.returnPly;
+     delete s.branch;delete s.returnPly;
+     if(s.round===1&&!blind(s)&&(s.study==='all'||s.ply===q.steps.length-1||s.ply===q.contrast?.[0]))s.preview='key';
+     update()
+   },'button eg-advance eg-rejoin'))
+ }
  if(s.branch&&active)panel.append(make('p','eg-feedback',tr(q.win?
  '这步也能赢。对方已经应招，继续保持胜势。|這步也能贏。對方已經應招，繼續保持勝勢。|This also wins. Find a winning move after the reply.|Tento tah také vyhrává. Udržte výhru po odpovědi.|Tämäkin voittaa. Säilytä voitto vastauksen jälkeen.|Так тоже можно выиграть. Сохраните выигрыш после ответа.|Ten ruch też wygrywa. Utrzymaj wygraną po odpowiedzi.|Auch das gewinnt. Finde nach der Antwort einen Gewinnzug.|この手でも勝てます。相手の応手後も勝ちを保ちましょう。':
  '这步也能守和。对方已经应招，再找一步守和。|這步也能守和。對方已經應招，再找一步守和。|This also draws. Hold the draw after the reply.|Tento tah také remizuje. Udržte remízu po odpovědi.|Tämäkin pitää tasapelin. Pidä se myös vastauksen jälkeen.|Этот ход тоже ведёт к ничьей. Удержите её после ответа.|Ten ruch też remisuje. Utrzymaj remis po odpowiedzi.|Auch das hält remis. Halte die Stellung nach der Antwort.|この手でも引き分けです。相手の応手後も引き分けを保ちましょう。')));
@@ -1170,7 +1192,7 @@ function train(){
  const nav=make('div','eg-bar');
  if(at)nav.append(go('上一步|上一步|Previous|Předchozí tah|Edellinen siirto|Предыдущий ход|Poprzedni ruch|Voriger Zug|前の手',()=>seek(at-1)));
  if(at<s.ply||s.done&&at<steps.length)nav.append(go('下一步|下一步|Next move|Další tah|Seuraava siirto|Следующий ход|Następny ruch|Nächster Zug|次の手',()=>seek(at+1)));
- if(!s.done&&!active)nav.append(button(tr('继续练习|繼續練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'),()=>seek(null)));
+ if(!s.done&&!active&&cursor!==null)nav.append(button(tr('继续练习|繼續練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'),()=>seek(null)));
  nav.append(go('分析局面|分析局面|Analyze|Analyzovat|Analysoi|Анализ|Analizuj|Analysieren|分析',()=>{analysis={fen:b.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:[],ply:0,selected:0};mode='analysis';render()}));panel.append(nav);
  if(replay?.kind==='test'&&replay.returnResult&&d.session?.done&&d.session.id===s.id){
    const back=button(t('result'),resume,'button button-empty eg-return-result');
@@ -1232,6 +1254,19 @@ function train(){
      if(holder.isConnected&&viewedLines.get(s)===id)inspect()
    });
    return el
+ }
+ if(s.done&&s.variations?.length){
+   const log=make('section','eg-compare eg-alternatives');
+   log.append(make('strong','',tr('我的变化|我的變化|My variations|Moje varianty|Omat muunnelmat|Мои варианты|Moje warianty|Meine Varianten|自分の変化')));
+   for(const branch of s.variations){
+     const root=new Chess(q.fen),row=make('div','eg-bar');
+     for(const [u] of q.steps.slice(0,branch.index))move(root,u);
+     const fen=root.fen(),moves=attemptSteps(q,{branch}).slice(branch.index).map(x=>x[0]);
+     const lines=[{label:'sourceLine',moves}];
+     moves.forEach((u,j)=>row.append(compareButton(fen,lines,0,j+1,move(root,u),j)));
+     log.append(row)
+   }
+   panel.append(log)
  }
  if(s.done&&s.misses?.length){
    const log=make('section','eg-compare eg-misses');
