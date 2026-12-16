@@ -89,7 +89,22 @@ function OpeningCore(Chess){
     return ranks.length===8&&ranks.every(rank=>/^[1-8kqrbnp]+$/i.test(rank)&&
       Array.from(rank).reduce((n,c)=>n+(Number(c)||1),0)===8)
   }
-  function parse(raw,mainOnly=false,recover=false,options={}){
+  function parse(...args){
+    const iterator=parseSteps(...args);
+    let step;
+    do{step=iterator.next()}while(!step.done);
+    return step.value
+  }
+  async function parseAsync(raw,only,recover,options){
+    const iterator=parseSteps(raw,only,recover,options);
+    for(;;){
+      if(options.signal?.aborted)throw Error('cancelled');
+      const step=iterator.next();
+      if(step.done)return step.value;
+      await new Promise(resolve=>setTimeout(resolve,0))
+    }
+  }
+  function* parseSteps(raw,mainOnly=false,recover=false,options={}){
     if(raw.length>16000000)throw Error('PGN > 16 MB');
     const games=[],cache=options.cache||new Map(),standard=pos(new Chess());
     for(const chunk of splitGames(raw)){
@@ -162,8 +177,9 @@ function OpeningCore(Chess){
         map[path.length]=map[path.length]?map[path.length]+'\n'+s:s
       }
       let visited=0,unplayed=[];
-      for(let word of body.match(/\{[^}]*\}|;[^\n]*|\$\d+|[()]|[^\s(){};$]+/g)||[]){
-        if(options.pulse&&++visited%256===0)options.pulse();
+      const tokens=body.match(/\{[^}]*\}|;[^\n]*|\$\d+|[()]|[^\s(){};$]+/g)||[];
+      for(let word of tokens){
+        if(options.pulse&&++visited%128===0&&options.pulse(games.length,visited/tokens.length))yield;
         if(mainOnly){
           if(word==='('){depth++;continue}
           if(word===')'){if(--depth<0)throw Error(')');continue}
@@ -299,38 +315,42 @@ function OpeningCore(Chess){
     for(let i=0;i<chunks.length;i+=(options.batch||40)){
       progress(i,chunks.length);
       let ticks=0,stamp=Date.now();
-      options.pulse=()=>{
-        ticks+=256;
-        if(Date.now()-stamp<300)return;
+      let offset=0;
+      options.pulse=(records,fraction)=>{
+        ticks+=128;
+        if(Date.now()-stamp<(options.signal?32:300))return false;
         stamp=Date.now();
-        progress(i,chunks.length,ticks)
+        progress(i+offset+records,chunks.length,ticks,fraction);return !!options.signal
       };
       await new Promise(resolve=>setTimeout(resolve,0));
       const part=chunks.slice(i,i+(options.batch||40));
-      function collect(input,base,expected=1){
-        const parsed=parse(input,only,true,options);
+      async function collect(input,base,expected=1){
+        offset=base-i;
+        const parsed=await parseAsync(input,only,true,options);
         // Retry individually when an empty record would shift later warning numbers.
         if(parsed.length!==expected)throw Error("PGN");
         parsed.forEach((g,j)=>{if(g.issues.length)warnings.push('#'+number(base+j)+' · '+g.issues.join(', '))});
         if(options.accept)parsed.forEach(options.accept);else games.push(...parsed)
       }
-      try{collect(part.join('\n'),i,part.length)}
-      catch{
+      try{await collect(part.join('\n'),i,part.length)}
+      catch(error){
+        if(options.signal?.aborted)throw error;
         for(const [j,ch] of part.entries()){
-          try{collect(ch,i+j)}
+          try{await collect(ch,i+j)}
           catch(e){
+            if(options.signal?.aborted)throw e;
             // Recover only broken analysis followed by an explicitly numbered continuation.
             const cleaned=ch.replace(/(\b\d+\.\.\.\s+\w+) was [^{}\n]*?(?=\[FEN:)/g,'{$&}').replace(/\{[^}]*\}|\[FEN:[^\]]+\]/g,s=>s.startsWith('{')?s:'{'+s+'}')
               .replace(/\)\s*\d+\.[A-Za-z0-9+#=!?]+\s+[^()]*?(?=\(\s*(?:\{[^}]*\}\s*)?\d+\.\.\.)/g,(s,offset,input)=>{
                 const after=input.slice(offset+s.length).match(/^\(\s*(?:\{[^}]*\}\s*)?(\d+)\.\.\./);
                 return after&&Number(s.match(/\d+/)[0])>Number(after[1])+1?') {'+s.slice(1).replace(/[{}]/g,' ').trim()+'} ':s
               });
-            try{if(cleaned===ch)throw e;collect(cleaned,i+j);warnings.push('#'+number(i+j)+' · RAV')}
+            try{if(cleaned===ch)throw e;await collect(cleaned,i+j);warnings.push('#'+number(i+j)+' · RAV')}
             catch{
               if(options.articles){
                 if(e.message==='Null move'){
                   try{
-                    const [article]=parse(ch,false,true,{...options,articleFallback:true});
+                    const [article]=await parseAsync(ch,false,true,{...options,articleFallback:true});
                     if(!article.main.length){
                       if(options.accept)options.accept(article);else games.push(article);
                       warnings.push('#'+number(i+j)+' · article-null');continue
@@ -339,11 +359,11 @@ function OpeningCore(Chess){
                 }
                 const repaired=repairAnnotationTail(ch);
                 if(repaired!==ch){
-                  try{collect(repaired,i+j);warnings.push('#'+number(i+j)+' · PGN …');continue}catch{}
+                  try{await collect(repaired,i+j);warnings.push('#'+number(i+j)+' · PGN …');continue}catch{}
                 }
               }
               if(!only){
-                try{const fallback=parse(ch,true,false,options);if(options.accept)fallback.forEach(options.accept);else games.push(...fallback);warnings.push('#'+number(i+j)+' · main line only');continue}catch{}
+                try{const fallback=await parseAsync(ch,true,false,options);if(options.accept)fallback.forEach(options.accept);else games.push(...fallback);warnings.push('#'+number(i+j)+' · main line only');continue}catch{}
               }
               warnings.push('#'+number(i+j)+' · '+e.message)
             }
@@ -377,7 +397,7 @@ function OpeningCore(Chess){
         if(g.comments[p+1]&&!b.notes[to])b.notes[to]=g.comments[p+1];
       });
     }
-    const {warnings}=await course(text,progress,false,{accept,positions:true,articles:true,batch,first,last,field,groupName});
+    const {warnings}=await course(text,progress,false,{accept,positions:true,articles:true,batch,first,last,field,groupName,signal:settings.signal});
     if(!b.chapters.length)throw Error(warnings[0]||'PGN');
     const key=field==='Auto'?(white.size&&white.size<b.chapters.length*.8?'White':'Event'):field;
     for(const c of b.chapters){

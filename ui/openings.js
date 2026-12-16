@@ -380,9 +380,9 @@ const Openings=(()=>{
        worker?.terminate();worker=null;
        try{
          const source=file?await C.readPGN(file,settings.encoding):text;
-         finish(null,settings.preview?C.previewBook(source,settings):await C.importBook(source,{...settings,batch:2},(i,n)=>{
+         finish(null,settings.preview?C.previewBook(source,settings):await C.importBook(source,{...settings,signal,batch:2},(i,n,ticks,fraction)=>{
            if(signal.aborted||settled)throw Error('cancelled');
-           wait();progress(i,n)
+           wait();progress(i,n,ticks,fraction)
          }))
        }catch(e){finish(e)}
      }
@@ -394,7 +394,7 @@ const Openings=(()=>{
          began=true;
          if(data.error)finish(Error(data.error));
          else if(data.result)finish(null,data.result);
-         else{wait();progress(data.done,data.total,data.ticks)}
+         else{wait();progress(data.done,data.total,data.ticks,data.fraction)}
        };
        worker.onmessageerror=()=>finish(Error('PGN'));
        worker.onerror=e=>{e.preventDefault();if(!began)fallback();else finish(Error('PGN'))};
@@ -674,9 +674,9 @@ const Openings=(()=>{
            const name=f?.name||'PGN',prefix=(index+1)+' / '+inputs.length+' · '+name;
            status.textContent=prefix;meter.value=index;
            try{
-             const result=await parseFile(f,f?'':area.value,{filename:f?.name.replace(/\.pgn$/i,''),side:colour,field:groupName!=null?info.field:field,first,last,groupName,include,batch:8,encoding:encoding.value},(i,n,ticks)=>{
-               meter.value=index+i/n;
-               status.textContent=prefix+' · '+i+' / '+n+(ticks?' · '+T('解析中','解析中','Parsing')+' '+ticks:'');
+             const result=await parseFile(f,f?'':area.value,{filename:f?.name.replace(/\.pgn$/i,''),side:colour,field:groupName!=null?info.field:field,first,last,groupName,include,batch:8,encoding:encoding.value},(i,n,ticks,fraction=0)=>{
+               meter.value=Math.max(meter.value,index+(i+fraction)/n);
+               status.textContent=prefix+' · '+i+' / '+n+(ticks?' · '+T('解析中','解析中','Parsing')+' '+Math.floor(100*fraction)+'%':'');
              },signal);
              if(signal.aborted)return;
              const b=result.book;b.guidedPreview=true;if(range)b.name+=range;
