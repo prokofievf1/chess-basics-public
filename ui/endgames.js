@@ -503,6 +503,15 @@ function retryPosition(s,q){
    s.ply=index+2
  }
 }
+function resumable(s){
+ if(!s||s.done)return false;
+ if(s.kind!=='review')return true;
+ const r=rec(s);
+ // Another device may already have finished this cycle. An old correction
+ // must not reopen when the line becomes due again several days later.
+ if(s.reviewCycle!=null)return s.reviewCycle===(r.reviewed||0);
+ return !s.updated||!r.reviewed||s.updated>=r.reviewed
+}
 function start(list,kind,keepQueue=false,fromHub=false){
  if(!list.length)return;
  const q=list[0],d=data();
@@ -512,8 +521,9 @@ function start(list,kind,keepQueue=false,fromHub=false){
  for(const [key,value] of Object.entries(d.paused)){
   if(key!==slot(value)){d.paused[slot(value)]=value;delete d.paused[key]}
  }
- if(prior&&!prior.done)d.paused[slot(prior)]=prior;
+ if(resumable(prior))d.paused[slot(prior)]=prior;
  const key=slot({id:q.id,kind});
+ if(d.paused[key]&&!resumable(d.paused[key]))delete d.paused[key];
  if(d.paused[key]){
  d.session=d.paused[key];delete d.paused[key];
  if(!keepQueue){
@@ -531,7 +541,7 @@ function start(list,kind,keepQueue=false,fromHub=false){
    if(d.session.study!=='solve')d.session.preview='intro';
    d.session.rounds=preferences().rounds??3
  }
- if(kind==='review'){d.session.rounds=preferences().rounds??3;d.session.pending=readyMoves(q,rec(q),Date.now());if(preferences().order==='moves')shuffle(d.session.pending);d.session.ply=d.session.pending[0]}
+ if(kind==='review'){d.session.reviewCycle=rec(q).reviewed||0;d.session.rounds=preferences().rounds??3;d.session.pending=readyMoves(q,rec(q),Date.now());if(preferences().order==='moves')shuffle(d.session.pending);d.session.ply=d.session.pending[0]}
  resume()
 }
 const intervals=[4,24,72,168,336,720,2160,4320];
@@ -689,7 +699,7 @@ function actions(items,box,hub=false){
  items=items.filter(q=>!suspended(q));
  const fresh=items.filter(q=>!rec(q).due).sort((a,b)=>groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group)),ready=reviewQueue(items,now);
  const s=data().session;
- const ongoing=[s,...Object.values(data().paused||{})].filter(x=>x&&!x.done).sort((a,b)=>b.updated-a.updated);
+ const ongoing=[s,...Object.values(data().paused||{})].filter(resumable).sort((a,b)=>b.updated-a.updated);
  for(const [kind,list] of [['learn',fresh],['review',ready]]){
    const paused=ongoing.find(x=>x.kind===kind&&list.some(q=>q.id===x.id));
    const b=button(label({kind})+(hub&&!list.length?'':' · '+list.length),()=>{
@@ -860,9 +870,9 @@ function menu(){
  const s=d.session,old=all.find(q=>q.id===s?.id);
  for(const paused of Object.values(d.paused||{})){
  const q=all.find(x=>x.id===paused.id);
- if(q&&group===q.group&&eligible(q,paused.kind))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+(items.indexOf(q)+1)+' · '+label(paused),()=>start([q],paused.kind,true)));
+ if(q&&resumable(paused)&&group===q.group&&eligible(q,paused.kind))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+(items.indexOf(q)+1)+' · '+label(paused),()=>start([q],paused.kind,true)));
  }
- if(old&&!s.done&&eligible(old,s.kind)&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),resume));
+ if(old&&resumable(s)&&eligible(old,s.kind)&&(!group||old.group===group))bar.append(button(tr('继续|繼續|Resume|Pokračovat|Jatka|Продолжить|Kontynuuj|Fortsetzen|再開')+' · '+title(old.group)+' · '+(all.filter(x=>x.group===old.group).indexOf(old)+1)+' · '+label(s),()=>start([old],s.kind,true)));
  const tools=make('div','eg-actions');actions(items,tools);const rail=make('aside','eg-rail');rail.append(tools);
  const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(button(tr('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習')+' · '+retry.length,()=>start(retry,'errors'),'button button-empty eg-retry'))
  const settings=studyControls();settings.open=!!wideDirectory?.matches;rail.append(bar,settings);if(items.some(q=>rec(q).due))rail.append(plan(items));

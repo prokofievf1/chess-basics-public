@@ -66,6 +66,24 @@ for(const mode of ['learn','review','errors'])assert(!api.eligible(next,mode));
 d.records[next.id]={due:1,errors:[0]};
 assert(api.eligible(next,'review')&&api.eligible(next,'errors'));
 
+const cycle=bank.find(x=>x.steps.filter(y=>y[1]).length>2);
+d.records[cycle.id]={due:1,reviewed:10,lastK:1,errors:[]};
+api.start([cycle],'review');
+assert.equal(d.session.reviewCycle,10);
+d.session.correction={round:2,index:0};
+api.start([next],'test');
+api.start([cycle],'review');
+assert.equal(d.session.correction.round,2);
+api.start([next],'test');
+const tail=cycle.steps.findLastIndex(y=>y[1]);
+d.records[cycle.id]={due:1,reviewed:20,lastK:2,errors:[],moves:Object.fromEntries(cycle.steps.map((_,i)=>[i,{due:i===tail?1:Date.now()+86400000,stage:2}]))};
+api.start([cycle],'review');
+assert.equal(d.session.reviewCycle,20);
+assert.equal(d.session.correction,undefined);
+assert.equal(d.session.k,3);
+assert.equal(d.session.ply,tail);
+assert.deepEqual([...d.session.pending],[tail]);
+console.log('PASS resume only within current review cycle');
 // Every endgame label has nine translations. Lesson rows also have nine explanations.
 const source=fs.readFileSync('ui/endgames.js','utf8');
 const strings=new Set([...source.matchAll(/['"]([^'"\n]*[\u4e00-\u9fff][^'"\n]*)['"]/g)].map(m=>m[1]));
