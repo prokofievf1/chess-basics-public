@@ -358,13 +358,26 @@ function start(list,kind,keepQueue=false,fromHub=false){
    if(d.session.study!=='solve')d.session.preview='intro';
    d.session.rounds=preferences().rounds??3
  }
- if(kind==='review'){d.session.pending=readyMoves(q,rec(q),Date.now());if(preferences().order==='moves')shuffle(d.session.pending);d.session.ply=d.session.pending[0]}
+ if(kind==='review'){d.session.rounds=preferences().rounds??3;d.session.pending=readyMoves(q,rec(q),Date.now());if(preferences().order==='moves')shuffle(d.session.pending);d.session.ply=d.session.pending[0]}
  resume()
 }
 const intervals=[4,24,72,168,336,720,2160,4320];
 const plies=q=>q.steps.flatMap((step,i)=>step[1]?[i]:[]);
 const readyMoves=(q,r,now)=>plies(q).filter(i=>(r.moves?.[i]?.due??r.due)<=now);
+function nextCorrection(s){
+ const run=s.correction;
+ if(++run.index===s.corrections.length){
+   run.index=0;
+   run.round++;
+ }
+ if(run.round>(s.rounds??3))return false;
+ const item=s.corrections[run.index];
+ s.branch=item.branch?{...item.branch}:null;
+ s.ply=item.ply;
+ return true
+}
 function attempted(s,i){
+ if(s.covered)return s.covered.includes(i);
  if(!s.branch)return true;
  return s.pending?s.pending.indexOf(i)<=s.pending.indexOf(s.branch.index):i<=s.branch.index
 }
@@ -441,7 +454,7 @@ function studyControls(){
    };
    row.append(select);fields.append(row)
  }
- field('rounds','学习轮次|學習輪次|Repetitions|Opakování|Toistot|Повторения|Powtórzenia|Wiederholungen|反復回数',{1:'1',2:'2',3:'3'},3);
+ field('rounds','学习与错步轮次|學習與錯步輪次|Repetitions|Opakování|Toistot|Повторения|Powtórzenia|Wiederholungen|反復回数',{1:'1',2:'2',3:'3'},3);
  field('study','示范范围|示範範圍|Demonstration|Ukázka|Esimerkki|Показ|Pokaz|Vorführung|手順の表示',{
    key:'关键着法|關鍵著法|Key moves|Klíčové tahy|Avainsiirrot|Ключевые ходы|Kluczowe ruchy|Schlüsselzüge|重要な手',
    all:'每一步|每一步|Every move|Každý tah|Kaikki siirrot|Все ходы|Każdy ruch|Jeder Zug|すべての手',
@@ -999,6 +1012,12 @@ function train(){
  function error(){
  const mistake=s.branch?.index??at;
  if(s.kind==='test')return;
+ if(s.kind==='review'&&!s.correction){
+   s.corrections??=[];
+   if(!s.corrections.some(c=>c.ply===at&&c.branch?.first===s.branch?.first)){
+     s.corrections.push({ply:at,branch:s.branch?{...s.branch}:null})
+   }
+ }
  if(expected&&typeof Mistakes!=='undefined')Mistakes.put(1,b.fen(),[expected,...steps[at][1].filter(u=>u!==expected)],
    {label:caption(q),endgameId:q.id,endgamePly:mistake,endgameK:s.k,endgameFirst:s.branch?.first});
  if(!s.errors.includes(mistake))s.errors.push(mistake);
@@ -1037,12 +1056,25 @@ function train(){
  if(ok&&strict)msg+=' '+tr('已记入错步。|已記入錯步。|Marked for retry.|K opakování.|Merkitty uusintaan.|На повторение.|Do powtórki.|Zur Wiederholung markiert.|再練習に追加しました。');
  hint=0;render();return
  }
- if(s.kind==='errors'&&hint){
+ if((s.kind==='errors'||s.correction)&&hint){
    hint=0;
    msg=tr('再独立走一次。|再獨立走一次。|Play it once more without a hint.|Zahrajte tah bez nápovědy.|Tee siirto vielä ilman vihjettä.|Повторите ход без подсказки.|Powtórz ruch bez podpowiedzi.|Spiele den Zug noch einmal ohne Hilfe.|ヒントなしでもう一度指しましょう。');
    render();return
  }
  playMoveSound();hint=0;msg='';
+ if(s.correction){
+   // Correct only the missed decisions. Keep the first pass for accuracy
+   // and spacing, even when the learner uses a different correct answer.
+   if(s.correction.round===s.rounds){
+     const card=Mistakes.due(1).find(c=>c.endgameId===q.id&&c.fen===b.fen()&&c.moves.includes(u));
+     if(card)Mistakes.schedule(card,true)
+   }
+   if(nextCorrection(s)){update();return}
+   delete s.correction;
+   if(s.branch)s.branch.last=u;
+   else if(u!==expected)s.branch={index:at,first:u,finish:true};
+   finish(at+1);return
+ }
  if(s.branch){
   s.branch.last=u
  }else if(u!==expected){
@@ -1081,10 +1113,18 @@ function train(){
    update();return
  }
  if(s.kind==='learn'&&s.round<(s.rounds??3)){delete s.branch;s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
- s.done=true;s.ply=s.pending&&!s.branch?Math.max(...s.pending)+1:s.branch?attemptSteps(q,s).length:at+1;
+ if(s.kind==='review'&&s.corrections?.length&&s.rounds>1){
+   s.covered=s.pending.filter(i=>attempted(s,i));
+   s.correction={round:2,index:-1};
+   nextCorrection(s);update();return
+ }
+ finish(s.pending&&!s.branch?Math.max(...s.pending)+1:s.branch?attemptSteps(q,s).length:at+1)
+ }
+ function finish(ply){
+ s.done=true;s.ply=ply;
  if(['learn','review'].includes(s.kind)){
  const r=rec(q),now=Date.now();
- d.records[q.id]={...r,...schedule(q,r,s,now),learned:r.learned??r.reviewed??now,replay:{k:s.k,ply:s.ply,branch:s.branch||null,variations:s.variations||[],misses:s.misses||[]},lastK:s.k,reviewed:now,errors:[...new Set([...(r.errors||[]),...s.errors])]};
+ d.records[q.id]={...r,...schedule(q,r,s,now),learned:r.learned??r.reviewed??now,replay:{k:s.k,ply:s.ply,branch:s.branch||null,variations:s.variations||[],misses:s.misses||[]},lastK:s.k,reviewed:now,errors:s.covered?(r.errors||[]):[...new Set([...(r.errors||[]),...s.errors])]};
  }
  update()
  }
@@ -1138,14 +1178,14 @@ function train(){
  const decisions=s.pending||plies(q);
  const completed=s.returnPly!=null?decisions.indexOf(s.returnPly):s.pending&&active?Math.max(0,decisions.indexOf(s.ply)):decisions.filter(i=>i<at).length;
  if(!s.done&&s.kind!=='errors'){
-   const progress=make('progress','eg-track');progress.max=decisions.length;progress.value=completed;progress.setAttribute('aria-label',label(s));
+   const progress=make('progress','eg-track');progress.max=s.correction?s.corrections.length:decisions.length;progress.value=s.correction?.index??completed;progress.setAttribute('aria-label',label(s));
    panel.append(progress)
  }
  if(active&&(hint)){
  const shape={orig:expected.slice(0,2),brush:'green'};
  ground.setAutoShapes([shape])
  }
- panel.append(make('h2','',reading?tr(readingLabel)+' · '+at+' / '+steps.length:s.kind==='replay'?tr('回看|回看|Replay|Přehrát|Toisto|Просмотр|Odtwórz|Nachspielen|再生'):s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/'+(s.rounds??3)+' · '+tr('独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
+ panel.append(make('h2','',s.correction?label(s)+' · '+s.correction.round+'/'+s.rounds:reading?tr(readingLabel)+' · '+at+' / '+steps.length:s.kind==='replay'?tr('回看|回看|Replay|Přehrát|Toisto|Просмотр|Odtwórz|Nachspielen|再生'):s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/'+(s.rounds??3)+' · '+tr('独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
  if(s.done&&!replay&&['review','learn'].includes(s.kind)){
    const pending=catalog().filter(x=>eligible(x,'review'));
    const total=pending.reduce((n,x)=>n+readyMoves(x,rec(x),Date.now()).length,0);
@@ -1153,7 +1193,7 @@ function train(){
    const bad=s.errors.filter(i=>decisions.includes(i)&&attempted(s,i)).length;
    const stats=make('div','eg-stats');
    for(const [name,value] of [
-    ['无提示且无误|無提示且無誤|Unassisted|Bez pomoci|Ilman apua|Без подсказок|Bez pomocy|Ohne Hilfe|自力正解',Math.max(0,count-bad)+' / '+count],
+    ['无提示且无误|無提示且無誤|Unassisted|Bez pomoci|Ilman apua|Без подсказок|Bez pomocy|Ohne Hilfe|自力正解',Math.max(0,count-bad)+' / '+count+(count&&s.kind==='review'?' · '+Math.round(1000*(count-bad)/count)/10+'%':'')],
     ['待复习路线|待複習路線|Lines due|Varianty k opakování|Kerrattavat linjat|Варианты к повторению|Warianty do powtórki|Fällige Varianten|復習する手順',pending.length],
     ['待复习着法|待複習著法|Moves due|Tahy k opakování|Kerrattavat siirrot|Ходы к повторению|Ruchy do powtórki|Fällige Züge|復習する手',total]
    ]){const item=make('div','',tr(name));item.append(make('strong','',String(value)));stats.append(item)}
@@ -1191,7 +1231,7 @@ function train(){
      update()
    },'button eg-advance eg-rejoin'))
  }
- if(s.branch&&active)panel.append(make('p','eg-feedback',tr(q.win?
+ if(s.branch&&active&&!s.correction)panel.append(make('p','eg-feedback',tr(q.win?
  '这步也能赢。对方已经应招，继续保持胜势。|這步也能贏。對方已經應招，繼續保持勝勢。|This also wins. Find a winning move after the reply.|Tento tah také vyhrává. Udržte výhru po odpovědi.|Tämäkin voittaa. Säilytä voitto vastauksen jälkeen.|Так тоже можно выиграть. Сохраните выигрыш после ответа.|Ten ruch też wygrywa. Utrzymaj wygraną po odpowiedzi.|Auch das gewinnt. Finde nach der Antwort einen Gewinnzug.|この手でも勝てます。相手の応手後も勝ちを保ちましょう。':
  '这步也能守和。对方已经应招，再找一步守和。|這步也能守和。對方已經應招，再找一步守和。|This also draws. Hold the draw after the reply.|Tento tah také remizuje. Udržte remízu po odpovědi.|Tämäkin pitää tasapelin. Pidä se myös vastauksen jälkeen.|Этот ход тоже ведёт к ничьей. Удержите её после ответа.|Ten ruch też remisuje. Utrzymaj remis po odpowiedzi.|Auch das hält remis. Halte die Stellung nach der Antwort.|この手でも引き分けです。相手の応手後も引き分けを保ちましょう。')));
  if(active){
