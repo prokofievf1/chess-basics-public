@@ -112,7 +112,7 @@ internal sealed class ChessBasics : Form
             }
         };
         await view.AddScriptToExecuteOnDocumentCreatedAsync(@"window.addEventListener('keydown', function(e) {
-            if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
             if (e.key === 'F11') {
                 e.preventDefault();
                 chrome.webview.postMessage('toggleFullscreen');

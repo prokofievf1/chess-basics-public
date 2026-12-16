@@ -41,14 +41,32 @@ def main():
     if fullscreen:
         window.fullscreen()
 
+    escape_pending = False
+
+    def after_escape(view, result, *_):
+        nonlocal escape_pending, fullscreen
+        escape_pending = False
+        try:
+            if view.evaluate_javascript_finish(result).to_boolean():
+                return
+        except GLib.Error:
+            pass
+        if fullscreen:
+            fullscreen = False
+            window.unfullscreen()
+
     def fullscreen_keys(_, event):
-        nonlocal fullscreen
+        nonlocal fullscreen, escape_pending
         if event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
             return False
         if event.keyval == Gdk.KEY_F11:
             fullscreen = not fullscreen
         elif event.keyval == Gdk.KEY_Escape and fullscreen:
-            fullscreen = False
+            if not escape_pending:
+                escape_pending = True
+                web.evaluate_javascript("Boolean(window.dismissStudyLayer?.())", -1, None,
+                                        None, None, after_escape, None)
+            return True
         else:
             return False
         if fullscreen:

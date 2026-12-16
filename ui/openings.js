@@ -519,8 +519,9 @@ const Openings=(()=>{
    return {item:x,cursor:a}
  }
  if(typeof document!=='undefined')document.addEventListener('keydown',e=>{
-   if(mode!=='opening'||tab!==6||!lesson||e.altKey||e.ctrlKey||e.metaKey||e.repeat||
+   if(e.defaultPrevented||mode!=='opening'||tab!==6||!lesson||e.altKey||e.ctrlKey||e.metaKey||e.repeat||
       document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable]'))return;
+   if(e.key!=='Escape'&&app.querySelector('.ac-open'))return;
    const nav=app.querySelector('.ac-inline-nav,.ac-seek');
    const inline=nav?.classList.contains('ac-inline-nav'),buttons=nav?.querySelectorAll('button');
    let target;

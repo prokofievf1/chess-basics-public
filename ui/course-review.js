@@ -421,6 +421,7 @@ function mountPuzzleReview(layout,holder,panel,record,initialPly,onContinue){
   layout.classList.add('puzzle-inspect');
   layout.tabIndex=0;
   layout.onkeydown=event=>{
+    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.target.closest('input,textarea,select,[contenteditable]'))return;
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
     event.preventDefault();
     inspect(event.key==='ArrowLeft'?active.parent??active:active.children[0]??active);

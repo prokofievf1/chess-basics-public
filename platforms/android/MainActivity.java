@@ -241,6 +241,7 @@ public final class MainActivity extends Activity {
             + "const dialogs = document.querySelectorAll('dialog[open]');"
             + "const dialog = dialogs[dialogs.length - 1];"
             + "if (dialog) { if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close(); return true; }"
+            + "if (window.dismissStudyLayer?.(true)) return true;"
             + "if (typeof mode !== 'undefined' && mode === 'lichess-training') { showHub(); return true; }"
             + "if (typeof mode !== 'undefined' && mode === 'analysis' && analysis?.returnMode === 'lichess-training') { mode='lichess-training'; render(); return true; }"
             + "if (typeof mode !== 'undefined' && mode === 'match-review') { GameReview.back(); return true; }"

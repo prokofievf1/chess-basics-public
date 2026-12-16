@@ -1008,8 +1008,9 @@ function theory(q,at,k,position){
  return q.group==='BN'?bnNote(q,at,k):q.group==='one'?pawnPlan(q).text:notes[conceptFor(q)]?tr(notes[conceptFor(q)]):tr(lessons[q.group],9)
 }
 function previewKey(event){
- if(mode==='endgames'&&playing&&compactOpen&&event.key==='Escape'&&!document.querySelector('dialog[open]')){compactOpen=false;render();return}
- if(mode!=='endgames'||!playing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;
+ if(event.defaultPrevented)return;
+ if(mode==='endgames'&&playing&&compactOpen&&event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();compactOpen=false;render();return}
+ if(mode!=='endgames'||!playing||compactOpen||event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;
  const current=replay||data().session;
  if(current?.done&&!viewedLines.has(current)&&!compactOpen&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)&&!event.target.closest('input,textarea,select,[contenteditable]')){
    event.preventDefault();

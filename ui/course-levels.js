@@ -328,7 +328,7 @@ const Courses=(()=>{
    show(readIndex===number?Math.min(puzzlePly,history.length):0)
  }
  if(typeof document!=='undefined')document.addEventListener('keydown',e=>{
-   if(mode!=='lineRead'||e.altKey||e.ctrlKey||e.metaKey||e.repeat||app.querySelector('.course-grid')?.inert||document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable]'))return;
+   if(e.defaultPrevented||mode!=='lineRead'||e.altKey||e.ctrlKey||e.metaKey||e.repeat||app.querySelector('.course-grid')?.inert||document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable]'))return;
    let target;
    if(e.key==='ArrowRight'||e.key==='ArrowLeft')target=app.querySelectorAll('.line-reader .reader-tools button')[e.key==='ArrowLeft'?0:1];
    if(e.key==='Home')target=app.querySelector('.line-reader .reader-notation button');
@@ -367,7 +367,7 @@ const Courses=(()=>{
      requestAnimationFrame(()=>{if(rail.isConnected){fitBoard();center()}})
    }
    rail.onkeydown=toggle.onkeydown=e=>{
-     if(e.key==='Escape'){e.preventDefault();expand(false);toggle.focus()}
+     if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true'){e.preventDefault();expand(false);toggle.focus({preventScroll:true})}
    };
    function show(review){
      rows.replaceChildren();rows.scrollTop=0;current=null;

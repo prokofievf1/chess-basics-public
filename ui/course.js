@@ -351,6 +351,37 @@ function resume(id){
   render();
   return true;
 }
+// Native Back and Escape must dismiss only the frontmost study surface.
+function studyOverlay(){
+  if(app.querySelector('.course-grid[inert]'))return app.querySelector('.learn-toggle[aria-expanded=true]');
+  if(mode==='endgames')return app.querySelector('.eg-book-switch[aria-pressed=true]');
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+  const control=studyOverlay();
+  if(control){e.preventDefault();control.click()}
+});
+window.dismissStudyLayer=(mobile=false)=>{
+  const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
+  if(dialog){
+    if(dialog.dispatchEvent(new Event('cancel',{cancelable:true}))&&dialog.open)dialog.close();
+    return true
+  }
+  // Run the same shortcuts as a keyboard user. The host owns the fullscreen shortcut.
+  if(!document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})))return true;
+  if(!mobile)return false;
+  if(mode==='endgames'&&app.classList.contains('learn-workspace')){
+    app.querySelector('.course-heading')?.lastElementChild?.click();return true
+  }
+  const control=app.querySelector('.ac-header .ac-close,.repeat-exit,.learn-workspace .course-heading .button-empty:last-child');
+  if(control&&control.getClientRects().length&&!control.disabled){control.click();return true}
+  if(mode==='opening'&&app.classList.contains('academy')){
+    const back=app.querySelector('.ac-header button:last-child');
+    if(back&&(app.querySelector('.ac-import')||app.querySelector('.ac-chapters'))){back.click();return true}
+    showHub();return true
+  }
+  return false
+};
 function menu(next=page){
   page=pages[next]?next:0;
   mode='menu';
