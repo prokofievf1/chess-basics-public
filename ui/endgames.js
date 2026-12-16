@@ -86,6 +86,27 @@ function diagramNote(d){
  tr('关键格|關鍵格|Key squares|Klíčová pole|Avainruudut|Ключевые поля|Pola kluczowe|Schlüsselfelder|重要なマス');
  return lead+' · '+d.targets.join(' / ')
 }
+function keySquareContext(q,b){
+ if(q.group!=='one'||b.isGameOver())return [];
+ const d=pawnDiagram(b);
+ if(!d)return [];
+ const pawn=b.get(d.pawn);
+ const guard=b.board().flat().find(p=>p?.type==='k'&&p.color!==pawn.color);
+ return d.targets.map(orig=>({orig,brush:Math.abs(orig.charCodeAt(0)-guard.square.charCodeAt(0))<=1&&Math.abs(orig[1]-guard.square[1])<=1?'red':'blue'}))
+}
+function sideLineNote(q,b,m){
+ if(b.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
+ if(q.group==='one'&&pawnDiagram(b)){
+   const d=pawnDiagram(b);
+   const attacker=b.board().flat().find(p=>p?.type==='k'&&p.color===b.get(d.pawn).color);
+   if(d.targets.length>1&&d.targets.includes(attacker.square)){
+     return tr('攻王已进入关键格 {s}。守方最后的机会是直接吃兵。|攻王已進入關鍵格 {s}。守方最後的機會是直接吃兵。|The attacking king has reached the key square {s}. Check whether the defender can still take the pawn.|Útočící král obsadil klíčové pole {s}. Může obránce ještě vzít pěšce?|Hyökkäävä kuningas pääsi avainruutuun {s}. Voiko puolustaja vielä lyödä sotilaan?|Король занял ключевое поле {s}. Может ли защищающийся ещё забрать пешку?|Król zajął pole kluczowe {s}. Czy obrońca może jeszcze zbić pionka?|Der König hat das Schlüsselfeld {s} erreicht. Kann der Verteidiger den Bauern noch schlagen?|攻撃側のキングが重要なマス{s}に入りました。まだポーンを取れるか確認しましょう。').replace('{s}',attacker.square)
+   }
+   return pawnExplanation(q,b)
+ }
+ if(m&&!b.isGameOver()&&(m.captured||b.isCheck()||m.promotion))return StudyCoach.details(m).text;
+ return ''
+}
 function pawnExplanation(q,b){
  const diagram=pawnDiagram(b);
  if(!diagram){
@@ -93,10 +114,24 @@ function pawnExplanation(q,b){
    if(b.isInsufficientMaterial())return tr('只剩双王，和棋。|只剩雙王，和棋。|Only the kings remain. Draw.|Zbyli jen králové. Remíza.|Vain kuninkaat ovat jäljellä. Tasapeli.|Остались только короли. Ничья.|Pozostały tylko króle. Remis.|Nur die Könige sind übrig. Remis.|キングだけが残り、引き分けです。');
    return tr('兵已升变。|兵已升變。|The pawn has promoted.|Pěšec se proměnil.|Sotilas korottui.|Пешка превратилась.|Pion awansował.|Der Bauer hat sich umgewandelt.|ポーンが昇格しました。')
  }
+ if(b.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
  if(diagram.targets.length===1&&diagram.promotion[0]!=='a'&&diagram.promotion[0]!=='h'&&q.id!=='894356b510ef'){
    return diagramNote(diagram)+' · '+tr('推兵前，检查对方能否吃掉升变的棋子，或被逼和。|推兵前，檢查對方能否吃掉升變的棋子，或被逼和。|Before promoting, check for a recapture or stalemate.|Před proměnou ověřte, zda soupeř může brát nebo zda nevznikne pat.|Tarkista ennen korotusta, voiko vastustaja lyödä tai jäädä pattiin.|Перед превращением проверьте, нет ли взятия или пата.|Przed przemianą sprawdź, czy grozi zbicie lub pat.|Prüfe vor der Umwandlung, ob die neue Figur geschlagen wird oder Patt entsteht.|昇格の前に、取り返しやステイルメイトがないか確認しましょう。')
  }
  return pawnPlan({...q,fen:b.fen()}).text
+}
+function defensiveKeys(pos,diagram,pawn,attack,guard){
+ const near=(a,b)=>Math.max(Math.abs(a.charCodeAt(0)-b.charCodeAt(0)),Math.abs(a[1]-b[1]))<=1;
+ const held=diagram.targets.filter(t=>near(t,guard.square));
+ const free=diagram.targets.filter(t=>t!==attack.square&&!near(t,guard.square)&&near(t,attack.square));
+ const danger=pos.turn()===attack.color&&free.length;
+ const capture=pos.turn()===guard.color&&near(guard.square,pawn.square)&&!near(attack.square,pawn.square);
+ if(capture)return tr('守王能直接吃掉 {p} 兵。攻王在 {a}，保护不到它，吃掉后只剩双王。|守王能直接吃掉 {p} 兵。攻王在 {a}，保護不到它，吃掉後只剩雙王。|The defending king can take the pawn on {p}. The king on {a} cannot protect it. Only the kings will remain.|Bránící král může vzít pěšce na {p}. Král na {a} ho nekryje. Zbudou jen králové.|Puolustava kuningas voi lyödä sotilaan ruudusta {p}. Kuningas ruudussa {a} ei suojaa sitä. Laudalle jäävät vain kuninkaat.|Можно забрать пешку на {p}. Король на {a} её не защищает. Останутся два короля.|Król może zbić pionka na {p}. Król na {a} go nie broni. Zostaną same króle.|Der verteidigende König kann den Bauern auf {p} schlagen. Der König auf {a} deckt ihn nicht. Nur die Könige bleiben übrig.|{a}のキングは{p}のポーンを守れません。守備側のキングで取れば、キングだけが残ります。').replace('{p}',pawn.square).replace('{a}',attack.square);
+ const note=held.length?tr('守王在 {k}，封住了 {h}。|守王在 {k}，封住了 {h}。|From {k}, the defending king denies access to {h}.|Král na {k} brání vstupu na {h}.|Kuningas ruudussa {k} estää pääsyn ruutuihin {h}.|Король на {k} не пускает соперника на {h}.|Król na {k} nie pozwala wejść na {h}.|Von {k} aus versperrt der König den Zugang zu {h}.|{k}のキングが{h}への侵入を防いでいます。').replace('{k}',guard.square).replace('{h}',held.join(' / ')):diagramNote(diagram);
+ const plan=danger?tr('攻王可以走到 {f}。先算能否及时吃兵。|攻王可以走到 {f}。先算能否及時吃兵。|The attacking king can reach {f}. Can you take the pawn in time?|Útočící král může na {f}. Stihnete vzít pěšce?|Vastustajan kuningas pääsee ruutuun {f}. Ehditkö lyödä sotilaan?|Король соперника может пойти на {f}. Успеете забрать пешку?|Król przeciwnika może wejść na {f}. Czy zdążysz zbić pionka?|Der gegnerische König kann nach {f}. Kannst du den Bauern rechtzeitig schlagen?|相手のキングは{f}に進めます。先にポーンを取れますか？').replace('{f}',free[0]):
+ held.length===diagram.targets.length?tr('攻王暂时进不来。如果对方推兵，重新找出关键格。|攻王暫時進不來。如果對方推兵，重新找出關鍵格。|The attacking king cannot enter yet. If the pawn advances, find its new key squares.|Útočící král zatím nemůže dovnitř. Po postupu pěšce najděte nová klíčová pole.|Vastustajan kuningas ei vielä pääse läpi. Etsi uudet avainruudut sotilaan edettyä.|Король соперника пока не пройдёт. После хода пешки заново определите ключевые поля.|Król przeciwnika jeszcze nie przejdzie. Po ruchu pionka znajdź nowe pola kluczowe.|Der gegnerische König kommt noch nicht durch. Bestimme nach einem Bauernzug die neuen Schlüsselfelder.|相手のキングはまだ侵入できません。ポーンが進んだら新しい重要なマスを確認しましょう。'):
+ tr('先算攻王从 {a} 能走哪一侧。守王要挡住它接近关键格的路线。|先算攻王從 {a} 能走哪一側。守王要擋住它接近關鍵格的路線。|Which way can the attacking king approach from {a}? Block its route to the key squares.|Kudy přijde král z {a}? Zablokujte mu cestu ke klíčovým polím.|Mitä reittiä kuningas pääsee ruudusta {a} lähemmäs? Sulje tie avainruutuihin.|С какой стороны подойдёт король с {a}? Закройте ему путь к ключевым полям.|Którędy podejdzie król z {a}? Odetnij mu drogę do pól kluczowych.|Auf welcher Seite kann der König von {a} aus vorrücken? Versperre ihm den Weg zu den Schlüsselfeldern.|相手のキングは{a}からどちらに進めますか？重要なマスへの道をふさぎましょう。').replace('{a}',attack.square);
+ return note+' '+plan
 }
 function pawnPlan(q){
  const pos=new Chess(q.fen),pieces=pos.board().flat().filter(Boolean);
@@ -109,7 +144,7 @@ function pawnPlan(q){
  const adjacent=Math.abs(x(attack)-file)===1;
  const sixth=!edge&&rank===6&&adjacent&&y(attack)===6&&guard.square===promotion;
  const opposed=x(attack)===x(guard)&&y(guard)-y(attack)===2;
- const keys=pawnDiagram(pos).targets.join(' / ');
+ const diagram=pawnDiagram(pos),keys=diagram.targets.join(' / ');
  const squareRace=Math.abs(file-x(guard))>=3&&Math.abs(file-x(attack))>=2;
  const title=sixth?tr(tempo?'第六横线 · 兵方先行|第六橫線 · 兵方先行|Sixth rank · pawn side moves|Šestá řada · začíná silnější|Kuudes rivi · sotilaspuoli aloittaa|Шестая горизонталь · ход сильнейшей стороны|Szósta linia · ruch strony z pionem|Sechste Reihe · Bauernseite am Zug|第六段・ポーン側の手番':'第六横线 · 守方先行|第六橫線 · 守方先行|Sixth rank · defender moves|Šestá řada · bránící začíná|Kuudes rivi · puolustaja aloittaa|Шестая горизонталь · ход защиты|Szósta linia · ruch obrońcy|Sechste Reihe · Verteidiger am Zug|第六段・守る側の手番'):
  squareRace?tr('正方形法则|正方形法則|The square rule|Pravidlo čtverce|Neliösääntö|Правило квадрата|Reguła kwadratu|Quadratregel|正方形の法則'):
@@ -133,6 +168,8 @@ function pawnPlan(q){
  text=tr('守王已占住升变角。攻王无法从棋盘外侧绕过去。兵若封死最后的退路而没有将军，结果就是逼和。|守王已佔住升變角。攻王無法從棋盤外側繞過去。兵若封死最後的退路而沒有將軍，結果就是逼和。|The defending king holds the promotion corner. The attacking king cannot pass on the outside. If the pawn closes the last exit without giving check, it is stalemate.|Bránící král drží roh proměny. Útočící král ho nemůže obejít zvenčí. Zablokuje-li pěšec poslední únik bez šachu, je pat.|Puolustava kuningas pitää korotuskulman. Hyökkäävä kuningas ei pääse kiertämään laudan ulkopuolelta. Jos sotilas sulkee viimeisen pakoruudun ilman shakkia, syntyy patti.|Король занял угол превращения. Атакующий король не обойдёт его со стороны края доски. Если пешка закроет последний выход без шаха, получится пат.|Król broni pola przemiany w rogu. Atakujący król nie ominie go od strony krawędzi. Gdy pion zamknie ostatnią drogę ucieczki bez szacha, powstanie pat.|Der verteidigende König besetzt die Umwandlungsecke. Der Angreifer kann ihn außen nicht umgehen. Nimmt der Bauer das letzte Fluchtfeld ohne Schach, ist es Patt.|守りのキングが昇格マスの隅を押さえています。攻めのキングは盤の外側から回り込めません。ポーンがチェックせずに最後の逃げ道を塞ぐとステイルメイトです。')
  }else if(edge){
  text=tr('边兵外侧没有格子，攻王不能从两侧绕行。先看守王能否占住升变角，再检查攻王会不会被困在兵前。|邊兵外側沒有格子，攻王不能從兩側繞行。先看守王能否佔住升變角，再檢查攻王會不會被困在兵前。|There is no file outside a rook pawn. Can the defender reach the corner? Can the attacking king escape from in front of its pawn?|Za krajním pěšcem chybí boční prostor. Dostane se obránce do rohu? Může král ustoupit z cesty pěšci?|Reunasotilaan ulkopuolella ei ole tilaa. Ehtiikö puolustaja kulmaan? Pääseekö oma kuningas pois sotilaan tieltä?|Крайнюю пешку нельзя обойти с двух сторон. Успеет ли король в угол? Не застрянет ли другой король перед пешкой?|Skrajnego piona nie da się obejść z obu stron. Czy obrońca zdąży do rogu? Czy król wyjdzie sprzed piona?|Beim Randbauern fehlt eine Seite zum Umgehen. Erreicht der Verteidiger die Ecke? Kommt der angreifende König vor dem Bauern heraus?|端のポーンの外側には回り込めません。守るキングは隅に間に合うか、攻めるキングがポーンの前に閉じ込められないかを確認します。')+' '+guard.square+' → '+promotion
+ }else if(q.side===guard.color){
+ text=defensiveKeys(pos,diagram,pawn,attack,guard)
  }else{
  text=tr('关键格|關鍵格|Key squares|Klíčová pole|Avainruudut|Ключевые поля|Pola kluczowe|Schlüsselfelder|重要なマス')+' · '+keys+' · '+tr('比较两王到这些格子的路线。兵没有被吃的危险时，先用王抢占关键格。兵一动，关键格也会改变。|比較雙王到這些格子的路線。兵沒有被吃的危險時，先用王搶佔關鍵格。兵一動，關鍵格也會改變。|Compare the kings’ routes. If the pawn is safe, aim for a key square with the king. Recalculate the squares after a pawn move.|Porovnejte trasy králů. Je-li pěšec v bezpečí, miřte králem na klíčové pole. Po tahu pěšcem se pole mění.|Vertaa kuninkaiden reittejä. Jos sotilas on turvassa, tähtää kuninkaalla avainruutuun. Tarkista ruudut uudelleen sotilassiirron jälkeen.|Сравните пути королей. Если пешка в безопасности, стремитесь королём на ключевое поле. После хода пешки поля меняются.|Porównaj drogi królów. Jeśli pion jest bezpieczny, zajmij królem pole kluczowe. Po ruchu pionem sprawdź pola ponownie.|Vergleiche die Königswege. Ist der Bauer sicher, strebe mit dem König ein Schlüsselfeld an. Nach einem Bauernzug ändern sich die Felder.|両キングの経路を比べます。ポーンが安全ならキングで重要なマスを目指し、ポーンを動かしたら改めて確認します。')
  }
@@ -975,7 +1012,7 @@ function compareAtBoard(q,index,holder,panel,history,targets){
    const isBranch=branch.includes(m),model=m===last;
    const b=new Chess(m?.after||q.fen);
    ground.set({fen:b.fen(),lastMove:m?[m.from,m.to]:[],turnColor:b.turn()==='w'?'white':'black',check:b.isCheck(),movable:{dests:new Map()}});
-   const shapes=model?[...targets]:(q.group==='one'?pawnDiagram(b)?.targets||[]:[]).map(orig=>({orig,brush:'blue'}));
+   const shapes=model?[...targets]:keySquareContext(q,b);
    if(m)shapes.push({orig:m.from,dest:m.to,brush:isBranch?(m===branch[0]?'red':'blue'):'green'});
    ground.setAutoShapes(shapes);
    for(const {el,m:step} of [{el:base,m:null},...entries]){
@@ -988,10 +1025,8 @@ function compareAtBoard(q,index,holder,panel,history,targets){
    if(!model){
      const result=b.isCheckmate()?StudyCoach.t('mate'):b.isDraw()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):turnText(b.turn());
      note.textContent=(isBranch?branch[0].san+' · '+missLabel:mainLabel)+' · '+result;
-     if(!b.isGameOver()&&m&&(m.captured||b.isCheck()||m.promotion)){
-       const detail=StudyCoach.details(m).text;
-       if(detail)note.append(make('span','branch-detail',detail))
-     }
+     const detail=sideLineNote(q,b,m);
+     if(detail)note.append(make('span','branch-detail',detail))
    }
  }
  function navigate(e){
@@ -1211,8 +1246,9 @@ function train(){
    panel.append(stats)
  }
  if(s.done)panel.append(make('p','eg-theory',theory(q,at,s.k^1,b)));
+ if(s.done&&!reading&&q.group==='one')ground.setAutoShapes(keySquareContext(q,b));
  if(reading){
-   const marks=[];
+   const marks=keySquareContext(q,b);
    if(expected)marks.push({orig:expected.slice(0,2),dest:expected.slice(2,4),brush:'green'});
    if(q.group==='BN'){
      const bishop=b.board().flat().find(x=>x?.type==='b');
@@ -1305,10 +1341,12 @@ function train(){
      el.setAttribute('aria-current','step');
      const board=new Chess(m.after);
      ground.set({fen:m.after,turnColor:board.turn()==='w'?'white':'black',lastMove:[m.from,m.to],check:board.isCheck()});
-     ground.setAutoShapes([{orig:m.from,dest:m.to,brush:lines[which].label==='playedLine'&&ply===1?'red':'blue'}]);
+     ground.setAutoShapes([...keySquareContext(q,board),{orig:m.from,dest:m.to,brush:lines[which].label==='playedLine'&&ply===1?'red':'blue'}]);
      const controls=make('div','eg-inspect-controls');
      const status=board.isCheckmate()?StudyCoach.t('mate'):board.isDraw()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):turnText(board.turn());
      controls.append(make('p','',status));
+     const detail=sideLineNote(q,board,m);
+     if(detail)controls.append(make('p','branch-detail',detail));
      const row=make('div','eg-bar');
      row.append(button(tr('返回主线|返回主線|Back to main line|Zpět na hlavní variantu|Palaa päälinjalle|К основной линии|Wróć do wariantu głównego|Zur Hauptvariante|本譜に戻る'),()=>{viewedLines.delete(s);render()},'button button-empty eg-back-line'),
        button(t('analyze'),()=>{

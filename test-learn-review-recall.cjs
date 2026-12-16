@@ -78,4 +78,17 @@ assert.equal(await p.locator('.eg-due-list [aria-current] i').innerText(),'✓')
 await p.keyboard.press('Escape');
 assert.equal(await snap(),before);
 console.log('PASS review selection and keyboard replay');
+await p.locator('.eg-line button').nth(3).click();
+assert.deepEqual(await act("ground.state.drawable.autoShapes.map(x=>[x.orig,x.brush])"),[['d3','red'],['e3','red'],['f3','blue']]);
+for(let i=0;i<9;i++){
+ await act('language='+i+';render()');
+ const text=await p.locator('.eg-theory').innerText();
+ assert.match(text,/d2/);assert.match(text,/d3 \/ e3/);assert.doesNotMatch(text,/undefined|NaN|\{|\}/)
+}
+await act('language=2;render()');
+await p.keyboard.press('ArrowRight');
+assert.equal(await act('ground.state.drawable.autoShapes.length'),6);
+await p.locator('.eg-compare:not(.eg-misses) .eg-bar').last().locator('button').nth(1).click();
+assert.match(await p.locator('.eg-inspect-controls').innerText(),/key square d3/);
+console.log('PASS defended key squares and sideline in nine locales');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})
