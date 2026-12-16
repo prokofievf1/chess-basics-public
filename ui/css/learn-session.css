@@ -247,3 +247,22 @@
  #course .plan-play .task-side{clear:both}
  #course .plan-controls#practice-controls button{min-height:36px;font-size:13px;padding:4px 7px}
 }
+
+#course .study-panel .seminar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.35;padding:5px 0}
+#course .seminar-head .lesson-switch{display:flex;margin:0;padding:0;flex-shrink:0}
+#course .seminar-head .eg-book-switch{margin:0;padding:0}
+#course .study-panel.seminar-quiz{display:flex;flex-direction:column;align-items:stretch}
+#course .seminar-quiz>*{flex-shrink:0}
+#course .study-panel.seminar-quiz p{font-weight:400;font-size:16px;line-height:1.55}
+#course .seminar-meta{margin-top:auto;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding-top:12px}
+#course .seminar-meta .task-side{grid-column:1/-1;background:none;margin:0;padding:0;justify-self:start}
+#course .seminar-meta .study-round{font-size:14px;color:var(--directory-muted);margin:0}
+#course .reader-nav .recall-help{order:0;margin-inline:0 auto;padding-inline:0 10px}
+#course .seminar-quiz .study-lead{color:var(--directory-muted)}
+@media(max-width:750px),(max-height:520px){
+ #course .study-panel.seminar-quiz p{font-size:14px;margin:4px 0}
+ #course .study-panel .seminar-head{padding:1px 0;margin-bottom:4px;font-size:15px}
+ #course .seminar-meta{padding-top:6px;grid-template-columns:auto 1fr auto;font-size:13px}
+ #course .seminar-meta .task-side{grid-column:auto;justify-self:end}
+ #course .reader-nav .recall-help{font-size:13px}
+}
