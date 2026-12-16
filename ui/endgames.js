@@ -762,8 +762,7 @@ function readLine(q,from=null,at=0){
 }
 function readingSwitch(q,s,at){
  const reading=s.kind==='read';
- const name=reading?tr('回到练习|回到練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'):tr(readingLabel);
- const book=button('',()=>{
+ const book=Courses.bookControl(reading,()=>{
    if(!book.isConnected||compactOpen||clocks.get(s)?.isPaused())return;
    if(!reading){
      const origin={session:s,hint,msg,cursor};
@@ -779,9 +778,7 @@ function readingSwitch(q,s,at){
    if(eligible(line,'review'))start([line],'review');
    else if(eligible(line,'learn'))start([line],'learn');
    else practiseEarly(line)
- },'eg-book-switch');
- book.title=name;book.setAttribute('aria-label',name);book.setAttribute('aria-pressed',String(reading));
- book.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>';
+ });
  return book
 }
 function readingLink(q,text){

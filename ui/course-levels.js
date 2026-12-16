@@ -151,6 +151,85 @@ const Courses=(()=>{
    attachQueue(heading,grid);
    ground=LocalChessground.Chessground(holder,{fen:new Chess().fen(),viewOnly:true,coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:false}})
  }
+ let readIndex=0;
+ function bookControl(reading,action){
+   const label=reading?Studio.L('回到练习','回到練習','Return to exercise','Zpět ke cvičení','Palaa tehtävään','К упражнению','Wróć do ćwiczenia','Zurück zur Aufgabe','練習に戻る'):Studio.L('阅读棋谱','閱讀棋譜','Read the line','Přehrát variantu','Tutki muunnelmaa','Разобрать вариант','Przejrzyj wariant','Variante ansehen','棋譜を読む');
+   const book=button('',action,'eg-book-switch');
+   book.title=label;book.setAttribute('aria-label',label);book.setAttribute('aria-pressed',String(reading));
+   book.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>';
+   return book
+ }
+ function readable(q){return q&&!q.drill&&(q.strategy||q.line?.length&&!q.targets&&!q.setup&&!q.illegal&&!q.answer&&q.count===undefined)}
+ function readQuestion(index){
+   if(busy||!readable(rounds(key)[index]))return;
+   readIndex=index;mode='lineRead';render()
+ }
+ function openBook(heading){
+   if(mode!=='play'||solved||!readable(item))return;
+   const control=bookControl(false,()=>{
+     if(control.isConnected&&mode==='play'&&!wrongPreview&&!solved&&!app.querySelector('.is-paused'))readQuestion(number)
+   });
+   heading.insertBefore(control,heading.lastElementChild)
+ }
+ function viewBook(heading,grid,left,holder){
+   const lines=rounds(key),q=lines[readIndex];
+   const leave=()=>{mode='play';if(readIndex===number)render();else jumpQuestion(readIndex)};
+   heading.insertBefore(bookControl(true,leave),heading.lastElementChild);
+   const panel=make('section','course-panel line-reader');
+   const title=make('h2','',t('question',readIndex+1,lines.length));
+   panel.append(title);
+   if(q.strategy)panel.append(make('p','plan-source',StrategyCourse.caption(q)));
+   const nav=make('div','study-result-tools eg-finish-actions');
+   const skip=(delta,txt)=>{
+     const index=readIndex+delta;
+     if(!readable(lines[index]))return;
+     nav.append(button(txt,()=>readQuestion(index),delta>0?'button eg-read-next':'button button-empty'))
+   };
+   skip(-1,'‹ '+basicLabel('previous'));
+   skip(1,Studio.L('下一题','下一題','Next exercise','Další úloha','Seuraava tehtävä','Следующая задача','Następne zadanie','Nächste Aufgabe','次の問題')+' ›');
+   left.append(nav);grid.append(left,panel);app.append(heading,grid);
+   attachQueue(heading,grid);
+   const side=q.fen.split(' ')[1];
+   ground=LocalChessground.Chessground(holder,{fen:q.fen,viewOnly:true,orientation:side==='b'?'black':'white',coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:false}});
+   if(q.strategy)GameStudy.mount(panel,q,true);
+   if(panel.querySelector('.game-reader'))return;
+   const line=q.strategy?StrategyCourse.details(q).line:q.line;
+   const b=new Chess(q.fen),history=line.map(u=>playUci(b,u));
+   const notation=make('div','reader-notation'),controls=make('div','reader-tools'),article=make('article','reader-explanation');
+   const box=make('section','game-reader');box.append(controls,notation,article);panel.append(box);
+   const start=button('↤',()=>show(0),'button button-empty');start.title=t('startPosition');notation.append(start);
+   history.forEach((m,i)=>notation.append(renderNotation(button('',()=>show(i+1),'button button-empty'),m,i)));
+   function show(i){
+     if(!box.isConnected)return;
+     const m=history[i-1],pos=new Chess(m?.after||q.fen),color=pos.turn()==='w'?'white':'black';
+     const detail=m?StudyCoach.details(m):null;
+     ground.set({fen:pos.fen(),lastMove:m?[m.from,m.to]:[],turnColor:color,check:pos.isCheck()?color:false});
+     ground.setAutoShapes(detail?.arrows||[]);
+     if(q.strategy&&i===1)StrategyCourse.annotate(q);
+     const prev=button('‹ '+basicLabel('previous'),()=>show(i-1),'button button-empty');
+     const next=button(basicLabel('forward')+' ›',()=>show(i+1),'button button-empty');
+     prev.disabled=i===0;next.disabled=i===history.length;
+     controls.replaceChildren(prev,next);
+     const text=q.strategy?StrategyCourse.effect(q,i):m?detail.text:questionText(q);
+     article.replaceChildren(make('strong','',pos.isCheckmate()?basicLabel('mate'):turnText(pos.turn())),make('p','',text));
+     for(const [j,el] of [...notation.children].entries()){
+       if(i===j)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')
+     }
+     const active=notation.children[i];
+     notation.scrollTop+=active.getBoundingClientRect().top-notation.getBoundingClientRect().top-12
+   }
+   show(readIndex===number?Math.min(puzzlePly,history.length):0)
+ }
+ if(typeof document!=='undefined')document.addEventListener('keydown',e=>{
+   if(mode!=='lineRead'||e.altKey||e.ctrlKey||e.metaKey||e.repeat||app.querySelector('.course-grid')?.inert||document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable]'))return;
+   let target;
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft')target=app.querySelectorAll('.line-reader .reader-tools button')[e.key==='ArrowLeft'?0:1];
+   if(e.key==='Home')target=app.querySelector('.line-reader .reader-notation button');
+   if(e.key==='End')target=app.querySelector('.line-reader .reader-notation button:last-child');
+   if(e.key==='Escape')target=app.querySelector('.eg-book-switch');
+   if(e.key.toLowerCase()==='n'||e.code==='Space'&&!e.target.closest('button'))target=app.querySelector('.eg-read-next');
+   if(target){e.preventDefault();target.click()}
+ });
  let collapsed=false;
  function attachQueue(heading,layout){
    const tier=level(page),chapters=list(tier),ids=new Set(chapters.flatMap(i=>pages[i]));
@@ -175,6 +254,7 @@ const Courses=(()=>{
      app.classList.toggle('rail-hidden',!shown);
      shade.hidden=!(media.matches&&shown);
      layout.inert=!shade.hidden;
+     for(const child of heading.children)if(child!==toggle)child.inert=layout.inert;
      if(!rail.hasChildNodes()||!rail.isConnected)return;
      if(shown&&!rows.childElementCount)show(false);
      requestAnimationFrame(()=>{if(rail.isConnected){fitBoard();center()}})
@@ -218,18 +298,19 @@ const Courses=(()=>{
            row.append(make('span','',row.title),make('i','',completed(id)?'✓':saved.attempts[id]?'◐':'○'));
            if(mode!=='chapter'&&id===key){current=row;row.setAttribute('aria-current','step')}
            block.append(row)
-           if(id===key&&['play','solution'].includes(mode)&&item.line&&!item.drill){
+           if(id===key&&['play','solution','lineRead'].includes(mode)&&readable(item)){
+             const selected=mode==='lineRead'?readIndex:number;
              const lines=rounds(id),nav=make('div','rail-questions');
              lines.forEach((q,i)=>{
                const done=Number.isInteger(scores[i])||previouslyDone.has(i);
                const parked=!!pendingCheckpoints[i];
                const step=button(String(i+1),()=>{
-                 if(i===number){if(media.matches)expand(false);return}
-                 jumpQuestion(i)
+                 if(i===selected){if(media.matches)expand(false);return}
+                 if(mode==='lineRead')readQuestion(i);else jumpQuestion(i)
                },done?'answered':parked?'parked':'');
                const text=t('question',i+1,lines.length)+' · '+turnText(q.fen.split(' ')[1])+(done?' · '+coachText('reviewQuestion'):'');
                step.title=text;step.setAttribute('aria-label',text);
-               if(i===number)step.setAttribute('aria-current','step');
+               if(i===selected)step.setAttribute('aria-current','step');
                nav.append(step)
              });
              block.append(nav)
@@ -250,5 +331,5 @@ const Courses=(()=>{
    observer.observe(layout);
    expand(!narrow&&!collapsed)
  }
- return {chapterStart,chapterReader,attachQueue,level,list,enter,quickStart,shelf,intro,name,theory,chapter}
+ return {chapterStart,chapterReader,attachQueue,bookControl,openBook,viewBook,level,list,enter,quickStart,shelf,intro,name,theory,chapter}
 })();

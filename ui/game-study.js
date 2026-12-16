@@ -103,7 +103,11 @@ const GameStudy=(()=>{
      ground.setAutoShapes([]);
      if(!branch&&current===at+1)StrategyCourse.annotate(q);
      controls.replaceChildren();line.replaceChildren();article.replaceChildren();
-     const nav=(txt,fn,disabled=false)=>{const a=action(txt,fn);a.disabled=disabled;controls.append(a)};
+     const nav=(txt,fn,disabled=false)=>{
+       const a=action(txt,fn),icons=['‹','›',auto?'Ⅱ':'▶','◎',branch?'↩':'↤'];
+       a.disabled=disabled;a.title=txt;a.setAttribute('aria-label',txt);
+       a.dataset.icon=icons[controls.childElementCount];controls.append(a)
+     };
      nav('‹ '+basicLabel('previous'),()=>show(current-1,branch),current===base());
      nav(basicLabel('forward')+' ›',()=>show(current+1,branch),current===end());
      nav(auto?w('pause'):t('play'),()=>{
@@ -132,18 +136,24 @@ const GameStudy=(()=>{
        article.append(make('p','',questionText(q)),make('h3','',w('judge')),assess(pos),make('p','',w('decision')));
        if(!shown)article.append(action(w('see'),()=>show(at+1),true))
      }else if(last){
-       article.append(facts(pos,last));
+       const detail=make('details','reader-facts');
+       detail.append(make('summary','',last.san+' · '+last.from+' → '+last.to),facts(pos,last));
        if(!branch&&current===at+1){
          article.append(make('h3','',w('plan')),make('p','',StrategyCourse.explain(q)),make('h3','',w('reply')),make('p','',w('test')),threats(pos));
          if(current<end())article.append(action(w('show'),()=>show(at+2),true))
        }
        if(!branch&&current===at+2)article.append(label(w('reply'),StrategyCourse.effect(q,2)),threats(pos));
+       if(branch||current<at||current>at+2){
+         const note=StudyCoach.details(last);
+         if(note.text)article.append(make('p','reader-purpose',note.text))
+       }
        if(current===end()||!branch&&current===at+5)article.append(make('h3','',w('conclusion')),make('p','',w('delta')),assess(pos));
+       article.append(detail)
      }
      const original=branch?annotations[branch.id+'_'+(current-base())]:notes[current];
      if(original){
        const note=make('details','source-note');note.open=original.length<750;
-       note.append(make('summary','',w('original')),make('p','',original));article.append(note)
+       note.append(make('summary','',w('original')),make('p','',original));article.insertBefore(note,article.querySelector('.reader-facts'))
      }
      if(!branch&&current===at+2){if(engine.length)article.append(compare(history,at,engine));article.append(trace(history.slice(at)))}
      if(!branch){
@@ -158,7 +168,7 @@ const GameStudy=(()=>{
          for(const [i,v] of (vars[j]||[]).entries())add(v,w('var')+' '+(i+1),j+'_'+i);
          if(j===at+1&&engine.length)add(engine,w('alternative'),'engine')
        }
-       if(choice.childElementCount)article.insertBefore(choice,article.querySelector('.source-note'));
+       if(choice.childElementCount)article.insertBefore(choice,article.querySelector('.source-note,.reader-facts'));
        const jumps=[...new Set([...Object.keys(notes),...Object.keys(vars)])].map(Number).filter(j=>j<=main.length&&(shown||j<=at)).sort((a,b)=>a-b);
        if(jumps.length){
          const more=make('details'),head=make('summary','',w('more')+' / '+w('var')+' · '+jumps.length);more.append(head);

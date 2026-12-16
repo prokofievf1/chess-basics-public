@@ -71,6 +71,15 @@ html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:u
 
 
 @media(max-width:750px){
-  #course .game-reader .reader-tools{flex-wrap:nowrap;overflow-x:auto;top:0;gap:2px}
-  #course .game-reader .reader-tools button{flex-shrink:0;white-space:nowrap;min-height:36px;font-size:13px;padding:4px 6px}
+  #course .game-reader .reader-tools{flex-wrap:wrap;top:0;gap:3px}
+  #course .game-reader .reader-tools button{flex:1;min-width:36px;min-height:38px;padding:4px 6px}
+  #course .game-reader .reader-tools button[data-icon]{font-size:0}
+  #course .game-reader .reader-tools button[data-icon]::before{content:attr(data-icon);font:600 19px/1 system-ui}
+  #course .game-reader .reader-tools button[data-icon]:nth-child(-n+2)::before{font-size:25px}
+  #course .game-reader .reader-notation{max-height:70px}
 }
+
+#course .game-reader .reader-notation [aria-current=step]{background:var(--accent);color:var(--surface);border-radius:5px}
+#course .game-reader .reader-notation [aria-current=step] :is(.move-san,.move-number){color:inherit}
+#course .line-reader .reader-text h3{margin-top:5px;font-weight:600}
+#course .line-reader :is(.reader-text,.reader-explanation) p{margin-block:5px 10px}

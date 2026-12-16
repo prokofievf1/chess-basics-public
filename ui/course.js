@@ -914,6 +914,8 @@ function render(){
   const boardSide=make('section','course-board-side');
   const holder=make('div','course-board-holder');holder.id='course-board';holder.setAttribute('aria-label',t(mode==='rules'?'demoBoard':'board'));
   boardSide.append(holder);
+  if(mode==='lineRead')return Courses.viewBook(heading,layout,boardSide,holder);
+  Courses.openBook(heading);
   if(mode==='studyStep')return PuzzleStudy.view(heading,layout,boardSide,holder);
   if(mode==='repeat')return PuzzleRepeat.view(heading,layout,boardSide,holder);
   if(mode==='solution'){
