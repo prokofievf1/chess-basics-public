@@ -11,7 +11,7 @@ await page.clock.install();await page.goto(require('node:url').pathToFileURL(__d
 await page.setViewportSize({width:390,height:820});await page.waitForFunction(()=>window.__courseReady);await click('.hub-card',1);
 const btn=n=>page.getByText(n,{exact:true}).first().click();
 await btn('＋ 导入课程');await page.locator('.ac-file').setInputFiles({name:'White.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "White"]\n\n1.d4 {testnote} d5 *')});
-await btn('导入课程');await page.waitForSelector('.ac-entry',{timeout:90000});await click('.ac-entry .study-name');await click('.reader-entry .study-name');
+await btn('导入课程');await page.waitForSelector('.ac-entry',{timeout:90000});await page.getByText('课程设置',{exact:true}).click();await page.locator('details[open] input[type=checkbox]').first().uncheck();await page.getByText('课程设置',{exact:true}).click();await click('.ac-entry .study-name');await click('.reader-entry .study-name');
 const panel=()=>page.locator('.ac-panel').innerText();await btn('学习新路线');
 const move=async x=>{const box=await page.locator('cg-board').first().boundingBox();for(const y of [6,4])await page.mouse.click(box.x+(x+.5)*box.width/8,box.y+(y+.5)*box.height/8);await page.waitForTimeout(300)};
 const next=async()=>{await move(3);assert((await panel()).includes('testnote'));await btn('下一题 →')};

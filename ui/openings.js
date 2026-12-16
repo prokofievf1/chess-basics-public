@@ -542,7 +542,7 @@ const Openings=(()=>{
                status.textContent=prefix+' · '+i+' / '+n+(ticks?' · '+T('解析中','解析中','Parsing')+' '+ticks:'');
              },signal);
              if(signal.aborted)return;
-             const b=result.book;
+             const b=result.book;b.guidedPreview=true;
              const same=x=>x.side===colour&&x.name===b.name&&x.chapters?.length===b.chapters.length&&x.chapters.every((c,i)=>{
                const y=b.chapters[i];
                return c.fen===y.fen&&c.title===y.title&&c.line.join(' ')===y.line.join(' ')&&JSON.stringify([c.notes,c.variations])===JSON.stringify([y.notes,y.variations])
@@ -707,15 +707,16 @@ const Openings=(()=>{
        s.p=s.q[s.idx];s.guide=!s.retry&&s.kind==='learn'&&s.round===1;show()
      }
      // Track first-pass accuracy separately from moves still needing an unaided replay.
+     const independent=s.kind!=='learn'||!book.guidedPreview||s.round>1||s.total===1;
      function markForReplay(){
-       if(!s.firstPass.has(s.p))s.firstPass.set(s.p,false);
+       if(independent&&!s.firstPass.has(s.p))s.firstPass.set(s.p,false);
        s.errors.add(s.p);s.pending.add(s.p);s.streak.delete(s.p);
        if(s.kind!=='probe'){
          progress(x).errors=[...new Set([...misses(x),s.p])];save()
        }
      }
      function answer(m){
-       if(!holder.isConnected||s!==lesson)return;
+       if(!holder.isConnected||s!==lesson||!active)return;
        const record=failed=>{
          if(s.kind==='probe')return;
          const r=progress(x),v=((r.stats??={})[s.p]??={tries:0,wrong:0});
@@ -730,13 +731,11 @@ const Openings=(()=>{
          else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
          show();return
        }
-       if(!s.guide&&!s.firstPass.has(s.p))s.firstPass.set(s.p,true);
+       if(independent&&!s.guide&&!s.firstPass.has(s.p))s.firstPass.set(s.p,true);
        record(false);playMoveSound();s.feedback='';s.tip=0;s.guide=false;s.p++;s.correct=true;show();
-       const current=s.p;
-       if(s.kind==="learn"||s.kind==="probe"||x.notes[s.p])return;
-       setTimeout(()=>{if(lesson===s&&s.correct&&s.p===current&&mode==='opening'&&tab===6){s.correct=false;advance()}},650)
      }
-     const active=!reading&&!s.correct&&s.tip!==2;
+     const preview=!reading&&s.guide&&book.guidedPreview;
+     const active=!preview&&!reading&&!s.correct&&s.tip!==2;
      const legal=b.moves({verbose:true}),target=legal.find(m=>m.san===expected);
      ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:colour,turnColor:b.turn()==='w'?'white':'black',coordinates:true,lastMove:last?[last.from,last.to]:[],check:b.isCheck(),premovable:{enabled:false},autoCastle:false,movable:{free:false,color:active?colour:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
        const options=legal.filter(m=>m.from===from&&m.to===to);
@@ -752,7 +751,7 @@ const Openings=(()=>{
        const text=(x.notes[p]||'').replace(/\[\/course\/[0-9/]+\]/g,'').replace(/\[%(cal|csl)\s+([^\]]+)\]/gi,(_,type,marks)=>{
          for(const mark of marks.split(',')){
            const match=/^([RGBY])([a-h][1-8])([a-h][1-8])?$/.exec(mark.trim());
-           if(match&&(!reading||s.p===p))shapes.push({orig:match[2],dest:match[3],brush:({R:'red',G:'green',B:'blue',Y:'yellow'})[match[1]]})
+           if(match&&(!reading||s.p===p))shapes.push({ply:p,orig:match[2],dest:match[3],brush:({R:'red',G:'green',B:'blue',Y:'yellow'})[match[1]]})
          }
          return ''
        }).replace(/\[%\w+[^\]]*\]/g,'').trim();
@@ -875,9 +874,43 @@ const Openings=(()=>{
        }
        return
      }
+     if(preview&&target){
+       const demo=new Chess(b.fen()),m=demo.move(expected);
+       const showMove=()=>{
+         if(!holder.isConnected||s!==lesson)return;
+         ground.set({fen:demo.fen(),turnColor:demo.turn()==='w'?'white':'black',lastMove:[m.from,m.to],check:demo.isCheck()});
+         ground.setAutoShapes(shapes.filter(mark=>mark.ply===s.p+1))
+       };
+       const sideLabel=c=>c==='w'?white():black();
+       const moveRow=(ply,side,own)=>{
+         const line=div('ac-demo-move '+(side==='w'?'white':'black'),make('i'),label(own?
+           Studio.L('你的走法','你的走法','Your move','Váš tah','Oma siirto','Ваш ход','Twój ruch','Dein Zug','あなたの手'):sideLabel(side)),
+           make('strong','',moveText(x.line[ply],ply,x.fen,true)));
+         if(own)line.classList.add('ac-demo-own');
+         body.append(line);note(ply+1)
+       };
+       body.classList.add('ac-preview');
+       if(!s.idx)note(0);
+       if(last)moveRow(s.p-1,last.color,false);
+       moveRow(s.p,book.side,true);
+       const replay=btn('↻',()=>{
+         ground.set({fen:b.fen(),turnColor:colour,lastMove:last?[last.from,last.to]:[],check:b.isCheck()});
+         ground.setAutoShapes(shapes.filter(mark=>mark.ply===s.p));
+         clearTimeout(s.demoTimer);s.demoTimer=setTimeout(showMove,1100)
+       });
+       replay.setAttribute('aria-label',t('play'));replay.classList.add('ac-replay');
+       const ask=btn(nextText+' ›',()=>{s.guide=false;show()},true);
+       ask.classList.add('ac-recall');
+       toolbar.append(replay,ask);
+       clearTimeout(s.demoTimer);
+       ground.setAutoShapes(shapes.filter(mark=>mark.ply===s.p));
+       if(matchMedia('(prefers-reduced-motion: reduce)').matches)showMove();
+       else s.demoTimer=setTimeout(showMove,850);
+       return
+     }
      if(s.kind==='probe')toolbar.append(btn(StudyCoach.t('read'),()=>{lesson=s.parent;show()},true));
      body.append(title(s.kind==='probe'?StudyCoach.t('recall'):(s.retry||s.kind==='mistakes'?difficult+(s.kind==='review'?' '+(1+(s.streak.get(s.q[s.idx])||0))+'/2':''):s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
-     body.append(make('p','obsub',san(x.line.slice(0,s.p),x.fen)));
+     if(!blind||s.correct||s.tip===2)body.append(make('p','obsub',san(x.line.slice(0,s.p),x.fen)));
      if(s.guide){
        body.prepend(div('ac-turn '+colour,make('i'),label(T('跟着箭头走','跟著箭頭走','Play the indicated move'))));
        body.append(make('strong','ac-san',moveText(expected,s.p,x.fen,true)));
@@ -892,11 +925,16 @@ const Openings=(()=>{
        note(s.p+1);
        toolbar.append(btn(StudyCoach.t('tryAgain'),()=>{s.tip=0;s.feedback='';if(s.kind!=='review')s.pending.delete(s.p);show()},true))
      }else if(s.correct){
-       const detail=StudyCoach.details(last);
-       body.append(title('✓ '+x.line[s.p-1]),make('p','ply-info',detail.text));
+       const detail=x.notes[s.p]?{arrows:[]}:StudyCoach.details(last);
+       body.append(title('✓ '+x.line[s.p-1]));
+       if(detail.text)body.append(make('p','ply-info',detail.text));
        if(detail.arrows.length)ground.setAutoShapes(detail.arrows);
        note(s.p);
-       if(s.kind!=='probe')toolbar.append(btn(t('next'),()=>{if(s.correct){s.correct=false;advance()}},true))
+       if(s.kind!=='probe'){
+         const proceed=()=>{if(holder.isConnected&&lesson===s&&s.correct){s.correct=false;advance()}};
+         if(s.kind==='learn'?book.guidedPreview:!x.notes[s.p])setTimeout(proceed,650);
+         else toolbar.append(btn(t('next'),proceed,true))
+       }
      }
      else{
        body.prepend(div('ac-turn '+colour,make('i'),label(book.side==='w'?T('白方走','白方走','White to move'):T('黑方走','黑方走','Black to move'))));
@@ -914,7 +952,7 @@ const Openings=(()=>{
      wrap.classList.add('ac-empty');
      const example=btn(T('试学一条路线','試學一條路線','Try a sample line'),()=>{
        const name=T('意大利开局','義大利開局','Italian Game'),c=fresh(name,'w'),moves=['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4'];
-       c.tree=C.graph([moves]);c.chapters=[{title:name+' · '+T('争夺中心','爭奪中心','Playing for the center'),line:moves,notes:{1:T('占住中心，为王翼象打开斜线。','占住中心，為王翼象打開斜線。','Take the center and open the diagonal for the bishop on f1.'),3:T('出马，同时攻击 e5 兵。','出馬，同時攻擊 e5 兵。','Develop the knight and attack e5.'),5:T('象瞄准 f7，准备短易位。','象瞄準 f7，準備短易位。','Aim at f7 and prepare to castle.'),7:T('用 c3 兵支持下一步 d4。','用 c3 兵支持下一步 d4。','Support the d4 advance with the c3 pawn.'),9:T('冲击 e5 兵，同时攻击 c5 象。','衝擊 e5 兵，同時攻擊 c5 象。','Challenge e5 and attack the bishop on c5.')}}];
+       c.guidedPreview=true;c.tree=C.graph([moves]);c.chapters=[{title:name+' · '+T('争夺中心','爭奪中心','Playing for the center'),line:moves,notes:{1:T('占住中心，为王翼象打开斜线。','占住中心，為王翼象打開斜線。','Take the center and open the diagonal for the bishop on f1.'),3:T('出马，同时攻击 e5 兵。','出馬，同時攻擊 e5 兵。','Develop the knight and attack e5.'),5:T('象瞄准 f7，准备短易位。','象瞄準 f7，準備短易位。','Aim at f7 and prepare to castle.'),7:T('用 c3 兵支持下一步 d4。','用 c3 兵支持下一步 d4。','Support the d4 advance with the c3 pawn.'),9:T('冲击 e5 兵，同时攻击 c5 象。','衝擊 e5 兵，同時攻擊 c5 象。','Challenge e5 and attack the bishop on c5.')}}];
        book=c;data.active=data.books.push(c)-1;save();begin(catalog(c).lines[0],'learn')
      });
      wrap.append(div('ac-welcome',div('ac-copy',make('small','ac-tag','PGN'),title(T('学习你的开局','學習你的開局','Study your openings')),make('p','',T('导入棋谱，按章节学习新路线，到期后回来复习。','匯入棋譜，按章節學習新路線，到期後回來複習。','Import a PGN, learn each chapter and revisit lines when they’re due.')),row(upload,example)),cover('w')));return
@@ -949,7 +987,8 @@ const Openings=(()=>{
    review.disabled=!learned.length;controls.append(review);
    if(hard.length)controls.append(btn(difficult+' · '+hard.reduce((n,x)=>n+misses(x).length,0),()=>begin(hard[0],'mistakes',hard.slice(1))));
    const settings=make('details');settings.append(make('summary','',T('课程设置','課程設定','Course settings')));
-   const toggle=(k,txt)=>{const c=make('input');c.type='checkbox';c.checked=!!book[k];c.onchange=()=>{book[k]=c.checked;save();show()};settings.append(row(c,label(txt)))};
+   const toggle=(k,txt)=>{const c=make('input');c.type='checkbox';c.checked=!!book[k];c.onchange=()=>{book[k]=c.checked;save();if(k==='allMoves'||k==='includeBranches'){show();const sheet=app.querySelector('.ac-bar details');if(sheet)sheet.open=true}};settings.append(row(c,label(txt)))};
+   toggle('guidedPreview',Studio.L('先演示，再独立走一遍','先示範，再獨立走一遍','Show each move before recall','Před zkoušením ukázat každý tah','Näytä siirto ennen tehtävää','Показывать ход перед заданием','Pokaż ruch przed próbą','Jeden Zug vor dem Abfragen zeigen','各手を実演してから練習'));
    toggle('learnOrder',T('按学习顺序复习','依學習順序複習','Review in learning order'));toggle('allMoves',T('每条路线从头练','每條路線從頭練','Practice all moves'));toggle('includeBranches',T('单独训练旁线','單獨訓練旁線','Train variations separately'));
    const reps=make('select');[1,2,3].forEach(n=>reps.add(new Option(n,n)));reps.value=book.reps||3;reps.onchange=()=>{book.reps=+reps.value;save()};settings.append(row(label(T('新路线重复次数','新路線重複次數','New line repetitions')),reps));
    if(shelfGroup){
