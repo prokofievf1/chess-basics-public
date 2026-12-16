@@ -30,6 +30,7 @@ if(typeof PatternLessons!=='undefined')PatternLessons.excludeExercises(pages.fla
 const rounds = id => saved.attempts[id]&&!saved.attempts[id].revised&&legacyExerciseBank[id]
   ? legacyExerciseBank[id] : questions[id];
 const pageFor = id => studyPages.get(id)??(second.includes(id)?1:0);
+if(typeof GameSeminars!=='undefined')GameSeminars.connect?.(id=>pages.findIndex(group=>group.includes(id)));
 const themeFor = id => studyGroups[id]?.topic??id;
 const roles = {p:'pawn',r:'rook',b:'bishop',n:'knight',q:'queen',k:'king'};
 const storage = 'chess-basics.course-180.v1';

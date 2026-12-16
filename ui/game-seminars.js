@@ -142,8 +142,8 @@ const GameSeminars=(()=>{
    cases.push([chapter,g,at,null,score.split(' ').length,theme,null,question,note,lines,root])
  }
  cases.sort((a,b)=>a[0]-b[0]);
- const shortTitle=c=>localized('themes.'+c[5]+'.0',courseLocales.themes[c[5]][0]);
- const identity=c=>c[1]<0?tr(words.lab):players[c[1]]+' · '+games[c[1]][0]+(c[1]===0?' · '+(Math.floor(c[2]/2)+1)+(c[2]%2?'…':'.'):'');
+ const shortTitle=c=>c.strategic?StrategyCourse.title(c.strategic).split(' · ')[0]:localized('themes.'+c[5]+'.0',courseLocales.themes[c[5]][0]);
+ const identity=c=>c[1]<0?tr(words.lab):players[c[1]]+' · '+games[c[1]][0]+(c[1]===0||c.strategic?' · '+(Math.floor(c[2]/2)+1)+(c[2]%2?'…':'.'):'');
  const cache=new Map();
  function line(fen,moves){
    const b=new Chess(fen),states=[{fen:b.fen()}];
@@ -210,6 +210,51 @@ const GameSeminars=(()=>{
  '怎样让 @ 的兵更接近升变？|怎樣讓 @ 的兵更接近升變？|How can you bring the @ pawn closer to promotion?|Jak přiblížit pěšce @ k proměně?|Miten saat sotilaan @ lähemmäs korotusta?|Как приблизить пешку @ к превращению?|Jak zbliżyć piona @ do promocji?|Wie bringst du den Bauern @ näher an die Umwandlung?|@ のポーンを昇格に近づけるには？'
  ];
  const cues='0b1 4d7 6b7/e7 4b5 0f3 0d5 0d7 2d8 0d3 0f7 0g6 0e5 0e7 0e5 3h1 1e4 3c3 3f8 3c1 1c5 3f3 0g2 5g3 5b5 5h1 2g7 1f3 3g5 1g6 7e4 7g3 7e6 3h3 3h7 2e6 3g2 3h7 3e3 2e7 3f7 2h7 1d8 3f3 1g6 2e2 2d3 2e8 3h3 3g6 2e8 1e7 3e7 3d3 1e1'.split(' ');
+ const winter=[
+ [
+  "bishop",
+  17,
+  "c5 Nd5 g5",
+  "白方想用 d4 打开中心。让哪一枚兵再控制一次 d4，同时给 d5 留一个看似诱人的落点？|白方想用 d4 打開中心。讓哪一枚兵再控制一次 d4，同時給 d5 留一個看似誘人的落點？|White wants to open the centre with d4. Which pawn can add control of d4 while leaving d5 inviting for the knight?|Bílý chce otevřít centrum tahem d4. Který pěšec posílí kontrolu d4 a přitom nechá jezdci lákavé d5?|Valkea haluaa avata keskustan siirrolla d4. Mikä sotilas vahvistaa d4:n hallintaa ja jättää ratsulle houkuttelevan d5:n?|Белые хотят вскрыть центр ходом d4. Какой пешкой усилить контроль над d4 и оставить коню заманчивое поле d5?|Białe chcą otworzyć centrum ruchem d4. Który pion wzmocni kontrolę d4 i zostawi skoczkowi kuszące d5?|Weiß will mit d4 das Zentrum öffnen. Welcher Bauer verstärkt die Kontrolle über d4 und lässt dem Springer das verlockende Feld d5?|白は d4 で中央を開こうとしています。d4 の支配を強め、ナイトには魅力的な d5 を残すポーンの手は何ですか。",
+  "9…c5 后，c5 与 e5 两兵一起控制 d4。白马若跳到 d5 会攻击 f6，但先算黑方能否赶走 h4 的象。|9…c5 後，c5 與 e5 兩兵一起控制 d4。白馬若跳到 d5 會攻擊 f6，但先算黑方能否趕走 h4 的象。|After 9…c5 the pawns on c5 and e5 both cover d4. A knight on d5 would attack f6. Before jumping, check whether Black can drive off the h4 bishop.|Po 9…c5 kryjí d4 pěšci c5 a e5. Jezdec z d5 napadne f6, ale může černý předtím zahnat střelce h4?|Siirron 9…c5 jälkeen c5 ja e5 hallitsevat d4:ää. Ratsu hyökkäisi d5:stä f6:een. Tarkista ensin, voiko musta häätää lähetin h4:stä.|После 9…c5 пешки c5 и e5 контролируют d4. Конь с d5 нападёт на f6, но сначала проверьте, может ли соперник прогнать слона h4.|Po 9…c5 piony c5 i e5 kontrolują d4. Skoczek z d5 zaatakuje f6. Sprawdź najpierw, czy czarne mogą przegonić gońca h4.|Nach 9…c5 decken c5 und e5 das Feld d4. Von d5 aus greift der Springer f6 an. Prüfe vorher, ob Schwarz den Läufer h4 vertreiben kann.|9…c5 の後は c5 と e5 のポーンが d4 を押さえます。ナイトは d5 から f6 を狙えますが、その前に黒が h4 のビショップを追えるか読みましょう。"
+ ],
+ [
+  "bishop",
+  19,
+  "g5 Nxg5 Nxd5 exd5 hxg5 Bxg5 Qxg5",
+  "白马已到 d5。用兵切断 h4 象的牵制。若另一匹马吃兵，黑方能吃掉哪枚白子？|白馬已到 d5。用兵切斷 h4 象的牽制。若另一匹馬吃兵，黑方能吃掉哪枚白子？|The knight has arrived on d5. Break the h4 bishop’s pin with a pawn. If White takes with the other knight, what can Black capture?|Jezdec už je na d5. Zrušte pěšcem vazbu střelce h4. Co může černý vzít po braní druhým jezdcem?|Ratsu on nyt d5:ssä. Katkaise h4-lähetin kiinnitys sotilaalla. Jos toinen ratsu lyö, mitä musta voi ottaa?|Конь уже на d5. Перекройте пешкой связку слона h4. Что возьмут чёрные, если второй конь заберёт пешку?|Skoczek jest na d5. Przerwij pionem związanie przez gońca h4. Co czarne mogą zbić po biciu drugim skoczkiem?|Der Springer steht auf d5. Unterbrich die Fesselung des Läufers h4 mit einem Bauern. Was kann Schwarz nach dem Schlagen mit dem anderen Springer nehmen?|ナイトが d5 に来ました。ポーンで h4 のビショップのピンを断ちましょう。白がもう一方のナイトで取れば、黒は何を取れますか。",
+  "10…g5 挡住象，f6 马恢复自由。11.Nxg5 Nxd5 后，黑方还威胁吃 g5 马。实战白方先在 f6 交换，再把象撤到 g3。|10…g5 擋住象，f6 馬恢復自由。11.Nxg5 Nxd5 後，黑方還威脅吃 g5 馬。實戰白方先在 f6 交換，再把象撤到 g3。|10…g5 cuts off the bishop and frees the f6 knight. After 11.Nxg5 Nxd5 the knight on g5 is still attacked. White traded on f6 before retreating the bishop to g3.|10…g5 přeruší diagonálu a uvolní jezdce f6. Po 11.Nxg5 Nxd5 je jezdec g5 stále napaden. Bílý vyměnil na f6 a ustoupil střelcem na g3.|10…g5 katkaisee lähetin linjan ja vapauttaa f6-ratsun. Jatkon 11.Nxg5 Nxd5 jälkeen ratsu g5 on yhä uhattuna. Pelissä valkea vaihtoi f6:ssa ja perääntyi lähetillä g3:een.|10…g5 перекрывает диагональ и освобождает коня f6. После 11.Nxg5 Nxd5 конь g5 под ударом. В партии белые разменялись на f6 и отвели слона на g3.|10…g5 zasłania gońca i uwalnia skoczka f6. Po 11.Nxg5 Nxd5 skoczek g5 nadal jest atakowany. W partii białe wymieniły na f6 i cofnęły gońca na g3.|10…g5 unterbricht die Diagonale und befreit den Springer f6. Nach 11.Nxg5 Nxd5 hängt der Springer g5. Weiß tauschte auf f6 und zog den Läufer nach g3 zurück.|10…g5 で対角線を遮り f6 のナイトが自由になります。11.Nxg5 Nxd5 でも g5 のナイトは攻撃されています。実戦では白は f6 で交換し、ビショップを g3 に引きました。"
+ ],
+ [
+  "bishop",
+  23,
+  "Bg4 h3 Bxf3 Qxf3 Qxf3 gxf3",
+  "白象在 g3，哪一枚黑子能牵制 f3 马，再通过交换让白兵堵住象的退路？|白象在 g3，哪一枚黑子能牽制 f3 馬，再透過交換讓白兵堵住象的退路？|The bishop is on g3. Pin the f3 knight, then calculate how exchanges can make White’s own pawns block the bishop’s way out.|Střelec stojí na g3. Svažte jezdce f3 a spočítejte, jak výměny zablokují střelce vlastními pěšci.|Lähetti on g3:ssa. Kiinnitä ratsu f3 ja laske, miten vaihdot tukkivat lähetin reitin valkean omilla sotilailla.|Слон стоит на g3. Свяжите коня f3 и рассчитайте, как после разменов свои же пешки помешают слону выйти.|Goniec stoi na g3. Zwiąż skoczka f3 i oblicz, jak po wymianach własne piony ograniczą gońca.|Der Läufer steht auf g3. Fessle den Springer f3 und berechne, wie nach dem Tausch weiße Bauern dem Läufer den Ausweg versperren.|ビショップは g3 にいます。f3 のナイトをピンし、交換で白自身のポーンがビショップの道をふさぐ手順を読みましょう。",
+  "12…Bg4 把马钉在后前面。交换到 15.gxf3，f2 兵挡着白象。白方若想让它走 f4，还得解决 e5 和 g5 两兵的控制。|12…Bg4 把馬釘在后前面。交換到 15.gxf3，f2 兵擋著白象。白方若想讓它走 f4，還得解決 e5 和 g5 兩兵的控制。|12…Bg4 pins the knight to the queen. After the exchanges ending in 15.gxf3, the f2 pawn obstructs the bishop. The e5 and g5 pawns make f4 unsafe.|12…Bg4 váže jezdce k dámě. Po výměnách až do 15.gxf3 překáží střelci pěšec f2. Pole f4 hlídají pěšci e5 a g5.|12…Bg4 kiinnittää ratsun daamiin. Vaihtojen jälkeen 15.gxf3 jättää f2-sotilaan lähetin tielle. Sotilaat e5 ja g5 hallitsevat f4:ää.|12…Bg4 связывает коня с ферзём. После разменов и 15.gxf3 слону мешает пешка f2. Поле f4 контролируют пешки e5 и g5.|12…Bg4 wiąże skoczka z hetmanem. Po wymianach i 15.gxf3 pion f2 blokuje gońca. Pole f4 kontrolują piony e5 i g5.|12…Bg4 fesselt den Springer an die Dame. Nach den Abtäuschen bis 15.gxf3 blockiert der Bauer f2 den Läufer. Die Bauern e5 und g5 decken f4.|12…Bg4 はナイトをクイーンに対してピンします。交換後の 15.gxf3 で f2 のポーンがビショップの道をふさぎます。f4 は e5 と g5 のポーンが押さえます。"
+ ],
+ [
+  "eMinor",
+  37,
+  "Rfb8 hxg5 hxg5",
+  "白方推 h4，要打开 h 线。若 h 兵交换后白象仍被困住，怎样让两辆黑车分别在 a、b 线支持突破？|白方推 h4，要打開 h 線。若 h 兵交換後白象仍被困住，怎樣讓兩輛黑車分別在 a、b 線支持突破？|White threatens to open the h-file. If the exchange leaves the bishop stranded, how can the rooks support a break from the a- and b-files?|Bílý chce otevřít sloupec h. Pokud střelec po výměně zůstane uvězněný, jak postavíte věže na sloupce a a b k průlomu?|Valkea uhkaa avata h-linjan. Jos lähetti jää vaihtojen jälkeenkin loukkuun, miten tornit tukevat läpimurtoa a- ja b-linjoilta?|Белые хотят вскрыть линию h. Если размен не освободит слона, как расставить ладьи на линиях a и b для прорыва?|Białe chcą otworzyć linię h. Jeśli wymiana nie uwolni gońca, jak ustawić wieże na liniach a i b, by wesprzeć przełom?|Weiß will die h-Linie öffnen. Wenn der Läufer nach dem Tausch eingesperrt bleibt, wie unterstützen beide Türme den Durchbruch von der a- und b-Linie aus?|白は h ファイルを開こうとしています。交換してもビショップが働けないなら、黒はルークを a、b ファイルにどう配置して突破を支えますか。",
+  "19…Rfb8 留下 a8 车，准备 …b5。20.hxg5 hxg5 后，新的 g5 兵仍控制 h4 和 f4。白方打开了线，却没有解放象。|19…Rfb8 留下 a8 車，準備 …b5。20.hxg5 hxg5 後，新的 g5 兵仍控制 h4 和 f4。白方打開了線，卻沒有解放象。|19…Rfb8 keeps the a8 rook in place and prepares …b5. After 20.hxg5 hxg5 a new pawn on g5 still covers h4 and f4. The file opens but the bishop stays trapped.|19…Rfb8 nechá věž a8 na místě a připraví …b5. Po 20.hxg5 hxg5 nový pěšec g5 stále kryje h4 a f4. Sloupec se otevřel, střelec ne.|19…Rfb8 jättää a8-tornin paikalleen ja valmistelee siirtoa …b5. Jatkon 20.hxg5 hxg5 jälkeen uusi g5-sotilas hallitsee h4:ää ja f4:ää. Linja aukesi, lähetti jäi loukkuun.|19…Rfb8 оставляет ладью a8 на месте и готовит …b5. После 20.hxg5 hxg5 новая пешка g5 держит h4 и f4. Линия открылась, но слон не вышел.|19…Rfb8 pozostawia wieżę a8 na miejscu i przygotowuje …b5. Po 20.hxg5 hxg5 nowy pion g5 nadal kontroluje h4 i f4. Linia się otworzyła, lecz goniec pozostał uwięziony.|19…Rfb8 lässt den Turm a8 stehen und bereitet …b5 vor. Nach 20.hxg5 hxg5 deckt ein neuer Bauer g5 weiterhin h4 und f4. Die Linie ist offen, der Läufer bleibt eingesperrt.|19…Rfb8 で a8 のルークを残し …b5 を準備します。20.hxg5 hxg5 の後も新たな g5 のポーンが h4 と f4 を守ります。ファイルは開いてもビショップは動けません。"
+ ],
+ [
+  "eMinor",
+  45,
+  "c4 bxc4 bxc4 dxc4 Rb4",
+  "白车在 a 线叠好。怎样同时攻击 b3 和 d3，诱使白兵让出 b 线？|白車在 a 線疊好。怎樣同時攻擊 b3 和 d3，誘使白兵讓出 b 線？|The white rooks are doubled on the a-file. Attack b3 and d3 at once to tempt a pawn off the b-file.|Bílé věže stojí za sebou na sloupci a. Napadněte b3 a d3 zároveň a vylákejte pěšce ze sloupce b.|Valkean tornit ovat peräkkäin a-linjalla. Hyökkää yhtä aikaa ruutuihin b3 ja d3 houkutellaksesi sotilaan pois b-linjalta.|Белые сдвоили ладьи по линии a. Нападите сразу на b3 и d3, чтобы выманить пешку с линии b.|Białe zdwoiły wieże na linii a. Zaatakuj jednocześnie b3 i d3, by odciągnąć piona z linii b.|Die weißen Türme stehen auf der a-Linie hintereinander. Greife b3 und d3 zugleich an, um den b-Bauern von seiner Linie wegzulocken.|白のルークは a ファイルに重なっています。b3 と d3 を同時に狙い、b ファイルのポーンを誘い出しましょう。",
+  "23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 同时攻击 a4 和 c4。实战 24.axb5 cxb3，黑车随后沿 b 线侵入。白象还在 g3。|23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 同時攻擊 a4 和 c4。實戰 24.axb5 cxb3，黑車隨後沿 b 線侵入。白象還在 g3。|23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 hits both a4 and c4. In the game 24.axb5 cxb3 let the rook invade down the b-file. The bishop was still on g3.|Po 23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 visí a4 i c4. V partii po 24.axb5 cxb3 pronikla věž po sloupci b. Střelec byl stále na g3.|23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 uhkaa sekä a4:ää että c4:ää. Pelissä 24.axb5 cxb3 päästi tornin b-linjalle. Lähetti oli yhä g3:ssa.|После 23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 под ударом a4 и c4. В партии после 24.axb5 cxb3 ладья вторглась по линии b. Слон всё ещё стоял на g3.|Po 23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 atakuje a4 i c4. W partii po 24.axb5 cxb3 wieża wdarła się po linii b. Goniec nadal stał na g3.|Nach 23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 hängen a4 und c4. In der Partie drang der Turm nach 24.axb5 cxb3 über die b-Linie ein. Der Läufer stand immer noch auf g3.|23…c4! 24.bxc4 bxc4 25.dxc4 Rb4 で a4 と c4 を狙います。実戦では 24.axb5 cxb3 の後、ルークが b ファイルから侵入しました。ビショップはまだ g3 にいます。"
+ ]
+];
+ function connect(lookup){
+   for(const [theme,p,branch,ask,note] of winter){
+     const id='plan_'+theme+'~1',chapter=lookup(id)+1;
+     if(!chapter||cases.some(c=>c[1]===3&&c[2]===p))continue;
+     const c=[chapter,3,p,null,p+1,id,null,ask,note,[branch]];
+     c.decision=true;c.strategic=id;cases.push(c)
+   }
+ }
  const cueRows=new Map(cases.map((c,i)=>[c,cues[i]]));
  const decisionsByGame=[
  [
@@ -343,8 +388,8 @@ const GameSeminars=(()=>{
    }
    if(selected)return ()=>open(selected,true)
  }
- function examples(p){
-   const group=cases.filter(c=>c[0]===p+1);
+ function examples(p,id){
+   const group=cases.filter(c=>c[0]===p+1&&(!id||c.strategic===id));
    return group.map(c=>{
      const last=saved.seminarPractice?.[practiceKey(c)];
      const partial=last&&!last.done&&decisions(c).includes(last.at);
@@ -357,7 +402,7 @@ const GameSeminars=(()=>{
  function reset(){route='';bookmark=null;direct=false;results.clear();blindReplay=false;retrying=false;assistedStep=false;hinted=false;ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
  function insert(list,ids){
    const group=cases.filter(x=>x[0]===page+1);
-   if(!group.length)return;
+   if(!group.length||group[0].strategic)return;
    const rows=list.querySelectorAll('.basic-topic');
    group.forEach((c,j)=>{
      const entry=button('',()=>open(c),'basic-study');
@@ -605,13 +650,14 @@ const GameSeminars=(()=>{
          if(p>first)panel.append(notation(main,p-1,p,-1));
          if(p>at)panel.append(make('p','lesson-reason',StudyCoach.details(main[p].m).text));
          if(p>at&&p<end&&((p-at)%2===0))panel.append(make('p','lesson-reason',word('next').replace('@',main[p].m.san)));
-         if(p===end)panel.append(make('p','lesson-reason study-summary',why));
+         if(p===end&&!current.strategic)panel.append(make('p','lesson-reason study-summary',why));
          variations.forEach((v,i)=>{
            if(roots[i]!==p)return;
            const group=make('details','lesson-alt');
-           group.open=branch===i;
+           group.open=branch===i||!!current.strategic;
            group.append(make('summary','',word('compare')+' · '+v[1].m.san),notation(v,0,v.length-1,i));
-           if(options.length&&i===variations.length-1&&alternatives[chapter])group.append(make('p','',language<3?tr(alternatives[chapter][1]):alternateNotes[chapter].split('|')[language-3]));
+           if(current.strategic)group.append(make('p','study-summary',why));
+           else if(options.length&&i===variations.length-1&&alternatives[chapter])group.append(make('p','',language<3?tr(alternatives[chapter][1]):alternateNotes[chapter].split('|')[language-3]));
            else group.append(make('p','',v.at(-1).m.san+' · '+StudyCoach.details(v.at(-1).m).text));
            group.append(button(word('back'),()=>{group.open=false;jump(p)},'button button-empty'));
            panel.append(group)
@@ -639,5 +685,5 @@ const GameSeminars=(()=>{
    const g=c[1];
    return tr(words[g<0?'lab':'game'])+' · '+cases.filter(x=>x[0]===chapter).length
  }
- return {insert,view,badge,examples,continuation}
+ return {insert,view,badge,examples,continuation,connect}
 })();

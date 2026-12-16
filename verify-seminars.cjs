@@ -3,7 +3,8 @@ const {Chess}=require('./ui/vendor/chess.cjs');
 const source=fs.readFileSync("ui/study-coach.js","utf8")+"\n"+fs.readFileSync("ui/classic-games.js","utf8")+"\n"+fs.readFileSync('ui/game-seminars.js','utf8');
 const env=vm.createContext({Chess,language:0});
 const {matingLines,mateNotes,cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}=vm.runInContext(
-  source.replace(/return \{insert,view,badge,[^}]+\}/,'return {matingLines,mateNotes,cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}')+'\nGameSeminars',env);
+  source.replace(/return \{insert,view,badge,[^}]+\}/,'return {connect,matingLines,mateNotes,cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}')+'\nGameSeminars',env);
+env.GameSeminars=vm.runInContext('GameSeminars',env);env.GameSeminars.connect(id=>id.includes('bishop')?53:68);
 assert.equal(new Set(games.map(g=>g[2])).size,50);
 assert.equal(new Set(cases.map(c=>c[1]).filter(n=>n>=0)).size,50);
 let branches=0,extraMates=0;

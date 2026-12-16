@@ -446,6 +446,10 @@ eLever_27:[
          card.append(make('span','',Studio.L('查看例局','查看例局','View game')+' '+(i+1)+' · '+caption(eg)));
          models.append(card)
        });
+       for(const example of GameSeminars.examples(pageFor(id),id)){
+         example.className='study-example seminar-decision';
+         models.append(example)
+       }
        section.append(models);contents.insertBefore(section,row)
      }
      row.querySelector('.course-topic').textContent=text(parts[q.part]);
