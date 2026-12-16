@@ -1012,6 +1012,15 @@ function previewKey(event){
  if(mode==='endgames'&&playing&&compactOpen&&event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();compactOpen=false;render();return}
  if(mode!=='endgames'||!playing||compactOpen||event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;
  const current=replay||data().session;
+ const inspection=app.querySelector('.eg-inspect-controls');
+ if(inspection&&!event.target.closest('input,textarea,select,[contenteditable]')){
+   if(event.key==='Escape'){event.preventDefault();inspection.querySelector('.eg-back-line').click();return}
+   if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
+     event.preventDefault();
+     inspection.seek(event.key);
+     return
+   }
+ }
  if(current?.done&&!viewedLines.has(current)&&!compactOpen&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)&&!event.target.closest('input,textarea,select,[contenteditable]')){
    event.preventDefault();
    const limit=app.querySelectorAll('.eg-line button').length-1;
@@ -1563,9 +1572,25 @@ function train(){
  if(missed(q))panel.append(repeat);else controls.prepend(repeat)
  }
  // Keep side variations out of the learned line and its spaced-repetition state.
+ let variationIndex=0;
  function compareButton(fen,lines,which,ply,m,first){
    const el=renderNotation(button('',inspect,'button button-empty eg-variation-step'),m,first);
-   const id=JSON.stringify([fen,lines[which].moves,which,ply]);
+   const index=variationIndex++;
+   const id=JSON.stringify([fen,lines[which].moves,which,ply,index]);
+   function restoreLine(){
+     viewedLines.delete(s);
+     render();
+     const anchor=app.querySelectorAll('.eg-panel .eg-variation-step')[index];
+     if(!anchor)return;
+     requestAnimationFrame(()=>{
+       if(!anchor.isConnected)return;
+       const parent=anchor.closest('.eg-panel');
+       anchor.focus({preventScroll:true});
+       const box=anchor.getBoundingClientRect(),bounds=parent.getBoundingClientRect();
+       if(box.top<bounds.top||box.bottom>bounds.bottom)
+         parent.scrollTop+=box.top-bounds.top-parent.clientHeight*.45
+     })
+   }
    function inspect(){
      if(!holder.isConnected)return;
      viewedLines.set(s,id);
@@ -1583,13 +1608,35 @@ function train(){
      const detail=sideLineNote(q,board,m);
      if(detail&&detail!==status)controls.append(make('p','branch-detail',detail));
      const row=make('div','eg-bar');
-     row.append(button(tr('返回主线|返回主線|Back to main line|Zpět na hlavní variantu|Palaa päälinjalle|К основной линии|Wróć do wariantu głównego|Zur Hauptvariante|本譜に戻る'),()=>{viewedLines.delete(s);render()},'button button-empty eg-back-line'),
+     row.append(button(tr('返回主线|返回主線|Back to main line|Zpět na hlavní variantu|Palaa päälinjalle|К основной линии|Wróć do wariantu głównego|Zur Hauptvariante|本譜に戻る'),restoreLine,'button button-empty eg-back-line'),
        button(t('analyze'),()=>{
          analysis={fen,orientation:q.side,standalone:true,returnMode:'endgames',lines,ply,selected:which,engineOn:false};
          mode='analysis';render()
        },'button button-empty eg-branch-analysis'));
+     const steps=el.parentElement.querySelectorAll('.eg-variation-step');
+     // A comparison of two single moves is not a two-ply line.
+     const length=lines[which].moves.length;
+     controls.seek=key=>{
+       if(length<=1)return;
+       const next=key==='Home'?0:key==='End'?length-1:ply-1+(key==='ArrowLeft'?-1:1);
+       if(next!==ply-1)steps[next]?.click()
+     };
+     if(length>1){
+       const prior=button('‹',()=>controls.seek('ArrowLeft'),'button button-empty eg-branch-prev');
+       const after=button('›',()=>controls.seek('ArrowRight'),'button button-empty eg-branch-next');
+       prior.disabled=ply===1;after.disabled=ply===length;
+       prior.setAttribute('aria-label',basicLabel('previous'));
+       after.setAttribute('aria-label',basicLabel('forward'));
+       row.append(prior,make('span','',ply+' / '+length),after)
+     }
      controls.append(row);
-     el.parentElement.after(controls)
+     el.parentElement.after(controls);
+     requestAnimationFrame(()=>{
+       if(!controls.isConnected)return;
+       const target=el.getBoundingClientRect(),bounds=panel.getBoundingClientRect();
+       if(target.top<bounds.top||controls.getBoundingClientRect().bottom>bounds.bottom)
+         panel.scrollTop+=target.top-bounds.top-8
+     })
    }
    if(viewedLines.get(s)===id)requestAnimationFrame(()=>{
      if(holder.isConnected&&viewedLines.get(s)===id)inspect()

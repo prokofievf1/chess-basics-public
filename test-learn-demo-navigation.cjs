@@ -61,6 +61,11 @@ assert.deepEqual(await act('[analysis.selected,analysis.ply]'),[1,2]);
 await p.locator('.course-heading button').last().click();
 await p.waitForSelector('.eg-back-line',{timeout:3500});await check(second);
 await p.click('.eg-back-line');await check(main);assert.equal(await snapshot(),done);
+await p.waitForFunction(()=>document.activeElement?.classList.contains('eg-variation-step'));
+assert(await p.evaluate(()=>{
+ const a=document.activeElement.getBoundingClientRect(),b=document.querySelector('.eg-panel').getBoundingClientRect();
+ return a.top>=b.top-1&&a.bottom<=b.bottom+1
+}));
 await act("Endgames.open()");await p.locator('.learn-card:first-child .eg-learn').click();
 console.log('PASS',width,'prior, keyboard branch, main, unassisted turn')
 }

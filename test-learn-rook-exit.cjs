@@ -35,10 +35,14 @@ assert.equal(await rows.count(),6);
 assert.match(await p.locator('.eg-theory').innerText(),/rook on h7/);
 for(let i=0;i<6;i++){
  await rows.nth(i).locator('button').first().click();
- await rows.nth(i).locator('button').last().click();
+ assert(await p.locator('.eg-branch-prev').isDisabled());
+ await p.keyboard.press('ArrowLeft');
+ assert(await rows.nth(i).locator('button').first().getAttribute('aria-current'));
+ if(i%2)await p.locator('.eg-branch-next').click();else await p.keyboard.press('End');
+ assert(await p.locator('.eg-branch-next').isDisabled());
  assert.deepEqual(await act('ground.state.lastMove'),['a7','h7']);
  assert.match(await p.locator('.eg-inspect-controls').innerText(),/Rook against king/);
- await p.locator('.eg-inspect-controls button').first().click();
+ if(i%2)await p.locator('.eg-inspect-controls button').first().click();else await p.keyboard.press('Escape');
  assert.deepEqual(await act('ground.state.lastMove'),['a8','a7']);
  assert.deepEqual(await session(),state)
 }
