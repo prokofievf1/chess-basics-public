@@ -126,7 +126,13 @@ function applyBoardArtwork(choice){
       const property='---'+color.toLowerCase()+'-'+title.toLowerCase();
       const base=flat?'piece/'+piece+'/'+(piece==='mono'?'':initial)+role
         :'images/staunton/piece/'+piece+'/'+color+'-'+title;
-      style.setProperty(property,image(base+(flat?'.svg':'.webp')));
+      const path=base+(flat?'.svg':'.webp');
+      style.setProperty(property,image(path));
+      // Warm the selected set while the course menu is visible.
+      if(typeof Image!=='undefined'){
+        const icon=new Image();icon.src=path;
+        icon.decode?.().catch(()=>{})
+      }
       if(!flat&&(role==='B'||role==='N'))style.setProperty(property+'-flipped',image(base+'-Flipped.webp'));
     }
   }

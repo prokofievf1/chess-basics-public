@@ -256,7 +256,7 @@ function fitBoard(){
   if(!layout)return;
   const {height,width}=layout.getBoundingClientRect();
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
-  const compactTactic=stacked&&(mode==='model'||mode==='lineRead'||mode==='endgames'&&app.classList.contains('learn-workspace')||item?.line&&!item.drill&&['play','solution','studyStep','repeat'].includes(mode));
+  const compactTactic=stacked&&(mode==='play'&&item?.strategy||mode==='model'||mode==='lineRead'||mode==='endgames'&&app.classList.contains('learn-workspace')||item?.line&&!item.drill&&['play','solution','studyStep','repeat'].includes(mode));
   const reserve=compactTactic?Math.min(205,height*.37):mode==='lichess-training'&&stacked?Math.min(148,height*.32):Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
   const reader=layout.classList.contains('reader-grid');
   const size=app.classList.contains('learn-workspace')?(stacked?Math.min(width,height-reserve-52):Math.min(height-54,width*.54)):reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
@@ -941,7 +941,7 @@ function render(){
     if(item.goal==='patternMate')side.append(make('strong','plan-source',item.game));
     if(item.strategy)side.append(make('p','plan-source',StrategyCourse.caption(item)));
   }
-  if(mode==='play'&&!styledPuzzle()&&questions[key].length<=20){
+  if(mode==='play'&&!item.strategy&&!styledPuzzle()&&questions[key].length<=20){
     const stepnav=make('div','question-progress');
     questions[key].forEach((_,i)=>{
       const state=i===number?'active':previouslyDone.has(i)||Number.isInteger(scores[i])?'past':'';
@@ -1009,7 +1009,7 @@ function render(){
     side.append(controls);
   } else {
     controls.id='practice-controls';
-    controls.append(button(t('reset'),reset,'button button-empty'));
+    if(!item.strategy)controls.append(button(t('reset'),reset,'button button-empty'));
     const hintButton=button(t('hint'),hint,'button button-empty');
     hintButton.id='hint';
     // The temporary wrong-move animation is over when a puzzle is restored.
@@ -1030,7 +1030,7 @@ function render(){
       side.append(help,hintNote);
       controls.classList.add('puzzle__more');
     }else if(!styledPuzzle())controls.append(hintButton);
-    controls.append(button(t('review'),()=>requestRestart(key),'button button-empty restart-topic'));
+    if(!item.strategy)controls.append(button(t('review'),()=>requestRestart(key),'button button-empty restart-topic'));
     const analyze=button(t('analyze'),()=>openAnalysis(),'button button-empty');
     analyze.id='analyze';analyze.hidden=!wrongMove;
     const retry=button(t('retryMove'),retryMove);
@@ -1044,7 +1044,13 @@ function render(){
       controls.append(skip);
     }
     if(solved)appendCompletionControls(controls);
-    side.append(controls);
+    if(item.strategy){
+      controls.classList.add('plan-controls','study-result-tools','eg-finish-actions');
+      boardSide.append(controls);
+      const source=side.querySelector('.plan-source'),prompt=side.querySelector('.task');
+      if(source&&prompt)side.insertBefore(source,promptSide);
+      side.querySelector('h2').classList.add('plan-number')
+    }else side.append(controls);
   }
   layout.append(boardSide,side);
   app.append(heading,layout);

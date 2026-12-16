@@ -433,7 +433,13 @@ eLever_27:[
        summary.append(make('strong','',text(positionBook.topics[q.strategy].title)),make('small','',group.filter(completed).length+' / '+group.length+' · '+count+text([' 题',' 題',' exercises'])));
        section.append(summary,make('p','study-theory',text(positionBook.topics[q.strategy].lesson)));
        const models=make('div','study-models');
-       for(const link of ModelLesson.links(id)){link.className='study-example chapter-game';models.append(link)}
+       const linked=ModelLesson.links(id);
+       for(const [j,link] of linked.entries()){
+         link.className='study-example chapter-game';
+         const exampleIndex=j-(linked.length-2);
+         if(exampleIndex>=0)link.onclick=()=>previewLesson(id,exampleIndex);
+         models.append(link)
+       }
        availableExamples(id).forEach((eg,i)=>{
          if(i<2)return;
          const card=button('',()=>previewLesson(id,i),'study-example');
@@ -492,5 +498,5 @@ eLever_27:[
    }
    ground.setAutoShapes(shapes)
  }
- return {alternatives,accepts,exerciseGoal,alternateLine,meetsGoal,independent,prediction,clue,insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
+ return {partLabel:q=>text(parts[q.part]),alternatives,accepts,exerciseGoal,alternateLine,meetsGoal,independent,prediction,clue,insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
 })();

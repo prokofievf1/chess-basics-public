@@ -397,7 +397,10 @@ const Courses=(()=>{
              else topic(id)
            },'rail-item');
            row.title=sectionName(id);
-           row.append(make('span','',row.title),make('i','',completed(id)?'✓':saved.attempts[id]?'◐':'○'));
+           const plan=StrategyCourse.sets[id]?.[0];
+           const short=plan&&!plan.mixed?sectionName(id).split(' — ')[0]+'  '+StrategyCourse.partLabel(plan):row.title;
+           row.append(make('span','',short),make('i','',completed(id)?'✓':saved.attempts[id]?'◐':'○'));
+           if(plan?.part===0)block.append(make('strong','rail-theme',StrategyCourse.title(id).split(' · ')[0]));
            for(const link of ModelLesson.links(id)){
              block.append(link);if(link.hasAttribute('aria-current'))current=link
            }
@@ -418,7 +421,8 @@ const Courses=(()=>{
                if(i===selected)step.setAttribute('aria-current','step');
                nav.append(step)
              });
-             block.append(nav)
+             block.append(nav);
+             if(plan&&mode==='play')block.append(button(t('review'),()=>requestRestart(id),'rail-item rail-reset'))
            }
          }
          const reportLink=button(reportTitle(),()=>openReport(p),'rail-item rail-report');
