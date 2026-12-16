@@ -269,3 +269,8 @@
 #course .hub-opening .hub-summary{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 #course .hub-opening .ac-home-books{min-width:0;width:100%;flex:1 0 100%;text-overflow:ellipsis;background:var(--wash);color:var(--directory-text);font-size:14px;min-height:40px;padding:6px;border:1px solid var(--directory-line);border-radius:6px}
 #course .hub-opening .ac-home-books option{color:var(--directory-text);background:var(--surface)}
+@media(max-width:540px){
+  html body.course-app #top{gap:1px;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.3fr)}
+  html body.course-app #top #appearance{padding-inline:0}
+  html body.course-app #top #cloud-open{font-size:clamp(10px,2.7vw,12px);padding-inline:1px}
+}

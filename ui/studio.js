@@ -12,8 +12,8 @@ const Studio=(()=>{
      ['opening',opening(),L('棋库','棋庫','Database','Partie','Pelit','База','Baza','Partien','棋譜')],
      ['analysis-board',coachText('analysisBoard'),L('分析','分析','Analysis','Analýza','Analyysi','Анализ','Analiza','Analyse','解析')],
      ['review-library',coachText('history'),L('记录','紀錄','History','Historie','Historia','История','Historia','Verlauf','履歴')],
-     ['help',help(),help()],
-     ['appearance',coachText('settings'),L('设置','設定','Settings','Volby','Asetus','Опции','Opcje','Optionen','設定')]
+     ['help',help(),language===3?'Pomoc':help()],
+     ['appearance',coachText('settings'),L('设置','設定','Settings','Volby','Asetus','Опции','Opcje','Menü','設定')]
    ];
    for(const [id,name,short] of buttons){
      const n=$(id);n.title=name;n.setAttribute('aria-label',name);
