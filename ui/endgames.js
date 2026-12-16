@@ -288,11 +288,48 @@ const rookNotes={
  front:'守车从 {v} 正面盯住 {p} 兵。攻王靠近时，检查守车还能后退多远，能否转到侧面将军。|守車從 {v} 正面盯住 {p} 兵。攻王靠近時，檢查守車還能後退多遠，能否轉到側面將軍。|The rook on {v} faces the pawn on {p}. As the attacking king approaches, how far can the rook retreat? Can it switch to side checks?|Věž z {v} stojí proti pěšci {p}. Kam může ustoupit při příchodu krále? Může přejít k šachům z boku?|Torni {v} on sotilaan {p} edessä. Kuinka kauas torni pääsee perääntymään kuninkaan lähestyessä? Voiko se shakata sivulta?|Ладья с {v} стоит перед пешкой {p}. Как далеко она может отступить при приближении короля? Возможен ли переход к боковым шахам?|Wieża z {v} stoi przed pionkiem {p}. Jak daleko może się cofnąć, gdy podejdzie król? Czy może szachować z boku?|Der Turm auf {v} steht vor dem Bauern {p}. Wie weit kann er vor dem König zurückweichen? Kann er zum Seitenschach übergehen?|{v}のルークが{p}のポーンの正面にいます。相手のキングが近づいたら、どこまで下がれますか？横からのチェックに切り替えられますか？',
  escort:'兵要到 {to}。先看守车从 {v} 能在哪里将军，再找攻王从 {a} 靠近兵的安全路线。|兵要到 {to}。先看守車從 {v} 能在哪裡將軍，再找攻王從 {a} 靠近兵的安全路線。|The pawn is heading for {to}. Where can the rook on {v} give check? Find a safe route from {a} to support the pawn.|Pěšec míří na {to}. Odkud může věž z {v} šachovat? Najděte bezpečnou cestu z {a} k pěšci.|Sotilas pyrkii ruutuun {to}. Mistä torni {v} voi shakata? Etsi turvallinen reitti ruudusta {a} sotilaan tueksi.|Пешка идёт на {to}. Откуда может шаховать ладья с {v}? Найдите безопасный путь от {a} к пешке.|Pion zmierza na {to}. Skąd może szachować wieża z {v}? Znajdź bezpieczną drogę z {a} do pionka.|Der Bauer will nach {to}. Wo kann der Turm von {v} aus Schach geben? Finde einen sicheren Weg von {a} zum Bauern.|ポーンの目標は{to}。{v}のルークはどこからチェックできますか？{a}からポーンを支える安全な道を探しましょう。'
 };
+// When a line ends in a check, show why taking the pawn did not necessarily draw.
+function rookExit(b){
+ const pieces=b.board().flat().filter(Boolean);
+ const pawn=pieces.find(p=>p.type==='p'),rooks=pieces.filter(p=>p.type==='r');
+ const u=m=>m.from+m.to+(m.promotion||'');
+ if(!pawn&&rooks.length===1&&pieces.length===3){
+   const take=b.moves({verbose:true}).find(m=>m.captured==='r');
+   if(take)return {lines:[[u(take)]],note:tr('王可以吃掉最后一辆车。只剩两王，和棋。|王可以吃掉最後一輛車。只剩兩王，和棋。|The king can take the last rook. With only kings left, the game is drawn.|Král může vzít poslední věž. Zůstanou jen králové a partie končí remízou.|Kuningas voi lyödä viimeisen tornin. Jäljelle jää vain kaksi kuningasta, joten peli päättyy tasan.|Король забирает последнюю ладью. Остаются два короля, ничья.|Król może zbić ostatnią wieżę. Zostaną same króle i partia zakończy się remisem.|Der König kann den letzten Turm schlagen. Mit zwei Königen endet die Partie remis.|キングで最後のルークを取れます。キングだけになり引き分けです。')};
+ }
+ if(pawn||rooks.length!==2||pieces.length!==4||!b.isCheck())return null;
+ const lines=[],pos=new Chess(b.fen());
+ for(const reply of pos.moves({verbose:true})){
+   move(pos,u(reply));
+   const capture=pos.moves({verbose:true}).find(m=>{
+     if(m.captured!=='r')return false;
+     const after=new Chess(m.after);
+     return !after.isDraw()&&!after.moves({verbose:true}).some(x=>x.captured==='r')
+   });
+   if(!capture)return null;
+   lines.push([u(reply),u(capture)]);pos.undo()
+ }
+ if(!lines.length)return null;
+ const target=rooks.find(p=>p.color===b.turn()).square;
+ return {lines,note:tr('兵虽然没了，守方却正被将军。逐一检查应将着法，每一种都丢掉 {r} 的车。|兵雖然沒了，守方卻正被將軍。逐一檢查應將著法，每一種都丟掉 {r} 的車。|The pawn is gone, but the king is in check. Try each reply. Every one loses the rook on {r}.|Pěšec zmizel, ale král je v šachu. Zkuste každou odpověď. Po každé padne věž na {r}.|Sotilas on poissa, mutta kuningas on shakissa. Kokeile kaikkia vastauksia. Torni ruudulla {r} menetetään aina.|Пешки уже нет, но королю шах. Проверьте все ответы. В каждом случае теряется ладья на {r}.|Pionka już nie ma, ale król jest szachowany. Sprawdź wszystkie odpowiedzi. Każda traci wieżę na {r}.|Der Bauer ist weg, aber der König steht im Schach. Prüfe jede Antwort. In allen Fällen geht der Turm auf {r} verloren.|ポーンは消えましたが、キングにチェックがかかっています。すべての応手を試しましょう。どれも{r}のルークを失います。').replace('{r}',target)}
+}
+function rookTransition(q,b){
+ const pieces=b.board().flat().filter(Boolean);
+ const pawn=pieces.find(p=>p.type==='p'),rooks=pieces.filter(p=>p.type==='r');
+ if(pawn&&pieces.length===3)return pawnExplanation(q,b);
+ if(b.isInsufficientMaterial())return tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け');
+ const end=rookExit(b);
+ if(end)return end.note;
+ if(!pawn&&rooks.length===2&&pieces.length===4)return tr('双方各剩一车。先排除将军抽车和串击，再考虑兑车进入双王和棋。|雙方各剩一車。先排除將軍抽車和串擊，再考慮兌車進入雙王和棋。|One rook each. Check for forks and skewers before looking for a rook trade to leave bare kings.|Každý má jednu věž. Prověřte vidličky a napíchnutí, pak zvažte výměnu věží.|Kummallakin on torni. Tarkista haarukat ja läpivalaisut ennen tornien vaihtoa.|По ладье у каждой стороны. Проверьте вилки и линейные удары, затем рассмотрите размен ладей.|Każdy ma jedną wieżę. Sprawdź widełki i szpile, potem rozważ wymianę wież.|Jede Seite hat einen Turm. Prüfe Gabeln und Spieße, bevor du den Turmtausch anstrebst.|両者ルークが１枚ずつです。フォークや串刺しがないか確認してからルーク交換を考えましょう。');
+ if(rooks.length===1&&pieces.length===3)return tr('单车对王。让车封住一条横线或直线，再用王把对方逼向边线。|單車對王。讓車封住一條橫線或直線，再用王把對方逼向邊線。|Rook against king. Cut off a rank or file with the rook, then bring the king up to force the opponent to the edge.|Věží odřízněte řadu nebo sloupec a vlastním králem zatlačte soupeře na okraj.|Rajaa tornilla rivi tai linja ja aja vastustaja reunaan kuninkaan avulla.|Отрежьте ладьёй вертикаль или горизонталь и своим королём тесните соперника к краю.|Odetnij wieżą linię lub rząd i z pomocą króla zepchnij przeciwnika na brzeg.|Schneide mit dem Turm eine Reihe oder Linie ab und dränge den Gegner mit dem König an den Rand.|ルークで縦か横のラインを封じ、味方のキングで相手を端に追いましょう。');
+ if(pieces.some(p=>p.type==='q')&&rooks.length===1)return tr('后对车。找连续将军的机会，把王和车分开，再用双攻击赢车。|后對車。找連續將軍的機會，把王和車分開，再用雙攻擊贏車。|Queen against rook. Look for checks that separate king and rook, then try to fork them.|Dáma proti věži. Zkuste šachy oddělit krále od věže a pak je napadnout současně.|Daami vastaan torni. Erota kuningas ja torni shakeilla ja etsi haarukkaa.|Ферзь против ладьи. Шахами отделите ладью от короля и ищите двойной удар.|Hetman przeciw wieży. Szachami oddziel króla od wieży i szukaj podwójnego ataku.|Dame gegen Turm. Trenne König und Turm durch Schachs und suche eine Gabel.|クイーン対ルーク。チェックで相手のキングとルークを引き離し、両取りを狙います。');
+ return null
+}
 function rookExplanation(q,b){
  if(b.isCheckmate())return StudyCoach.t('mate');
  if(b.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
  const g=rookGeometry(b);
- if(!g)return b.isInsufficientMaterial()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):null;
+ if(!g)return rookTransition(q,b);
  const tag=conceptFor(q);
  const lead=tr(rookNotes[g.theme]||rookNotes.escort).replace(/\{(\w+)\}/g,(_,k)=>g[k]);
  if(g.corner||g.side||g.rear)return lead;
@@ -1412,7 +1449,7 @@ function train(){
      const status=board.isCheckmate()?StudyCoach.t('mate'):board.isDraw()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):turnText(board.turn());
      controls.append(make('p','',status));
      const detail=sideLineNote(q,board,m);
-     if(detail)controls.append(make('p','branch-detail',detail));
+     if(detail&&detail!==status)controls.append(make('p','branch-detail',detail));
      const row=make('div','eg-bar');
      row.append(button(tr('返回主线|返回主線|Back to main line|Zpět na hlavní variantu|Palaa päälinjalle|К основной линии|Wróć do wariantu głównego|Zur Hauptvariante|本譜に戻る'),()=>{viewedLines.delete(s);render()},'button button-empty eg-back-line'),
        button(t('analyze'),()=>{
@@ -1426,6 +1463,19 @@ function train(){
      if(holder.isConnected&&viewedLines.get(s)===id)inspect()
    });
    return el
+ }
+ if(s.done&&q.group==='rookPawn'){
+   const exit=rookExit(b);
+   if(exit){
+     const rows=make('section','eg-compare eg-resolution');
+     const lines=exit.lines.map(moves=>({moves,label:'sourceLine'}));
+     lines.forEach(({moves},i)=>{
+       const board=new Chess(b.fen()),row=make('div','eg-bar');
+       moves.forEach((u,j)=>row.append(compareButton(b.fen(),lines,i,j+1,move(board,u),j)));
+       rows.append(row)
+     });
+     panel.querySelector('.eg-theory').after(rows)
+   }
  }
  if(s.done&&s.variations?.length){
    const log=make('section','eg-compare eg-alternatives');

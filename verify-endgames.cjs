@@ -80,7 +80,7 @@ assert.equal(lessonCount,new Set(bank.map(q=>q.group)).size);
 assert(strings.size>=50);
 console.log(strings.size,'localized rows including',lessonCount,'lessons in nine languages');
 const exposed=vm.createContext({Chess,EndgameData:bank,language:0});
-vm.runInContext(source.replace('return {open,view,transform,','return {catalog,partners,pawnPlan,caption,bnNote,rookGeometry,rookExplanation,open,view,transform,'),exposed);
+vm.runInContext(source.replace('return {open,view,transform,','return {catalog,partners,pawnPlan,caption,bnNote,rookGeometry,rookExplanation,rookExit,open,view,transform,'),exposed);
 const course=vm.runInContext('Endgames',exposed),items=course.catalog();
 assert.equal(items.length,806);
 assert.equal(new Set(items.map(x=>x.id)).size,items.length);
@@ -109,7 +109,7 @@ console.log('PASS paired positions, promotion, nine-language pawn plans');
 
 const rookItems=items.filter(q=>q.group==='rookPawn');
 assert.equal(rookItems.length,136);
-let diagrams=0,corners=0;
+let diagrams=0,corners=0,exits=0;
 for(const raw of rookItems)for(const k of [0,1,2,3]){
  const q=e.transform(raw,k),b=new Chess(q.fen);
  const start=course.rookGeometry(b);
@@ -138,7 +138,20 @@ for(const raw of rookItems)for(const k of [0,1,2,3]){
    }
    e.move(b,u)
  }
+ const exit=course.rookExit(b);
+ if(exit){
+   exits++;
+   const replies=b.moves({verbose:true});
+   if(exit.lines[0].length===2)assert.equal(exit.lines.length,replies.length);
+   for(const moves of exit.lines){
+     const trial=new Chess(b.fen());
+     for(const u of moves)assert(e.move(trial,u));
+     if(moves.length===1)assert(trial.isInsufficientMaterial());
+     else assert(!trial.moves({verbose:true}).some(x=>x.captured==='r'))
+   }
+ }
 }
+assert.equal(exits,16);
 assert(corners>=24);
 console.log('PASS',diagrams,'rook diagrams in nine languages,',corners,'corner starts');
 assert(!items.some(x=>x.group==='RR'));
