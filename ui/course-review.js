@@ -377,3 +377,61 @@ function mountPuzzleReview(layout,holder,panel,record,initialPly,onContinue){
   };
   layout.focus({preventScroll:true});
 }
+
+/* Replay a single exercise independently of the graded attempt and its review schedule. */
+const PuzzleRepeat=(()=>{
+  let run=null,completed=0,clean=0;
+  function reset(){run=null;completed=clean=0}
+  const label=()=>Studio.L('再练一次','再練一次','Repeat','Zopakovat','Toista','Повторить','Powtórz','Wiederholen','もう一度');
+  function controls(side,panel){
+    side.append(button(label(),()=>{
+      run={line:item.line,at:0,hint:false,miss:false,error:''};
+      mode='repeat';render()
+    },'button button-empty repeat-now'));
+    if(!completed)return;
+    const accuracy=Studio.L('独立答对率','獨立答對率','Unaided accuracy','Bez nápovědy','Ilman vihjettä','Без подсказки','Bez podpowiedzi','Ohne Hilfe','ヒントなしの正解率');
+    const correct=clean+Number(scores[number]===10);
+    const stats=make('p','repeat-stats',accuracy+' · '+Math.round(100*correct/(completed+1))+'%  ('+correct+'/'+(completed+1)+')');
+    stats.setAttribute('role','status');
+    panel.querySelector('.puzzle__feedback').before(stats)
+  }
+  function view(heading,layout,side,holder){
+    const r=run;
+    const b=getPosition(item.fen,r.line.slice(0,r.at)),prev=r.line[r.at-1];
+    const panel=make('section','course-panel puzzle__tools');
+    const leave=()=>{run=null;mode='solution';render()};
+    side.append(button(t('back'),leave,'button button-empty repeat-exit'));
+    const feedback=make('div','');
+    feedback.setAttribute('role','status');
+    lichessPuzzle.feedback(feedback,r.error?'fail':r.at?'good':'play',
+      r.error?r.error+' · '+t('retryMove'):turnText(b.turn()),'',b.turn());
+    panel.append(make('h2','',t('question',number+1,questions[key].length)),feedback);
+    const u=r.line[r.at];
+    panel.append(button(t(r.hint?'showSolution':'hint'),()=>{
+      if(r.hint)return leave();
+      r.hint=r.miss=true;render()
+    },'button button-empty repeat-hint'));
+    layout.append(side,panel);app.append(heading,layout);Courses.attachQueue(heading,layout);
+    function choose(m){
+      if(!holder.isConnected||run!==r)return;
+      const move=Studio.uci(m);
+      const played=playUci(b,move);
+      const theme=themeFor(key);
+      const result=checkPuzzleLine(r.line,r.at,played,move,b.isDraw());
+      if(result.state==='fail'){
+        r.error=m.san;r.miss=true;render();return
+      }
+      playMoveSound();
+      if(result.solution)r.line=result.solution;
+      if(result.reply)playUci(b,result.reply);
+      if(!result.reply||(theme==='drawTactics'&&b.isDraw())){
+        completed++;if(!r.miss)clean++;
+        leave();return
+      }
+      r.at+=2;r.error='';r.hint=false;render()
+    }
+    Studio.mount(holder,b,b.turn()==='w'?'white':'black',choose,prev?[prev.slice(0,2),prev.slice(2,4)]:undefined);
+    if(r.hint)ground.setAutoShapes([{orig:u.slice(0,2),brush:'blue'}])
+  }
+  return {reset,controls,view}
+})();

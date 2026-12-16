@@ -323,6 +323,7 @@ function resume(id){
   page=pageFor(id);
   mode='play';
   number=attempt.number;
+  PuzzleRepeat.reset();
   item=question;
   board=restored;
   scores=[...attempt.scores];
@@ -501,6 +502,7 @@ function exampleSummary(q){
   return notation
 }
 function prepare(){
+  PuzzleRepeat.reset();
   playback++;
   item=mode==='rules'?examples()[caseIndex]:rounds(key)[number];
   board=lessonPosition(item);
@@ -854,6 +856,7 @@ function render(){
   const boardSide=make('section','course-board-side');
   const holder=make('div','course-board-holder');holder.id='course-board';holder.setAttribute('aria-label',t(mode==='rules'?'demoBoard':'board'));
   boardSide.append(holder);
+  if(mode==='repeat')return PuzzleRepeat.view(heading,layout,boardSide,holder);
   if(mode==='solution'){
     renderPuzzleSolution(heading,layout,boardSide,holder);
     return;
@@ -1281,6 +1284,15 @@ async function showEngineHint() {
   status(t(evaluation.best?'moveHint':'engineUnavailable'),!evaluation.best);
 }
 
+function checkPuzzleLine(line,at,move,uci,draw){
+  if(move.san.endsWith('#')||(themeFor(key)==='drawTactics'&&draw))return {state:'win'};
+  if(mateLimits[themeFor(key)]&&draw)return {state:'fail'};
+  const prefix=line.slice(0,at);
+  const onBook=prefix.every((m,i)=>m===item.line[i]);
+  const alternate=onBook?offlineReplies.get(item)?.[at]?.[uci]:undefined;
+  return lichessPuzzle.test(line,prefix,move,alternate);
+}
+
 async function playPuzzleMove(uci) {
   const token=++playback;
   const playedMove=playUci(board,uci);
@@ -1328,10 +1340,8 @@ async function playPuzzleMove(uci) {
     }
     reply=best.moves[0];
   }else{
-    const onBookLine=puzzlePath.slice(0,puzzlePly).every((move,index)=>move===item.line[index]);
-    const alternate=onBookLine?offlineReplies.get(item)?.[puzzlePly]?.[uci]:undefined;
-    const result=lichessPuzzle.test(puzzlePath,puzzlePath.slice(0,puzzlePly),playedMove,alternate);
-    if((mateLimits[theme]&&draw)||result.state==='fail'){
+    const result=checkPuzzleLine(puzzlePath,puzzlePly,playedMove,uci,draw);
+    if(result.state==='fail'){
       rejectMove(uci,t('puzzleRetry'));
       return;
     }
@@ -1408,6 +1418,7 @@ function renderPuzzleSolution(heading,layout,boardSide,holder){
   Courses.attachQueue(heading,layout);
   const record={...recordForScore(key,number,scores[number],item),solution:puzzlePath};
   mountPuzzleReview(layout,holder,panel,record,solutionPly,next);
+  PuzzleRepeat.controls(boardSide,panel);
   appendCoaching(panel,true);
 }
 
