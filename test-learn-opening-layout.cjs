@@ -21,6 +21,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const switchBook=()=>page.locator('.eg-book-switch').click();
   for(const [width,height] of [[390,844],[1280,800],[320,640],[844,390]]){
     await page.setViewportSize({width,height});
+    if(width<1080){
+      await page.locator('.ac-toggle').click();
+      assert(await page.locator('.ac-rail').isVisible());
+      assert(await page.locator('.reader-grid').evaluate(e=>e.inert));
+      await page.keyboard.press('Escape');
+      assert(!await page.locator('.ac-rail').isVisible());
+      assert(!await page.locator('.reader-grid').evaluate(e=>e.inert));
+    }
     for(let i=0;i<9;i++){
       await page.evaluate(i=>{language=i;render()},i);
       const before=await metrics();
@@ -28,7 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
       await switchBook();const after=await metrics();
       assert(Math.abs(before[1]-after[1])<2&&Math.abs(before[0]-after[0])<2&&before[2]===after[2],JSON.stringify({width,i,before,after}));
       assert(before[3]<3&&after[3]<3,JSON.stringify({width,i,before,after}));
-      assert(after[2]>100);await switchBook();
+      assert(after[2]>100);assert(await page.locator('.ac-panel').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));await switchBook();
     }
   }
   assert.deepEqual(errors,[]);console.log('Opening book and practice share a fixed board across nine languages, portrait, landscape and desktop.');

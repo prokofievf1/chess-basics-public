@@ -517,7 +517,8 @@ const Openings=(()=>{
    if(!inline&&e.key==='Home')target=buttons?.[0];
    if(!inline&&e.key==='End')target=buttons?.[3];
    if(e.key==='Escape'){
-     if(inline)target=buttons[2];
+     if(app.querySelector('.ac-open'))target=app.querySelector('.ac-menu-close');
+     else if(inline)target=buttons[2];
      else if(lesson.parent)target=app.querySelector('.ac-foot button');
      else if(lesson.origin||lesson.done&&lesson.browsing)target=app.querySelector('.eg-book-switch')
    }
@@ -679,6 +680,10 @@ const Openings=(()=>{
      }
      wrap.replaceWith(layout);
      const wide=matchMedia('(min-width:1080px)');
+     const dismiss=()=>{layout.classList.remove('ac-open');updateMenu();toggleMenu.focus({preventScroll:true})};
+     const shade=btn('',dismiss);
+     shade.className='ac-menu-shade';shade.setAttribute('aria-label',back);
+     layout.append(shade);
      const toggleMenu=btn('☰  '+lineText,()=>{
        if(wide.matches)outline=layout.classList.contains('ac-fold');
        else layout.classList.toggle('ac-open');
@@ -687,15 +692,23 @@ const Openings=(()=>{
      function updateMenu(){
        const expanded=outline??!(s.kind==='review'||s.kind==='mistakes'||s.kind==='extra');
        layout.classList.toggle('ac-fold',!expanded);
+       grid.inert=!wide.matches&&layout.classList.contains('ac-open');
+       if(grid.inert)rail.querySelector('.ac-menu-close')?.focus({preventScroll:true});
        toggleMenu.setAttribute('aria-expanded',String(wide.matches?expanded:layout.classList.contains('ac-open')))
      }
+     const resize=()=>{if(wide.matches)layout.classList.remove('ac-open');updateMenu()};
+     const watch=new ResizeObserver(()=>{if(!layout.isConnected)watch.disconnect();else resize()});
+     watch.observe(layout);
      updateMenu();
      toggleMenu.classList.add('ac-toggle');header.prepend(toggleMenu);
+     const closeMenu=btn('×',dismiss);
+     closeMenu.setAttribute('aria-label',back);closeMenu.classList.add('ac-menu-close');
+     tabs.append(closeMenu);
      const pos=group.findIndex(y=>y.key===x.key);
      const blind=!reading&&!s.guide;
      const routeName=(y,n)=>blind?T('路线','路線','Line')+' '+(n+1):y.title;
-     if(blind)header.querySelector('h3').textContent=routeName(x,pos);
-     const jump=y=>{if(y===x){layout.classList.remove('ac-open');updateMenu();return}
+     if(blind)header.querySelector('h3').textContent=lineText;
+     const jump=y=>{if(y===x){dismiss();return}
        const kind=reading||!steps(y).length||state(y).paused?'read':due(y)?'review':state(y).due?'extra':'learn';
        begin(y,kind)
      };
@@ -715,6 +728,16 @@ const Openings=(()=>{
      }
      listRoutes(Math.floor(Math.max(0,pos)/60)*60);
      const toolbar=div('ac-foot'),top=div('ac-context',label(x.name),make('strong','',pos>=0?(pos+1)+' / '+group.length:''));
+     app.classList.add('ac-workspace');
+     const heading=header.querySelector('h3');
+     heading.title=heading.textContent;
+     toggleMenu.setAttribute('aria-label',lineText);
+     toggleMenu.title=lineText;toggleMenu.textContent='☰';
+     const close=header.lastElementChild;close.setAttribute('aria-label',close.textContent);
+     close.title=close.textContent;close.classList.add('ac-close');
+     const count=pos>=0?(pos+1)+' / '+group.length:'';
+     if(count)heading.prepend(make('small','ac-location',count+'   '));
+     top.replaceChildren(header);
      panel.classList.add('ac-panel');panel.append(top,body,toolbar);
      if(!reading&&s.kind!=='probe'){
        top.append(Courses.bookControl(false,()=>{
@@ -825,7 +848,9 @@ const Openings=(()=>{
            const updated=app.querySelector('.ac-panel .obbody');if(updated)updated.scrollTop=scroll
          },true);
          const nav=div('reader-nav ac-inline-nav',prior,after,label(at.label),back);
-         stage.querySelector('.reader-nav')?.replaceWith(nav)
+         const existing=stage.querySelector('.reader-nav');
+         if(existing?.classList.contains('ac-guidance-bar'))existing.remove();
+         stage.querySelector('.reader-nav')?.remove();stage.append(nav)
        }
        for(const [i,entry] of links.entries()){
          const link=btn(entry.label,()=>explore(i));
@@ -963,9 +988,15 @@ const Openings=(()=>{
        }
        return
      }
+     function underBoard(){
+       const bar=stage.querySelector('.training-meter');
+       bar.classList.add('ac-guidance-bar');
+       bar.append(toolbar)
+     }
      if(s.intro){
+       underBoard();
        body.classList.add('ac-preview');
-       body.append(title(x.title));note(0);
+       note(0);
        const start=btn(nextText+' ›',()=>{s.intro=false;show()},true);
        start.classList.add('ac-intro-next');toolbar.append(start);
        return
@@ -997,7 +1028,7 @@ const Openings=(()=>{
        replay.setAttribute('aria-label',t('play'));replay.classList.add('ac-replay');
        const ask=btn(nextText+' ›',()=>{s.guide=false;show()},true);
        ask.classList.add('ac-recall');
-       toolbar.append(replay,ask);
+       underBoard();toolbar.append(replay,ask);
        clearTimeout(s.demoTimer);
        ground.setAutoShapes(shapes.filter(mark=>mark.ply===s.p));
        if(matchMedia('(prefers-reduced-motion: reduce)').matches)showMove();
