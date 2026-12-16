@@ -587,7 +587,9 @@ const Openings=(()=>{
        resetIndex();
        if(file.files.length>1||(!file.files.length&&!area.value.trim()))return;
        preview=new AbortController();
-       const {signal}=preview;
+       const session=preview,{signal}=session;
+       const guard=new MutationObserver(()=>{if(!file.isConnected)session.abort()});
+       guard.observe(app,{childList:true});
        try{
          const result=await parseFile(file.files[0],area.value,{preview:true,field:group.value,encoding:encoding.value},()=>{},signal);
          if(signal.aborted||!file.isConnected||!result.total)return;
@@ -600,6 +602,7 @@ const Openings=(()=>{
          limits.hidden=info.total===1;
          indexes.forEach((el,i)=>{el.max=info.total;el.placeholder=i?info.total:1})
        }catch{/* Leave the regular importer available for errors and retries. */}
+       finally{guard.disconnect()}
      }
      file.onchange=group.onchange=encoding.onchange=inspect;
      area.oninput=()=>{if(!file.files.length)resetIndex()};

@@ -89,6 +89,10 @@ function OpeningCore(Chess){
       const tags={},lines=[],notes={},comments={},variations=[],issues=[];
       let body=chunk.replace(/^%.*$/gm,'').replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[([\w-]+(?:[ \t]+[\w-]+)*)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
       if(options.articles){
+        if(/\{[^{}]*\{/.test(body)){
+          const flat=repairAnnotationTail(body,true);
+          if(flat!==body){body=flat;issues.push('PGN {…}')}
+        }
         // Some exports use right braces as list punctuation in a text-only
         // lesson. Preserve that prose, without inventing playable moves.
         const article=body.match(/^\s*\{([\s\S]*)\}\s*1\.\s*(?:--|Z0)\s*\*?\s*$/);
@@ -168,7 +172,7 @@ function OpeningCore(Chess){
         if(!word||/^(\*|1-0|0-1|1\/2-1\/2)$/.test(word)){if(word)tags.Result=word;continue}
         function truncate(reason){
           if(!recover||!branch)throw Error(reason);
-          issues.push((1+(path.length>>1))+(path.length%2?'...':'.')+word);
+          issues.push((1+((offset+path.length)>>1))+((offset+path.length)%2?'...':'.')+word);
           unplayed=[word==='Z0'?'…':word];skip=1
         }
         if(placeholder||word==='Z0'){truncate('Null move');continue}
@@ -176,6 +180,10 @@ function OpeningCore(Chess){
         const remainder=glued&&recover&&branch?word.slice(glued[1].length+1):'';
         if(remainder){issues.push(word);word=glued[1]}
         word=word.replace(/[–—]/g,'-');
+        // Older scores omit the x in a pawn capture, e.g. bc3 or gh8Q.
+        // Require adjacent files and let the rules engine validate the capture.
+        if(/^[a-h][a-h][1-8](?:=?[QRBN])?[+#?!]*$/.test(word)&&Math.abs(word.charCodeAt(0)-word.charCodeAt(1))===1)
+          word=word[0]+'x'+word.slice(1);
         const suffix=word.match(/(?:[!?±∓∞⩲⩱□↑→↗⇆⇄⟳∆⊕⊙∼≈+=−\-]+)$/)?.[0]||'';
         if(suffix)word=word.slice(0,-suffix.length);
         if(!word){note(suffix);continue}
@@ -193,6 +201,28 @@ function OpeningCore(Chess){
     }
     if(!games.length)throw Error('PGN');
     return games;
+  }
+  function repairAnnotationTail(chunk,nestedOnly=false){
+    // Repair a truncated tail only on a failed import. Treat nested braces as prose and retain a
+    // cut-off comment. Do not invent a continuation for an unfinished RAV.
+    const out=[],rav=[];
+    let depth=0,semicolon=false,start=0;
+    for(let i=0;i<chunk.length;i++){
+      const c=chunk[i];
+      if(semicolon){if(c==='\n')semicolon=false;continue}
+      if(!depth&&c===';'){semicolon=true;continue}
+      if(c==='{'){
+        if(depth++){out.push(chunk.slice(start,i),' ');start=i+1}
+      }else if(c==='}'){
+        if(depth&&--depth){out.push(chunk.slice(start,i),' ');start=i+1}
+      }else if(!depth){
+        if(c==='(')rav.push(i);
+        if(c===')')rav.pop()
+      }
+    }
+    if(nestedOnly&&depth)return chunk;
+    if(!nestedOnly&&rav.length)return chunk.slice(0,rav[0]).trim();
+    return out.join('')+chunk.slice(start)+(depth?'}':'')
   }
   function courseIndex(records,field='Auto'){
     const rows=records.map(record=>{
@@ -251,9 +281,6 @@ function OpeningCore(Chess){
         for(const [j,ch] of part.entries()){
           try{collect(ch,i+j)}
           catch(e){
-            if(!only){
-              try{const fallback=parse(ch,true,false,options);if(options.accept)fallback.forEach(options.accept);else games.push(...fallback);warnings.push('#'+number(i+j)+' · main line only');continue}catch{}
-            }
             // Recover only broken analysis followed by an explicitly numbered continuation.
             const cleaned=ch.replace(/(\b\d+\.\.\.\s+\w+) was [^{}\n]*?(?=\[FEN:)/g,'{$&}').replace(/\{[^}]*\}|\[FEN:[^\]]+\]/g,s=>s.startsWith('{')?s:'{'+s+'}')
               .replace(/\)\s*\d+\.[A-Za-z0-9+#=!?]+\s+[^()]*?(?=\(\s*(?:\{[^}]*\}\s*)?\d+\.\.\.)/g,(s,offset,input)=>{
@@ -261,7 +288,18 @@ function OpeningCore(Chess){
                 return after&&Number(s.match(/\d+/)[0])>Number(after[1])+1?') {'+s.slice(1).replace(/[{}]/g,' ').trim()+'} ':s
               });
             try{if(cleaned===ch)throw e;collect(cleaned,i+j);warnings.push('#'+number(i+j)+' · RAV')}
-            catch{warnings.push('#'+number(i+j)+' · '+e.message)}
+            catch{
+              if(options.articles){
+                const repaired=repairAnnotationTail(ch);
+                if(repaired!==ch){
+                  try{collect(repaired,i+j);warnings.push('#'+number(i+j)+' · PGN …');continue}catch{}
+                }
+              }
+              if(!only){
+                try{const fallback=parse(ch,true,false,options);if(options.accept)fallback.forEach(options.accept);else games.push(...fallback);warnings.push('#'+number(i+j)+' · main line only');continue}catch{}
+              }
+              warnings.push('#'+number(i+j)+' · '+e.message)
+            }
           }
         }
       }
