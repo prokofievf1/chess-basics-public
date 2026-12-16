@@ -52,7 +52,18 @@ const Courses=(()=>{
      const bar=make('progress');bar.max=total;bar.value=done;
      const unit=ids.length?L('组','組','sets'):L('条路线','條路線','lines');
      card.append(make('small','',label(i)),make('strong','',L(...names[i])),make('small','',done+' / '+total+' '+unit+' · '+Math.floor(100*done/total)+'%'),bar);
-     grid.append(card)
+     const item=make('article','learn-card'),actions=make('div','learn-actions');
+     item.append(card,actions);grid.append(item);
+     if(!ids.length){Endgames.open.actions(i,actions);continue}
+     const pending=ids.filter(id=>!completed(id)),source=i===4?1:0;
+     const due=Mistakes.due(source).filter(c=>ids.includes(c.topic));
+     const learn=button(basicLabel('learn'),()=>{
+       const last=saved.location?.key;
+       topic(pending.includes(last)&&saved.attempts[last]?last:pending.find(id=>saved.attempts[id])||pending[0])
+     },'eg-learn');
+     const review=button(L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+(due.length?' · '+due.length:''),()=>Mistakes.begin(source,ids),'eg-review');
+     learn.disabled=!pending.length;review.disabled=!due.length;
+     actions.append(learn,review)
    }
  }
  function enter(i){

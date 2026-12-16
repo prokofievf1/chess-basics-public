@@ -256,7 +256,7 @@ function levelFor(q){
  const difficulty=decisions.length+narrow+Number(!!q.alternatives)*2+Math.max(0,material-5);
  return difficulty>=({one:14,pair:13,block:12,queen:13,race:11,rookPawn:10,pawns:10,minor:8,bishops:8,heavy:8,mix:8}[q.group]??10)?5:3
 }
-function open(){replay=null;migrate(data());mode='end-shelf';group=null;playing=false;render()}
+function open(){compactOpen=false;replay=null;migrate(data());mode='end-shelf';group=null;playing=false;render()}
 open.level=i=>{level=i;mode='endgames';group=null;playing=false;replay=null;filter='all';render()};
 open.stats=i=>{const set=catalog().filter(q=>levelFor(q)===i);return [set.filter(q=>rec(q).due).length,set.length]};
 
@@ -316,7 +316,7 @@ function schedule(q,r,s,now){
  return {...first,moves}
 }
 const nextTime=ms=>tr('下次复习|下次複習|Next review|Další opakování|Seuraava kertaus|Следующий повтор|Następna powtórka|Nächste Wiederholung|次の復習')+' · '+new Date(ms).toLocaleString(['zh-CN','zh-TW','en','cs','fi','ru','pl','de','ja'][language],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-let wake;
+const wake=new Map();
 const preferences=()=>data().preferences||{};
 function reviewForecast(items,now){
  const active=items.filter(q=>!suspended(q)&&rec(q).due);
@@ -424,19 +424,23 @@ function actions(items,box,hub=false){
    const b=button(label({kind})+(hub&&!list.length?'':' · '+list.length),()=>{
      const queue=list.filter(q=>eligible(q,kind));
      if(!queue.length)return render();
-     if(hub){migrate(data());mode='endgames';group=null}
+     if(hub){migrate(data());mode='endgames';group=null;level=levelFor(queue[0])}
      if(paused)queue.sort((a,b)=>Number(b.id===paused.id)-Number(a.id===paused.id));
      start(queue,kind)
    },'button eg-'+kind);
    b.disabled=!list.length;box.append(b)
  }
  const next=Math.min(...items.map(q=>rec(q).due).filter(ms=>ms>now));
- clearTimeout(wake);
+ clearTimeout(wake.get(hub));wake.delete(hub);
  if(Number.isFinite(next)){
-   if(!ready.length)box.append(make('span','eg-time',nextTime(next)));
-   wake=setTimeout(()=>{if(box.isConnected&&((hub&&mode==='hub')||(!hub&&mode==='endgames'&&!playing)))render()},Math.min(2147483647,next-Date.now()+30))
+   if(!ready.length&&typeof hub!=='number')box.append(make('span','eg-time',nextTime(next)));
+   if(!playing||mode!=='endgames')wake.set(hub,setTimeout(()=>{
+     wake.delete(hub);
+     if(box.isConnected)render()
+   },Math.min(2147483647,next-Date.now()+30)))
  }
 }
+open.actions=(i,box)=>actions(catalog().filter(q=>levelFor(q)===i),box,i);
 function hub(box){actions(catalog(),box,true)}
 const readingLabel='图解|圖解|Illustrated guide|Průvodce|Kuvaopas|Разбор|Objaśnienia|Erklärung|図解';
 function practiseEarly(q){
@@ -661,6 +665,77 @@ function previewKey(event){
  if(next){event.preventDefault();next.click()}
 }
 if(typeof document!=='undefined')document.addEventListener('keydown',previewKey);
+let queueHidden=false,compactOpen=false;
+const narrowLesson=globalThis.matchMedia?.('(max-width: 1030px)');
+narrowLesson?.addEventListener?.('change',()=>{
+ compactOpen=false;
+ if(mode==='endgames'&&playing)render()
+});
+function lessonRail(q,s){
+ const tier=levelFor(q),items=catalog().filter(x=>levelFor(x)===tier);
+ const rail=make('aside','learn-rail'),toggle=button('☰',()=>{
+   if(narrowLesson?.matches)compactOpen=!compactOpen;
+   else queueHidden=!queueHidden;
+   render()
+ },'learn-toggle');
+ const expanded=narrowLesson?.matches?compactOpen:!queueHidden;
+ toggle.setAttribute('aria-expanded',String(expanded));toggle.setAttribute('aria-label',Courses.name(tier));
+ if(!expanded){app.classList.add('rail-hidden');return {rail,toggle}}
+ const tabs=make('div','learn-actions');
+ actions(items,tabs,tier);
+ for(const btn of tabs.querySelectorAll('button'))if(btn.classList.contains('eg-'+s.kind))btn.setAttribute('aria-current','page');
+ rail.append(tabs,button(Courses.name(tier),()=>{compactOpen=false;open.level(tier)},'rail-title'));
+ const list=make('div','rail-list');rail.append(list);
+ let current;
+ for(const g of groupOrder){
+   const lines=items.filter(x=>x.group===g);
+   if(!lines.length)continue;
+   const block=make('details'),head=make('summary'),percent=Math.floor(100*lines.filter(x=>rec(x).due).length/lines.length);
+   head.append(make('strong','',Courses.chapter(tier,g,title(g))),make('small','',percent+'%'));
+   block.open=g===q.group;block.append(head);list.append(block);
+   function populate(){
+     if(block.childElementCount>1)return;
+     for(const line of lines){
+       const row=button('',()=>{
+         compactOpen=false;
+         if(q.id===line.id)return render();
+         if(eligible(line,'review'))start([line],'review');
+         else if(eligible(line,'learn'))start([line,...lines.slice(lines.indexOf(line)+1).filter(x=>eligible(x,'learn'))],'learn');
+         else readLine(line)
+       },'rail-item');
+       row.title=caption(line);
+       row.append(make('span','',row.title),make('i','',suspended(line)?'Ⅱ':due(line)?'◷':rec(line).due?'✓':'○'));
+       if(q.id===line.id){current=row;row.setAttribute('aria-current','step')}
+       block.append(row)
+     }
+   }
+   if(block.open)populate();
+   block.ontoggle=()=>{if(block.open)populate()}
+ }
+ requestAnimationFrame(()=>{if(current?.isConnected)list.scrollTop+=current.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.42});
+ return {rail,toggle}
+}
+function compareAtBoard(q,index,holder,panel){
+ if(q.contrast?.[0]!==index||!q.contrast[1].length)return;
+ const root=new Chess(q.fen);
+ for(const [u] of q.steps.slice(0,index))move(root,u);
+ const box=make('div','learn-branch'),other=new Chess(root.fen());
+ const reset=button(tr('主线|主線|Main line|Hlavní varianta|Päälinja|Основной вариант|Wariant główny|Hauptvariante|本譜'),()=>render(),'branch-base');
+ box.append(reset);
+ for(const u of q.contrast[1]){
+   const prefix=other.fen().split(' ')[5]+(other.turn()==='w'?'. ':'... ');
+   const m=move(other,u),fen=other.fen();
+   const btn=button(prefix+m.san,()=>{
+     if(!holder.isConnected)return;
+     ground.setAutoShapes([]);
+     ground.set({fen,lastMove:[m.from,m.to],turnColor:m.color==='w'?'black':'white',check:new Chess(fen).isCheck(),movable:{dests:new Map()}});
+     for(const item of box.children)item.removeAttribute('aria-current');
+     btn.setAttribute('aria-current','step')
+   },'branch-move');
+   box.append(btn)
+ }
+ panel.append(box)
+}
 function train(){
  const d=data(),s=replay||d.session,q=transform(EndgameData.find(x=>x.id===s.id),s.k^1),steps=attemptSteps(q,s);
  const reading=s.kind==='read';
@@ -671,7 +746,10 @@ function train(){
  app.className='course-screen';
  const head=make('div','course-heading'),layout=make('div','course-grid'),left=make('section','course-board-side'),holder=make('div','course-board-holder'),panel=make('section','course-panel eg-panel');
  holder.id='course-board';head.append(make('h1','',caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{level=levelFor(q);group=q.group;replay=null;playing=false;render()}));
- left.append(holder);layout.append(left,panel);app.append(head,layout);
+ const {rail,toggle}=lessonRail(q,s);
+ if(narrowLesson?.matches&&compactOpen){layout.inert=true;head.lastElementChild.inert=true}
+ app.classList.add('learn-workspace');
+ head.prepend(toggle);left.append(holder);layout.append(left,panel);app.append(rail,head,layout);
  function error(){
  const mistake=s.branch?.index??at;
  if(expected&&typeof Mistakes!=='undefined')Mistakes.put(1,b.fen(),[expected,...steps[at][1].filter(u=>u!==expected)],{label:caption(q)});
@@ -759,6 +837,11 @@ function train(){
    if(!intro){
      const key=history.at(-1);
      ground.setAutoShapes([{orig:key.from,dest:key.to,brush:'green'}]);
+     const prior=history.at(-2);
+     if(prior){
+       const n=Number(q.fen.split(' ')[5])+Math.floor((s.ply-1+(q.fen.split(' ')[1]==='b'?1:0))/2);
+       panel.append(make('p','eg-opponent',n+(prior.color==='b'?'... ':'. ')+prior.san))
+     }
      const number=Number(q.fen.split(' ')[5])+Math.floor((s.ply+(q.fen.split(' ')[1]==='b'?1:0))/2);
      panel.append(make('strong','eg-san',number+(key.color==='b'?'... ':'. ')+key.san));
    }
@@ -767,7 +850,8 @@ function train(){
      if(intro)s.preview='key';else delete s.preview;
      cursor=null;update()
    },'button eg-advance');
-   panel.append(advance);
+   if(!intro)compareAtBoard(q,s.ply,holder,panel);
+   left.append(advance);
    return
  }
 
@@ -824,7 +908,7 @@ function train(){
 
  if(msg)panel.append(make('p','eg-feedback',msg));
  if(hint===2)panel.append(make('strong','eg-san',move(new Chess(b.fen()),expected).san));
- else panel.append(go(hint?'显示走法|顯示走法|Reveal move|Ukázat tah|Näytä siirto|Показать ход|Pokaż ruch|Zug zeigen|手を表示':'提示|提示|Hint|Nápověda|Vihje|Подсказка|Podpowiedź|Hinweis|ヒント',()=>{hint++;error();render()}));
+ else left.append(go(hint?'显示走法|顯示走法|Reveal move|Ukázat tah|Näytä siirto|Показать ход|Pokaż ruch|Zug zeigen|手を表示':'提示|提示|Hint|Nápověda|Vihje|Подсказка|Podpowiedź|Hinweis|ヒント',()=>{hint++;error();render()}));
  }
  function seek(i){cursor=!s.done&&i===s.ply?null:i;render()}
  const nav=make('div','eg-bar');

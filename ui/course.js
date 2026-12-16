@@ -265,7 +265,7 @@ function fitBoard(){
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
   const reserve=mode==='lichess-training'&&stacked?Math.min(148,height*.32):Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
   const reader=layout.classList.contains('reader-grid');
-  const size=reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
+  const size=app.classList.contains('learn-workspace')?(stacked?Math.min(width,height-reserve-52):Math.min(height-54,width*.54)):reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
   const boardSize=Math.max(0,Math.floor(size/8)*8);
   const value=boardSize+'px';
   // Use spare space on the side opposite the instructions. Measure the
@@ -813,7 +813,7 @@ function render(){
   renderFrame=requestAnimationFrame(()=>{
     fitBoard();
     const panel=app.querySelector('.course-panel');
-    if(panel)panel.scrollTop=panelScroll;
+    if(panel)panel.scrollTop=app.classList.contains('learn-workspace')?0:panelScroll;
     else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;
   });
   if(mode==='help')return Studio.manual();
