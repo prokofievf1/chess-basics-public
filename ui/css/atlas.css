@@ -97,3 +97,16 @@ html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:u
  #course .line-reader .reader-text h3+p{display:inline}
  #course .line-reader .reader-text h3::before{content:'';display:block;margin-top:5px}
 }
+@media(max-width:750px){
+ body.course-app #course.learn-workspace .course-panel.course-book{padding:6px 9px}
+ body.course-app #course.learn-workspace .course-panel.course-book>h2{font-size:13px;float:right;margin:0 0 2px 6px;line-height:20px}
+ body.course-app #course.learn-workspace .course-panel.course-book>.plan-source{margin:0;font-size:13px;line-height:20px}
+ #course .course-book .game-reader{clear:both}
+ #course .course-book .reader-tools{padding-block:0;margin:0 0 3px}
+ #course .course-book .reader-notation{flex-wrap:nowrap;overflow-x:auto;max-height:42px;padding:2px;margin:0 0 4px;scrollbar-width:thin}
+ #course .course-book .reader-notation button{flex:none;min-height:34px}
+ #course .course-book article{line-height:1.4;font-size:14px}
+ #course .course-book article>strong{font-size:13px}
+ #course .course-book .reader-text>strong+h3{display:inline;font-size:14px;margin-left:6px}
+ #course .course-book .reader-text>strong+h3::before{display:none}
+}

@@ -166,7 +166,7 @@ const GameStudy=(()=>{
      if(active)line.scrollTop+=active.getBoundingClientRect().top-line.getBoundingClientRect().top-10;
      article.append(make('strong','',turnText(pos.turn())+' · '+(branch?branch.label:w('line'))));
      if(!branch&&current===at){
-       if(!mirrored)article.append(make('h3','',g.game));
+       if(!mirrored&&panel.querySelector('.plan-source')?.textContent.trim()!==g.game.trim())article.append(make('h3','',g.game));
        article.append(make('p','',questionText(q)),make('h3','',w('judge')),assess(pos),make('p','',w('decision')));
        if(!shown)article.append(action(w('see'),()=>show(at+1),true))
      }else if(last){
@@ -231,10 +231,10 @@ const GameStudy=(()=>{
          article.append(more)
        }
      }
-     if(current!==at||shown||branch){
+     if(current!==at||shown||branch||panel.classList.contains('line-reader')){
        const focus=()=>{
          if(!box.isConnected||active&&!active.isConnected)return;
-         panel.scrollTop+=box.getBoundingClientRect().top-panel.getBoundingClientRect().top-6;
+         if(current!==at||shown||branch)panel.scrollTop+=box.getBoundingClientRect().top-panel.getBoundingClientRect().top-6;
          if(active){
            line.scrollTop+=active.getBoundingClientRect().top-line.getBoundingClientRect().top-10;
            line.scrollLeft+=active.getBoundingClientRect().left-line.getBoundingClientRect().left-(line.clientWidth-active.offsetWidth)/2

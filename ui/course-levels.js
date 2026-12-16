@@ -281,7 +281,7 @@ const Courses=(()=>{
    const lines=rounds(key),q=lines[readIndex];
    const leave=()=>{mode='play';if(readIndex===number)render();else jumpQuestion(readIndex)};
    heading.insertBefore(bookControl(true,leave),heading.lastElementChild);
-   const panel=make('section','course-panel line-reader');
+   const panel=make('section','course-panel line-reader course-book');
    const title=make('h2','',t('question',readIndex+1,lines.length));
    panel.append(title);
    if(q.strategy)panel.append(make('p','plan-source',StrategyCourse.caption(q)));
