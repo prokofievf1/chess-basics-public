@@ -184,6 +184,13 @@ internal sealed class ChessBasics : Form
         SetFullscreen(true);
         if (Bounds != Screen.FromControl(this).Bounds)
             throw new Exception("Fullscreen does not fill the display");
+        await view.ExecuteScriptAsync(@"(()=>{
+            const event=new KeyboardEvent('keydown',{key:'Escape',cancelable:true});
+            event.preventDefault();
+            window.dispatchEvent(event);
+        })()");
+        await Task.Delay(150);
+        if (!fullscreen) throw new Exception("Handled Escape left fullscreen");
         await view.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}))");
         await Task.Delay(150);
         if (fullscreen || FormBorderStyle != FormBorderStyle.Sizable)
@@ -437,7 +444,9 @@ internal sealed class ChessBasics : Form
             const requests=sequence;
             if($('puzzle-help').hidden)return false;
             $('hint').click();
-            if($('hint').getAttribute('aria-pressed')!=='true'||ground.state.selected!=='h6')return false;
+            const marks=ground.state.drawable.autoShapes;
+            if($('hint').getAttribute('aria-pressed')!=='true'||ground.state.selected!==undefined
+                ||marks.length!==1||marks[0].orig!=='h6'||marks[0].dest)return false;
             $('hint').click();
             if(mode!=='studyStep'||!ground.state.viewOnly||ground.state.pieces.get('e3')?.role!=='queen')return false;
             document.querySelector('.study-next').click();
@@ -512,7 +521,7 @@ internal sealed class ChessBasics : Form
         await Require(view, @"(()=>{topic('setup');start();answer(item.answer);return solved&&number===0;})()", "Solved question stays visible by default");
         await Task.Delay(1900);
         await Require(view, @"(()=>{if(number!==0||!solved)return false;$('review-question').click();return mode==='record'&&reviewEntry.score===10;})()", "Review the solved puzzle without restarting");
-        await Require(view, @"(()=>{mode=reviewFrom;render();next();answer(item.answer==='a1'?'h8':'a1');answer(item.answer);$('review-library').click();if(reviewFilter!=='all'||$('review-library').textContent!==app.querySelector('h1').textContent)return false;reviewFilter='wrong';render();return mode==='library'&&reviewEntries().some(entry=>entry.id==='setup'&&entry.index===1&&entry.mistakes.length===1);})()", "Solve history opens on all results and keeps corrected mistakes");
+        await Require(view, @"(()=>{mode=reviewFrom;render();next();answer(item.answer==='a1'?'h8':'a1');answer(item.answer);$('review-library').click();if(reviewFilter!=='all'||$('review-library').getAttribute('aria-label')!==app.querySelector('h1').textContent||!$('review-library').textContent.trim())return false;reviewFilter='wrong';render();return mode==='library'&&reviewEntries().some(entry=>entry.id==='setup'&&entry.index===1&&entry.mistakes.length===1);})()", "Solve history opens on all results and keeps corrected mistakes");
         await Require(view, @"(()=>{mode=libraryFrom;render();next();saved.autoAdvance=true;answer(item.answer);return solved;})()", "Opt into automatic advance");
         await Task.Delay(2000);
         await Require(view, @"mode==='play'&&number===3&&!solved&&saved.attempts.setup.scores[2]===10", "Enabled automatic advance saves score and opens the next question");
