@@ -434,14 +434,16 @@ const Openings=(()=>{
        if(seen.has(unique))continue;
        seen.add(unique);
        const moves=[],all=[];
-       const assign=()=>{let node=prefix;if(c.fen){if(!node.has(c.fen))node.set(c.fen,new Map());node=node.get(c.fen)}part.line.forEach((m,p)=>{
+       const notes=v?C.variationIndex(c).notes[v]:c.notes;
+       // Keep annotated mistakes in the reader, without adding them to a recall queue.
+       const limit=C.teachingLimit(part.line,notes,c.fen,b.side);
+       const assign=()=>{if(v&&limit<=part.start)return;let node=prefix;if(c.fen){if(!node.has(c.fen))node.set(c.fen,new Map());node=node.get(c.fen)}part.line.slice(0,limit).forEach((m,p)=>{
          const isNew=!node.has(m);
          if(isNew)node.set(m,new Map());
          node=node.get(m);
          if(p%2===((c.fen?.split(' ')[1]||'w')===b.side?0:1)){all.push(p);if(isNew)moves.push(p)}
        })};
        if(v)branches.push(assign);else assign();
-       const notes=v?C.variationIndex(c).notes[v]:c.notes;
        const item={article:!!c.article,fen:c.fen,key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
        lines.push(item);section.push(item)
      }
@@ -1025,7 +1027,7 @@ const Openings=(()=>{
          body.append(make('p','ply-info',detail.text));
          if(detail.arrows.length)ground.setAutoShapes(detail.arrows)
        }
-       if(!s.origin&&expected&&b.turn()===book.side)actions.prepend(btn(StudyCoach.t('recall'),()=>{
+       if(!s.origin&&expected&&b.turn()===book.side&&s.p<C.teachingLimit(x.line,x.notes,x.fen,book.side))actions.prepend(btn(StudyCoach.t('recall'),()=>{
          begin(x,'probe',[],s.p);lesson.parent=s;show()
        }));
        const forks=new Map();
@@ -1040,7 +1042,8 @@ const Openings=(()=>{
            show()
          }
          for(const i of choices){
-           const v=tree.parts[i],moves=v.line.slice(v.start,v.start+4).map((m,n)=>moveText(m,v.start+n,x.fen,n===0)).join(' ');
+           const v=tree.parts[i],moves=v.line.slice(v.start,v.start+4).map((m,n)=>
+             moveText(m,v.start+n,x.fen,n===0)+(v.notes?.[v.start+n+1]?.match(/^[!?]{1,2}/)?.[0]||'')).join(' ');
            select.add(new Option(moves,i));
            if(!forks.has(v.start))forks.set(v.start,[]);
            forks.get(v.start).push(btn(moves,()=>visit(i)))

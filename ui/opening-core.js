@@ -405,6 +405,13 @@ function OpeningCore(Chess){
   // Imported PGNs store full paths in close-bracket order. Resolve each branch
   // against the actual prefix it leaves, without renumbering saved exercises.
   const indexes=new WeakMap();
+  function teachingLimit(line,notes,fen,side){
+    const first=(fen?.split(' ')[1]||'w')===side?0:1;
+    for(let i=first;i<line.length;i+=2){
+      if(/^\s*\?/.test(notes?.[i+1]||''))return i
+    }
+    return line.length
+  }
   function variationIndex(chapter){
     const variations=chapter.variations||[],cached=indexes.get(chapter);
     if(cached?.count===variations.length)return cached;
@@ -491,6 +498,6 @@ function OpeningCore(Chess){
     record.due=reviewDate(record,selected);
     record.level=Math.min(...selected.map(p=>decisions[p]?.level??0))
   }
-  return {board,pos,readPGN,decodePGN,splitGames,previewBook,duePlies,reviewDate,schedule,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
+  return {board,pos,readPGN,decodePGN,splitGames,previewBook,duePlies,reviewDate,schedule,noteMoves,variationIndex,teachingLimit,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

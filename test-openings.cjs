@@ -176,6 +176,14 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  const a={title:'A · First',line:['d4','Nf6','c4','e6'],notes:{1:'Intro'},variations:[{line:['d4','d5','c4'],notes:{2:'Queen'},start:1}]};
  const b={title:'B · Second',line:['d4','d5','c4','c6','Nf3'],notes:{}};
  const course={chapters:[a,b],side:'w'};
+ const caution={...a,variations:[{line:['d4','Nf6','f3','e5','a3'],start:2,notes:{3:'?!\nWeakens the king'}}]};
+ const training={chapters:[caution],side:'w',includeBranches:true};
+ assert.equal(catalog(training).lines[1].all.length,0);
+ assert.equal(catalog(training).lines[1].moves.length,0);
+ training.side='b';
+ assert.equal(catalog(training).lines[1].moves.join(','),'3');
+ assert.equal(C.teachingLimit(['e5','d4'],{1:'??'},'8 b - - 0 1','b'),0);
+ assert.equal(C.teachingLimit(['e5','d4'],{1:'!?'},'8 b - - 0 1','b'),2);
  const list=()=>Array.from(catalog(course).lines,l=>l.moves.join(','));
  assert.deepEqual(list(),['0,2','2,4']);
  course.includeBranches=true;
