@@ -299,9 +299,9 @@ const ModelLesson=(()=>{
    return {history,points,base,branches}
  }
  function persist(){
-   const {stage,index,missed,help,errors,redo}=session;
+   const {stage,index,missed,help,errors,redo,dirty,first,choices,complete}=session;
    saved.modelLessons??={};
-   saved.modelLessons[tag(item)]={stage,index,missed:[...missed],help,errors,redo:[...redo],last:Date.now()};
+   saved.modelLessons[tag(item)]={stage,index,missed:[...missed],help,errors,redo:[...redo],dirty,first,choices,complete,last:Date.now()};
    saveScreen('model')
  }
  function open(q,reset=false){
@@ -309,7 +309,8 @@ const ModelLesson=(()=>{
    const old=!reset&&saved.modelLessons?.[tag(q)];
    const valid=old&&data.points[old.index]!=null&&['show','ask','right','done'].includes(old.stage);
    session={...data,index:valid?old.index:0,stage:valid?old.stage:q.study?.quiz.includes(0)?'ask':'show',help:valid?old.help:0,
-     redo:valid?old.redo.filter(i=>data.points[i]!=null):[],missed:valid?old.missed.filter(i=>data.points[i]!=null):[],errors:valid?old.errors:0};
+     redo:valid?(old.redo||[]).filter(i=>data.points[i]!=null):[],missed:valid?(old.missed||[]).filter(i=>data.points[i]!=null):[],errors:valid?old.errors:0,
+     dirty:valid&&!!old.dirty,first:valid?old.first:null,choices:valid?{...old.choices}:{},complete:!!saved.modelLessons?.[tag(q)]?.complete};
    mode='model';item=q;persist();render();return true
  }
  function resumeLesson(id){
@@ -375,7 +376,14 @@ const ModelLesson=(()=>{
    const go=(txt,fn,primary=true)=>nav.append(button(txt,()=>{if(holder.isConnected)fn()},primary?'button':'button button-empty'));
    const show=()=>{persist();render()};
    const ask=()=>{s.help=0;s.stage='ask';show()};
-   const miss=()=>{if(!s.missed.includes(index))s.missed.push(index);s.errors++;persist()};
+   const miss=move=>{
+     if(!s.missed.includes(index))s.missed.push(index);
+     if(move){
+       const list=s.choices[index]??=[];
+       if(!list.includes(move.lan)&&list.length<5)list.push(move.lan)
+     }
+     s.dirty=true;s.errors++;persist()
+   };
    if(!item.study)heading.insertBefore(Courses.bookControl(false,()=>previewLesson(key,caseIndex)),heading.lastElementChild);
    const retry=s.redo.length>0;
    panel.append(make('h2','',word(done?'done':retry?'retry':'title')+' · '+(index+1)+' / '+points.length),
@@ -394,7 +402,7 @@ const ModelLesson=(()=>{
      }
      if(from===m.from&&to===m.to&&promotion===m.promotion){s.stage='right';playMoveSound();show();return}
      const chosen=choices.find(c=>c.promotion===promotion);
-     miss();feedback.textContent=(chosen?chosen.san+' · ':'')+word('other')+' '+(ConversionStudies.text(item.study?.ask[i])||'');
+     miss(chosen);feedback.textContent=(chosen?chosen.san+' · ':'')+word('other')+' '+(ConversionStudies.text(item.study?.ask[i])||'');
      ground.set({fen:m.before,turnColor:color,movable:{color,dests:legalDestinations(boardAt)}});
      ground.selectSquare(null);mark()
    }
@@ -405,9 +413,9 @@ const ModelLesson=(()=>{
      go(t('hint'),()=>{restore?.();s.help=Math.min(2,s.help+1);miss();mark()},false);
      go(studyLexicon.t('see'),()=>{miss();s.stage='show';show()},false)
    }else if(done){
-     panel.append(make('strong','',word('solo')+' · '+(points.length-s.missed.length)+' / '+points.length));
+     panel.append(make('strong','',word('solo')+' · '+(s.first??(points.length-s.missed.length))+' / '+points.length));
      for(const [j,k] of points.entries()){
-       const step=button((s.missed.includes(j)?'↻ ':'✓ ')+notation(history[k]),()=>{s.redo=[j];s.index=j;ask()},'button button-empty');
+       const step=button((s.missed.includes(j)?'↻ ':'✓ ')+notation(history[k]),()=>{s.redo=[j];s.index=j;s.dirty=false;ask()},'button button-empty');
        panel.append(step)
      }
      go(word('retry'),()=>open(item,true),false);
@@ -435,12 +443,18 @@ const ModelLesson=(()=>{
      if(original)panel.append(make('p','source-note',original));
      if(stage==='show')go(word('play'),ask);
      else go(basicLabel('forward')+' ›',()=>{
-       if(s.redo.length)s.redo.shift();
+       if(s.redo.length){
+         const step=s.redo.shift();
+         if(s.dirty)s.redo.push(step);
+         else if(s.missed.includes(step))Mistakes.studyCard(key,tag(item),i,m,item.study?.game||StrategyCourse.caption(item),s.choices[step]||[])
+       }
        else if(index+1<points.length){
-         s.index++;s.stage=s.index===points.length-1||item.study?.quiz.includes(points[s.index])?'ask':'show';s.help=0;show();return
-       }else s.redo=[...s.missed];
-       if(s.redo.length){s.index=s.redo[0];ask();return}
-       s.stage='done';s.index=points.length-1;show()
+         s.index++;s.dirty=false;s.stage=s.index===points.length-1||item.study?.quiz.includes(points[s.index])?'ask':'show';s.help=0;show();return
+       }else{
+         s.first=points.length-s.missed.length;s.redo=[...s.missed]
+       }
+       if(s.redo.length){s.index=s.redo[0];s.dirty=false;ask();return}
+       s.stage='done';s.complete=true;s.index=points.length-1;show()
      });
      requestAnimationFrame(()=>{if(holder.isConnected){describe(i);steps.scrollLeft=steps.scrollWidth;steps.scrollTop=steps.scrollHeight}})
    }
@@ -452,7 +466,14 @@ const ModelLesson=(()=>{
      drawable:{enabled:false},movable:{free:false,color:quiz?color:undefined,dests:quiz?legalDestinations(boardAt):new Map(),events:{after:(a,b)=>attempt(a,b)}}});
    if(quiz)mark()
  }
- return {entry,links,view,resumeLesson,build,protectedFen}
+ function explanation(card){
+   const q=ConversionStudies.study(card.topic);
+   if(q&&tag(q)===card.modelId)return ConversionStudies.text(q.study.why[card.modelPly]);
+   const game=StrategyCourse.demos.get(card.topic)?.find(x=>tag(x)===card.modelId);
+   if(game&&card.modelPly===0)return StrategyCourse.explain(game);
+   return StudyCoach.details(playUci(new Chess(card.fen),card.moves[0])).text
+ }
+ return {entry,links,view,resumeLesson,build,protectedFen,explanation}
 })();
 // A named study can revisit the same game at widely separated decisions.
 // Positions are keyed independently of the student's scored exercise IDs.

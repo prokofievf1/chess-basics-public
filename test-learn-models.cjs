@@ -12,14 +12,14 @@ try{
  await act("language=2;render()");
 const go=()=>p.locator('.eg-finish-actions button').first().click();
 const state=()=>act('saved.modelLessons.pCenter_0');
-const formal=()=>act('JSON.stringify([saved.attempts,saved.reviewLog,saved.mistakeCards])');
+const formal=()=>act('JSON.stringify([saved.attempts,saved.reviewLog])');
 const before=await formal();
 await act('previewLesson("plan_pCenter~1")');
 await p.click('.model-enter');
 assert.equal((await state()).stage,'show');
 await go();
 const play=async u=>{
- const box=await p.locator('#course-board cg-board').boundingBox();
+ const box=await p.locator('.course-board-holder cg-board').boundingBox();
  const reverse=await act('ground.state.orientation==="black"');
  for(const sq of u.match(/../g)){
    const x=sq.charCodeAt(0)-97,y=8-Number(sq[1]);
@@ -55,6 +55,12 @@ assert.equal(await act('ground.getFen()'),target);
 await play(await right());
 await go();
 assert.deepEqual((await state()).redo,[0]);
+await go();await play(await right());await go();
+assert.equal((await state()).stage,'ask');
+assert.deepEqual((await state()).redo,[0]);
+assert.equal((await state()).first,1);
+await p.reload();await p.waitForFunction(()=>window.__courseReady);await act('topic("plan_pCenter~1")');
+assert.deepEqual((await state()).redo,[0]);
 await play(await right());await go();
 assert.equal((await state()).stage,'done');
 assert.equal(await formal(),before);
@@ -65,4 +71,16 @@ await p.locator('.rail-model').nth(1).click();
 assert.equal(await act('mode+item.idx'),'model1');
 await p.locator('.rail-model[aria-current]+.rail-item').first().click();
 assert.equal(await act('mode'),'play');
+assert.equal(await act('Mistakes.due(0).length'),0);
+const card="saved.mistakeCards['game:pCenter_0:0']";
+assert.equal(await act(card+'.streak'),1);
+assert.equal(await act(card+'.due-'+card+'.updated'),14400000);
+await act('language=2;'+card+'.due=1;Mistakes.begin(0,["plan_pCenter~1"])');
+assert.equal(await act('mode'),'mistakes');
+await play('h1d1');
+await p.waitForSelector('.mist-explanation',{timeout:3000});
+assert.match(await p.locator('.mist-explanation').innerText(),/Tal/);
+assert.equal(await p.locator('.mist-trace .fail').count(),1);
+assert.equal(await act(card+'.streak'),2);
+console.log('Assisted retry, reload, four-hour recall, historic alternative OK');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})

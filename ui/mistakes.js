@@ -27,6 +27,12 @@ const Mistakes=(()=>{
    }else if(!q.drill&&!q.answer&&q.count===undefined&&!q.targets)moves=lessonMoves(q,b);
    return put(q.strategy&&Courses.level(pageFor(id))===4?1:0,fen,moves,{topic:id,question:n,value:q.count??q.answer,drill:q.drill,mark:q.mark},seed)
  }
+ function studyCard(topic,modelId,modelPly,m,label,choices){
+   const updated=Date.now(),id='game:'+modelId+':'+modelPly;
+   const cards=saved.mistakeCards??={};
+   cards[id]={id,source:Courses.level(pageFor(topic))===4?1:0,topic,modelId,modelPly,label,fen:m.before,moves:[m.lan],choices:[...choices],updated,due:updated+wait[1]*3600000,streak:1};
+   remember()
+ }
  function tactic(s){
    const q=s.queue[s.i],b=new Chess(q.fen);
    for(const u of q.moves.slice(0,s.cursor))playUci(b,u);
@@ -151,7 +157,8 @@ const Mistakes=(()=>{
    ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation,turnColor:b.turn()==='w'?'white':'black',viewOnly:true,check:b.isCheck(),coordinates:saved.coordinates!=='hide',lastMove:focus?[focus.uci.slice(0,2),focus.uci.slice(2,4)]:[],drawable:{enabled:false}});
    if(focus)ground.setAutoShapes([{orig:focus.uci.slice(0,2),dest:focus.uci.slice(2,4),brush:focus===line?'green':'red'}]);
    else if(c.mark||/^[a-h][1-8]$/.test(c.value))ground.setAutoShapes([{orig:c.mark||c.value,brush:'blue'}]);
-   if(q?.strategy)panel.append(make('p','',StrategyCourse.explain(q)));
+   if(c.modelId&&focus===line)panel.append(make('p','mist-explanation',ModelLesson.explanation(c)));
+   else if(q?.strategy)panel.append(make('p','',StrategyCourse.explain(q)));
    else if(c.topic&&q)appendCoaching(panel,true,c.topic);
    if(line)panel.append(button(t('analyze'),()=>{
      const paths=[line,...mistakes];
@@ -164,7 +171,7 @@ const Mistakes=(()=>{
    if(!c||(!passed&&(c.due>Date.now()||c.streak===5)))return leave();
    const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,leave);
    if(passed)return reviewResult(c,q,panel,holder);
-   panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move','Najděte nejlepší tah','Etsi paras siirto','Найдите лучший ход','Znajdź najlepszy ruch','Finde den besten Zug','最善手を見つけましょう'))));
+   panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',c.modelId?c.label+' · '+StrategyCourse.prediction():q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move','Najděte nejlepší tah','Etsi paras siirto','Найдите лучший ход','Znajdź najlepszy ruch','Finde den besten Zug','最善手を見つけましょう'))));
    const retryText=()=>L('请独立重试','請獨立重試','Try again unaided','Zkuste to bez nápovědy','Yritä uudestaan ilman vihjettä','Попробуйте без подсказки','Spróbuj bez podpowiedzi','Noch einmal ohne Hilfe','ヒントなしでもう一度');
    const status=make('p','',notice==='engine'?t('engineUnavailable'):notice?notice.prefix+retryText():'');status.setAttribute('role','status');
    let checking=false;
@@ -174,6 +181,9 @@ const Mistakes=(()=>{
      if(!ok||hint){
        if(!ok&&move&&!mistakes.some(entry=>entry.uci===move.uci))mistakes.push(move);
        notice={prefix:ok?'':san+' · '};hint=0;render();return
+     }
+     if(move&&c.modelId){
+       for(const u of c.choices||[])if(!mistakes.some(entry=>entry.uci===u))mistakes.push({uci:u,san:playUci(new Chess(c.fen),u).san})
      }
      if(move&&q){
        const prior=saved.reviewLog?.[reviewKey(c.topic,c.question,q)];
@@ -193,7 +203,7 @@ const Mistakes=(()=>{
    async function choose(m){
      if(checking||passed||!holder.isConnected)return;
      checking=true;b.move(m);
-     let ok=c.moves?.includes(uci(m))||(!q?.strategy&&(c.source!==0||q?.line)&&b.isCheckmate());
+     let ok=c.moves?.includes(uci(m))||(!c.modelId&&!q?.strategy&&(c.source!==0||q?.line)&&b.isCheckmate());
      if(!ok&&(c.drill||c.source===3)){
        status.textContent=t('engineWorking');
        try{
@@ -205,7 +215,7 @@ const Mistakes=(()=>{
    }
    Studio.mount(holder,b,b.turn()==='w'?'white':'black',c.value===undefined?choose:null,undefined,s=>{if(typeof c.value==='string'&&q?.goal!=='state')answer(s)});
    if(c.mark)ground.setAutoShapes([{orig:c.mark,brush:'blue'}]);
-   if(q?.strategy)for(const [u] of StrategyCourse.details(q).options){
+   if(q?.strategy&&!StrategyCourse.independent(q))for(const [u] of StrategyCourse.details(q).options){
      const m=b.moves({verbose:true}).find(m=>uci(m)===u);if(m)panel.append(button(m.san,()=>choose(m),'button button-empty'))
    }
    panel.append(status);
@@ -232,5 +242,5 @@ const Mistakes=(()=>{
    }
  }
  setInterval(()=>{if(window.__courseReady&&['hub','mistakes'].includes(mode))refresh()},30000);
- return {seed,begin,lesson,tactic,games,put,open,view,refresh,badge,due,schedule,watch,receive}
+ return {seed,begin,lesson,studyCard,tactic,games,put,open,view,refresh,badge,due,schedule,watch,receive}
 })();
