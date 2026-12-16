@@ -343,7 +343,7 @@ const Courses=(()=>{
    if(!ids.has(key))return;
    const source=tier===4?1:0;
    const rail=make('aside','learn-rail'),tabs=make('div','learn-actions'),rows=make('div','rail-list');
-   const media=matchMedia('(max-width: 1030px)');
+   const media=matchMedia('(max-width: 1030px), (max-width: 1200px) and (orientation: portrait)');
    const toggle=button('☰',()=>expand(toggle.getAttribute('aria-expanded')!=='true'),'learn-toggle');
    const shade=button('',()=>expand(false),'rail-shade');
    toggle.setAttribute('aria-label',name(tier));shade.setAttribute('aria-label',t('back'));

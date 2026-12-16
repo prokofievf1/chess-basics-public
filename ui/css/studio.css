@@ -259,8 +259,8 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .ac-turn.white i{background:white}
 .academy .ac-seek{justify-content:space-around;gap:2px}
 .academy .ac-seek button{padding:6px}
-@media(min-width:1080px){.academy .ac-toggle{display:none!important}}
-@media(max-width:1079px){
+@media(min-width:1080px) and (orientation:landscape),(min-width:1201px){.academy .ac-toggle{display:none!important}}
+@media(max-width:1079px),(max-width:1200px) and (orientation:portrait){
 .ac-layout{position:relative;display:block}
 .ac-layout .course-grid{height:100%}
 .ac-rail{display:none}

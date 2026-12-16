@@ -41,12 +41,18 @@
 #course .learn-branch button{padding:5px 8px;background:var(--wash);color:var(--accent);border-radius:4px}
 #course .learn-branch [aria-current]{background:#235bbd;color:white}
 @media(min-width:751px){#course.learn-workspace .course-grid{grid-template-columns:var(--board-fit) minmax(0,520px)}}
-@media(max-width:1030px){
+@media(max-width:1030px),(max-width:1200px) and (orientation:portrait){
  #course.learn-workspace{grid-template-columns:0 minmax(0,1fr);column-gap:0}
  #course.learn-workspace .learn-rail{position:absolute;inset:50px auto 0 0;width:min(310px,91vw);z-index:30;box-shadow:0 6px 22px #172d4a36}
 }
+/* Keep the grid and the sizing code on the same breakpoint, including tablets. */
+@media(max-width:1200px) and (orientation:portrait),(max-width:540px){
+ #course.learn-workspace .course-grid{--stacked:1;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:5px}
+}
+@media(min-width:541px) and (max-width:750px) and (orientation:landscape){
+ #course.learn-workspace .course-grid{grid-template-rows:minmax(0,1fr);gap:5px}
+}
 @media(max-width:750px){
- #course.learn-workspace .course-grid{grid-template-rows:auto minmax(0,1fr);gap:5px}
  #course.learn-workspace .course-heading h1{font-size:15px}
  #course.learn-workspace .course-board-holder{margin:0}
  #course.learn-workspace .eg-panel{padding:12px;font-size:15px}

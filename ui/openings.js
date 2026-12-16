@@ -793,7 +793,7 @@ const Openings=(()=>{
        rail.insertBefore(chooser,rail.querySelector('.ac-category'))
      }
      wrap.replaceWith(layout);
-     const wide=matchMedia('(min-width:1080px)');
+     const wide=matchMedia('(min-width:1080px) and (orientation:landscape),(min-width:1201px)');
      const dismiss=()=>{layout.classList.remove('ac-open');updateMenu();toggleMenu.focus({preventScroll:true})};
      const shade=btn('',dismiss);
      shade.className='ac-menu-shade';shade.setAttribute('aria-label',back);

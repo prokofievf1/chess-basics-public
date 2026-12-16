@@ -1024,7 +1024,7 @@ function previewKey(event){
 }
 if(typeof document!=='undefined')document.addEventListener('keydown',previewKey);
 let queueHidden=false,compactOpen=false;
-const narrowLesson=globalThis.matchMedia?.('(max-width: 1030px)');
+const narrowLesson=globalThis.matchMedia?.('(max-width: 1030px), (max-width: 1200px) and (orientation: portrait)');
 narrowLesson?.addEventListener?.('change',()=>{
  compactOpen=false;
  if(mode==='endgames'&&playing)render()
