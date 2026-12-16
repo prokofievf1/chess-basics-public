@@ -40,4 +40,24 @@ assert.equal((await checkpoint()).stage,'right');
 assert.match(await p.locator('.model-panel').innerText(),/Nd4/);
 assert.equal(await act('Mistakes.due().length'),0);
 console.log('Anand–Bareev 43.Nd6 alternative accepted, replayed and compared with 43.Nd4 after reload');
+const next=()=>p.locator('.eg-finish-actions button').first().click();
+for(let j=0;j<14&&(await checkpoint()).stage!=='done';j++){
+ if((await checkpoint()).stage==='ask')await play(await act('(()=>{const d=ModelLesson.build(item);return d.history[d.points[saved.modelLessons.central_1.index]].lan})()'));
+ else await next()
+}
+assert.equal((await checkpoint()).stage,'done');
+assert.equal((await checkpoint()).played[0],'b5d6');
+const score=(await checkpoint()).first;
+await p.locator('.rail-model[aria-current]').click();
+assert.equal((await checkpoint()).stage,'done');
+await p.locator('.model-replay .reader-branches button').click();
+await p.locator('.model-replay .model-analysis .reader-notation button').first().click();
+assert.equal(await act('ground.getFen()'),fen);
+await p.locator('.model-replay>.button').click();
+assert.equal((await checkpoint()).stage,'ask');
+await play('b5d6');await next();await next();
+assert.equal((await checkpoint()).stage,'done');
+assert.equal((await checkpoint()).first,score);
+assert.equal(await act('Mistakes.due().length'),0);
+console.log('Reopen summary → revisit accepted move → replay one decision without changing score');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})

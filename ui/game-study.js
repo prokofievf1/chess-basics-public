@@ -260,6 +260,8 @@ const GameStudy=(()=>{
 // Guided decisions use the two unscored games, never a future exercise.
 const ModelLesson=(()=>{
  const words={
+  replay:'回看决策|回看決策|Review decisions|Projít rozhodnutí|Katso ratkaisut|Разбор решений|Przegląd decyzji|Entscheidungen ansehen|判断を振り返る',
+  played:'你的走法|你的走法|Your move|Váš tah|Oma siirto|Ваш ход|Twój ruch|Dein Zug|あなたの手',
   also:'这步也可以。再比较实战。|這步也可以。再比較實戰。|This works too. Compare the game move.|I tento tah funguje. Porovnejte jej s partií.|Tämäkin käy. Vertaa pelisiirtoon.|Так тоже можно. Сравните с партией.|Ten ruch też działa. Porównaj z partią.|Das geht auch. Vergleiche den Partiezug.|この手も可能です。実戦と比べましょう。',
   compare:'另一条计算路线|另一條計算路線|Alternative line|Jiná varianta|Vaihtoehtoinen jatko|Другой вариант|Inny wariant|Alternative Variante|別の変化',
   actual:'看实战|看實戰|See game move|Tah v partii|Katso pelisiirto|Ход в партии|Ruch z partii|Partiezug ansehen|実戦の手',
@@ -319,7 +321,7 @@ const ModelLesson=(()=>{
    if(!data||data[0]!==m.lan)return [];
    return data.slice(2).map(([score,ok,path])=>({score,ok,path:path.split(' '),original:data[1]}))
  }
- function comparison(panel,holder,m,entry,done,active){
+ function comparison(panel,holder,m,entry,done,active,ply=session.points[session.index]){
    const box=make('section','model-analysis'),tabs=make('div','reader-branches'),bar=make('div','reader-notation');
    const b=new Chess(m.before),line=[];
    for(const u of entry.path){
@@ -328,7 +330,7 @@ const ModelLesson=(()=>{
    }
    if(!line.length)return;
    const note=make('p','reader-purpose');
-   const insight=coaching[tag(item)+'-'+session.points[session.index]];
+   const insight=coaching[tag(item)+'-'+ply];
    const choose=j=>{
      if(!holder.isConnected)return;
      const a=line[j],d=StudyCoach.details(a);
@@ -354,9 +356,9 @@ const ModelLesson=(()=>{
    if(active)requestAnimationFrame(show)
  }
  function persist(){
-   const {stage,index,missed,help,errors,redo,dirty,first,choices,complete,alternative}=session;
+   const {stage,index,missed,help,errors,redo,dirty,first,choices,complete,alternative,played}=session;
    saved.modelLessons??={};
-   saved.modelLessons[tag(item)]={stage,index,missed:[...missed],help,errors,redo:[...redo],dirty,first,choices,complete,alternative,last:Date.now()};
+   saved.modelLessons[tag(item)]={stage,index,missed:[...missed],help,errors,redo:[...redo],dirty,first,choices,complete,alternative,relearn:!!session.relearn,played:{...played},last:Date.now()};
    saveScreen('model')
  }
  function open(q,reset=false){
@@ -365,7 +367,7 @@ const ModelLesson=(()=>{
    const valid=old&&data.points[old.index]!=null&&['show','ask','right','done','alternative'].includes(old.stage);
    session={...data,index:valid?old.index:0,stage:valid?old.stage:q.study?.quiz.includes(0)||coaching[tag(q)+'-0']?.ask?'ask':'show',help:valid?old.help:0,
      redo:valid?(old.redo||[]).filter(i=>data.points[i]!=null):[],missed:valid?(old.missed||[]).filter(i=>data.points[i]!=null):[],errors:valid?old.errors:0,
-     alternative:valid?old.alternative:null,dirty:valid&&!!old.dirty,first:valid?old.first:null,choices:valid?{...old.choices}:{},complete:!!saved.modelLessons?.[tag(q)]?.complete};
+     relearn:valid&&!!old.relearn,played:valid?{...old.played}:{},alternative:valid?old.alternative:null,dirty:valid&&!!old.dirty,first:valid?old.first:null,choices:valid?{...old.choices}:{},complete:!!saved.modelLessons?.[tag(q)]?.complete};
    mode='model';item=q;persist();render();return true
  }
  function resumeLesson(id){
@@ -387,7 +389,7 @@ const ModelLesson=(()=>{
      const row=button('',()=>{
        if(busy)return;
        page=pageFor(id);key=id;number=0;caseIndex=i;scores=[];
-       if(!open(q,prior?.stage==='done'))previewLesson(id,i)
+       if(!open(q))previewLesson(id,i)
      },'rail-item rail-model');
      row.title=q.study?q.study.game:t('part',i+1)+' · '+StrategyCourse.caption(q);
      row.append(make('span','',row.title),make('i','',prior?.stage==='done'?'✓':prior?'◐':'○'));
@@ -421,7 +423,7 @@ const ModelLesson=(()=>{
    if(q.idx>1||!GameStudy.sequence(q)||protectedFen(q.fen))return;
    const state=saved.modelLessons?.[tag(q)];
    const label=word('title')+(state?.stage==='done'?' ✓':state?' · '+t('resume'):'');
-   controls.prepend(button(label,()=>open(q,state?.stage==='done'),'button model-enter'))
+   controls.prepend(button(label,()=>open(q),'button model-enter'))
  }
  const notation=m=>m.before.split(' ')[5]+(m.color==='b'?'…':'. ')+m.san;
  function view(heading,grid,left,holder){
@@ -441,7 +443,7 @@ const ModelLesson=(()=>{
        const list=s.choices[index]??=[];
        if(!list.includes(move.lan)&&list.length<5)list.push(move.lan)
      }
-     s.dirty=true;s.errors++;persist()
+     s.dirty=true;s.errors++;if(s.complete)s.relearn=true;persist()
    };
    if(!item.study)heading.insertBefore(Courses.bookControl(false,()=>previewLesson(key,caseIndex)),heading.lastElementChild);
    const retry=s.redo.length>0;
@@ -450,6 +452,7 @@ const ModelLesson=(()=>{
    const feedback=make('p','model-feedback');
    const color=m.color==='w'?'white':'black';
    const boardAt=new Chess(quiz||alternate?m.before:m.after);
+   const reason=(a,j,detail)=>coaching[tag(item)+'-'+j]?.lead?.[language]||ConversionStudies.text(item.study?.why[j])||(j===0?StrategyCourse.explain(item):detail.text||a.san+' · '+a.from+' → '+a.to);
    const cue=improvement?.path[0]||m.lan;
    const mark=()=>ground.setAutoShapes(s.help?[{orig:cue.slice(0,2),...(s.help>1?{dest:cue.slice(2,4)}:{}),brush:'green'}]:[]);
    function attempt(from,to,promotion){
@@ -460,10 +463,10 @@ const ModelLesson=(()=>{
        d.replaceChildren(make('h2','',t('promotion')),...choices.map(c=>button(t(c.promotion),()=>{d.close();attempt(from,to,c.promotion)})));
        d.addEventListener('cancel',()=>{if(holder.isConnected)render()},{once:true});d.showModal();return
      }
-     if(from===m.from&&to===m.to&&promotion===m.promotion){s.stage='right';playMoveSound();show();return}
+     if(from===m.from&&to===m.to&&promotion===m.promotion){s.played[index]??=m.lan;s.stage='right';playMoveSound();show();return}
      const chosen=choices.find(c=>c.promotion===promotion);
      const evaluated=options.find(x=>x.path[0]===chosen?.lan);
-     if(evaluated?.ok){s.alternative=chosen.lan;s.stage='alternative';playMoveSound();show();return}
+     if(evaluated?.ok){s.played[index]??=chosen.lan;s.alternative=chosen.lan;s.stage='alternative';playMoveSound();show();return}
      miss(chosen);feedback.textContent=(chosen?chosen.san+' · ':'')+word('other')+' '+(ConversionStudies.text(item.study?.ask[i])||'');
      ground.set({fen:m.before,turnColor:color,movable:{color,dests:legalDestinations(boardAt)}});
      ground.selectSquare(null);mark()
@@ -479,10 +482,33 @@ const ModelLesson=(()=>{
      go(word('actual'),()=>{s.stage='right';s.alternative=null;show()})
    }else if(done){
      panel.append(make('strong','',word('solo')+' · '+(s.first??(points.length-s.missed.length))+' / '+points.length));
-     for(const [j,k] of points.entries()){
-       const step=button((s.missed.includes(j)?'↻ ':'✓ ')+notation(history[k]),()=>{s.redo=[j];s.index=j;s.dirty=false;ask()},'button button-empty');
-       panel.append(step)
+     const tabs=make('div','reader-notation model-recap'),body=make('div','model-replay');
+     panel.append(make('h3','',word('replay')),tabs,body);
+     function revisit(j,k){
+       if(!holder.isConnected)return;
+       const a=history[k],detail=StudyCoach.details(a);
+       const showMove=x=>{
+         ground.set({fen:x.after,turnColor:x.color==='w'?'black':'white',lastMove:[x.from,x.to],check:new Chess(x.after).isCheck()});
+         ground.setAutoShapes(StudyCoach.details(x).arrows||[])
+       };
+       showMove(a);
+       for(const el of tabs.children)el.removeAttribute('aria-current');
+       tabs.children[j].setAttribute('aria-current','step');
+       body.replaceChildren(make('p','reader-purpose',reason(a,k,detail)));
+       const responses=analysed(item,k,a);
+       const picked=responses.find(x=>x.ok&&x.path[0]===s.played[j]);
+       const better=responses.find(x=>x.ok&&x.path[0]===coaching[tag(item)+'-'+k]?.u);
+       if(picked||better){
+         const option=picked||better;
+         if(picked)body.append(make('strong','',word('played')+' · '+playUci(new Chess(a.before),picked.path[0]).san));
+         comparison(body,holder,a,option,()=>showMove(a),false,k)
+       }
+       body.append(button(word('play'),()=>{s.redo=[j];s.index=j;s.dirty=false;ask()},'button button-empty'))
      }
+     for(const [j,k] of points.entries()){
+       tabs.append(button((s.missed.includes(j)?'↻ ':'✓ ')+notation(history[k]),()=>revisit(j,k),'button button-empty'))
+     }
+     requestAnimationFrame(()=>{if(holder.isConnected)revisit(0,points[0])});
      go(word('retry'),()=>open(item,true),false);
      if(item.study?.compare)ConversionStudies.compare(panel,item,holder,true);
      if(caseIndex===0&&!item.study)go(t('part',2),()=>previewLesson(key,1),false);
@@ -491,7 +517,7 @@ const ModelLesson=(()=>{
      const steps=make('div','reader-notation'),note=make('p','reader-purpose');
      const describe=j=>{
        const a=history[j],detail=StudyCoach.details(a);
-       note.textContent=coaching[tag(item)+'-'+j]?.lead?.[language]||ConversionStudies.text(item.study?.why[j])||(j===0?StrategyCourse.explain(item):detail.text||a.san+' · '+a.from+' → '+a.to);
+       note.textContent=reason(a,j,detail);
        const b=new Chess(a.after);
        ground.set({fen:a.after,turnColor:b.turn()==='w'?'white':'black',lastMove:[a.from,a.to],check:b.isCheck()});
        ground.setAutoShapes(detail.arrows||[]);
@@ -516,7 +542,7 @@ const ModelLesson=(()=>{
        if(s.redo.length){
          const step=s.redo.shift();
          if(s.dirty)s.redo.push(step);
-         else if(s.missed.includes(step))Mistakes.studyCard(key,tag(item),i,m,item.study?.game||StrategyCourse.caption(item),s.choices[step]||[])
+         else if(s.missed.includes(step)&&(!s.complete||s.relearn))Mistakes.studyCard(key,tag(item),i,m,item.study?.game||StrategyCourse.caption(item),s.choices[step]||[])
        }
        else if(index+1<points.length){
          s.index++;s.dirty=false;s.stage=s.index===points.length-1||item.study?.quiz.includes(points[s.index])||coaching[tag(item)+'-'+points[s.index]]?.ask?'ask':'show';s.help=0;show();return
@@ -524,7 +550,7 @@ const ModelLesson=(()=>{
          s.first=points.length-s.missed.length;s.redo=[...s.missed]
        }
        if(s.redo.length){s.index=s.redo[0];s.dirty=false;ask();return}
-       s.stage='done';s.complete=true;s.index=points.length-1;show()
+       s.relearn=false;s.stage='done';s.complete=true;s.index=points.length-1;show()
      });
      requestAnimationFrame(()=>{if(holder.isConnected){describe(i);steps.scrollLeft=steps.scrollWidth;steps.scrollTop=steps.scrollHeight}})
    }
