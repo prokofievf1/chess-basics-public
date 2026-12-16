@@ -239,8 +239,40 @@ const GameSeminars=(()=>{
  }
  let results=new Map(),blindReplay=false;
  let current,ply,branch,shown,pick,checkpoint,testing,hinted,assistedStep,retrying;
- function open(c){current=c;page=c[0]-1;mode='seminar';reset();render()}
- function reset(){results.clear();blindReplay=false;retrying=false;assistedStep=false;hinted=false;ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
+ let direct=false;
+ function practiceKey(c){return key(c,c[2])}
+ function savePractice(){
+   if(!direct)return;
+   const byGame=saved.seminarPractice??={};
+   byGame[practiceKey(current)]={at:checkpoint,first:[...results],updated:Date.now(),retrying,done:shown&&!!pick&&!pending(current).length&&(retrying||checkpoint+2>=current[4])};
+   remember()
+ }
+ function open(c,learn=false){
+   current=c;page=c[0]-1;mode='seminar';reset();
+   direct=learn;
+   if(learn){
+     testing=true;shown=false;blindReplay=true;
+     const last=saved.seminarPractice?.[practiceKey(c)];
+     if(last&&!last.done&&decisions(c).includes(last.at)){
+       results=new Map((last.first||[]).filter(pair=>Array.isArray(pair)&&decisions(c).includes(pair[0])&&typeof pair[1]==='boolean'));
+       retrying=!!last.retrying;
+       checkpoint=ply=last.at
+     }
+   }
+   render()
+ }
+ function examples(p){
+   const group=cases.filter(c=>c[0]===p+1);
+   return group.map(c=>{
+     const last=saved.seminarPractice?.[practiceKey(c)];
+     const partial=last&&!last.done&&decisions(c).includes(last.at);
+     const row=button('',()=>{if(!busy)open(c,true)},'seminar-example');
+     const label=c[1]<0?shortTitle(c):identity(c);
+     row.append(make('strong','',label),make('small','',tr(words[c[1]<0?'lab':'game'])+(partial?' · '+(decisions(c).indexOf(last.at)+1)+' / '+decisions(c).length:status(c))));
+     return row
+   })
+ }
+ function reset(){direct=false;results.clear();blindReplay=false;retrying=false;assistedStep=false;hinted=false;ply=current[2];branch=-1;shown=true;testing=false;checkpoint=ply;pick=''}
  function insert(list,ids){
    const group=cases.filter(x=>x[0]===page+1);
    if(!group.length)return;
@@ -269,7 +301,7 @@ const GameSeminars=(()=>{
    let active;
    for(const c of cases){
      if(c===cases.find(y=>y[0]===c[0]))items.append(button(lessonTitle(c[0]-1),()=>menu(c[0]-1),'reader-chapter'));
-     const link=button('',()=>open(c),'reader-link');
+     const link=button('',()=>open(c,direct),'reader-link');
      link.append(make('strong','',shortTitle(c)+status(c)),make('small','',identity(c)));
      if(c===current){link.setAttribute('aria-current','step');active=link}
      items.append(link)
@@ -278,7 +310,7 @@ const GameSeminars=(()=>{
    stage.append(boardBox,nav);grid.classList.add('reader-grid');grid.append(stage,panel);
    layout.append(rail,grid);app.append(heading,layout);
    const pos=cases.indexOf(current);
-   const nextStudy=()=>cases[pos+1]?open(cases[pos+1]):menu(page);
+   const nextStudy=()=>cases[pos+1]?open(cases[pos+1],direct):menu(page);
    const tools=[
      ['|‹',()=>jump(0),t('startPosition')],['‹',()=>jump(ply-1,branch),basicLabel('previous')],
      ['›',()=>jump(ply+1,branch),basicLabel('forward')],['›|',()=>jump(state().length-1,branch),tr(words.full)],
@@ -287,12 +319,12 @@ const GameSeminars=(()=>{
    const word=StudyCoach.t;
    const why=language<3?tr(note):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3];
    const roots=variations.map(v=>main.findIndex(a=>a.fen===v[0].fen));
-   function quiz(p,retry=false,replay=false){blindReplay=replay;retrying=retry;assistedStep=false;hinted=false;testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
+   function quiz(p,retry=false,replay=false){blindReplay=direct||replay;retrying=retry;assistedStep=false;hinted=false;testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
    function puzzle(){return new Chess(main[checkpoint].fen)}
    function markAssisted(){
      if(!results.has(checkpoint))results.set(checkpoint,false);
      if(!assistedStep)recordDecision(checkpoint,false);
-     assistedStep=true
+     assistedStep=true;savePractice()
    }
    function reveal(san){
      if(shown||ply!==checkpoint)return;
@@ -303,7 +335,11 @@ const GameSeminars=(()=>{
        recordDecision(checkpoint,true)
      }
      if(san&&san!==main[checkpoint+1].m.san){paintPanel();return}
-     shown=true;ply=checkpoint+1;branch=-1;paintPanel()}
+     shown=true;ply=checkpoint+1;branch=-1;
+     if(direct&&san&&!retrying&&checkpoint+2<end){
+       quiz(checkpoint+2);savePractice();return
+     }
+     savePractice();paintPanel()}
    function guess(from,to){
      if(shown||ply!==checkpoint||mode!=='seminar'||current!==cases[pos])return;
      const legal=puzzle().moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
@@ -328,7 +364,7 @@ const GameSeminars=(()=>{
      tools[3].onclick=()=>jump(limit,branch);
      const detail=shown?StudyCoach.details(m):null;
      ground.setAutoShapes(canPlay&&hinted?[{orig:main[checkpoint+1].m.from,brush:'blue'}]:detail?.arrows||[]);
-     if(!shown)for(const e of panel.querySelectorAll('.study-choices button,.recall-help'))e.disabled=ply!==checkpoint;
+     if(!shown)for(const e of grid.querySelectorAll('.study-choices button,.recall-help'))e.disabled=ply!==checkpoint;
      const info=panel.querySelector('.ply-info');
      if(info)info.textContent=detail?.text||'';
      const back=panel.querySelector('.branch-return');
@@ -352,6 +388,8 @@ const GameSeminars=(()=>{
    }
    function paintPanel(){
      panel.replaceChildren();
+     tools[4].hidden=direct&&!shown;
+     nav.querySelector('.recall-help')?.remove();
      panel.append(make('h2','',identity(current)),make('p','task-side'));
 
      const modeBar=make('div','lesson-switch');
@@ -368,9 +406,14 @@ const GameSeminars=(()=>{
      const focus=main[checkpoint+1].m;
      const question=checkpoint!==at?word('next').replace('@',main[checkpoint].m.san):
        language<3?tr(ask):askAt(pos);
+     if(direct&&checkpoint>at&&!retrying){
+       const recap=make('div','study-score previous-decision');
+       for(const i of [checkpoint-1,checkpoint])recap.append(renderNotation(make('span',''),main[i].m,i-checkpoint+1));
+       panel.append(recap)
+     }
      panel.append(make('p','study-question',question));
      if(!shown){
-       panel.append(make('strong','',tr(words[blindReplay?'predict':g<0&&!retrying?'count':!retrying&&checkpoint===at&&options.length?'ask':'predict'])));
+       if(!direct)panel.append(make('strong','',tr(words[blindReplay?'predict':g<0&&!retrying?'count':!retrying&&checkpoint===at&&options.length?'ask':'predict'])));
        if(pick)panel.append(make('p','study-pick',pick+' · '+word('other')));
        if(!blindReplay&&!retrying&&checkpoint===at&&options.length){
          const choices=make('div','study-choices');
@@ -382,7 +425,8 @@ const GameSeminars=(()=>{
          if(hinted)return reveal('');
          markAssisted();hinted=true;paintPanel()
        },'button button-empty recall-help');
-       panel.append(help)
+       if(direct)nav.append(help);
+       else panel.append(help)
      }else{
        const back=button(word('back'),()=>jump(roots[branch]),'branch-return button button-empty');
        panel.append(make('strong','study-position'),make('p','ply-info'),back);
@@ -398,7 +442,7 @@ const GameSeminars=(()=>{
            if(!retrying||(!unresolved.length&&decisions(current).every(p=>saved.seminarMoves?.[key(current,p)]?.solved)))panel.append(make('p','',why));
            if(unresolved.length){
              const restart=unresolved.find(p=>p>checkpoint)??unresolved[0];
-             panel.append(button(word('retryMoves')+' · '+unresolved.length,()=>quiz(restart,true),'button retry-moves'))
+             panel.append(button(word('retryMoves')+' · '+unresolved.length,()=>{quiz(restart,true);savePractice()},'button retry-moves'))
            }else{
              const correct=[...results.values()].filter(Boolean).length;
              panel.append(make('strong','study-clean','✓ '+word('recalled')));
@@ -448,5 +492,5 @@ const GameSeminars=(()=>{
    const g=c[1];
    return tr(words[g<0?'lab':'game'])+' · '+cases.filter(x=>x[0]===chapter).length
  }
- return {insert,view,badge}
+ return {insert,view,badge,examples}
 })();

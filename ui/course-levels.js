@@ -142,6 +142,7 @@ const Courses=(()=>{
      if(note&&note!==text&&!covered.has(note)){section.append(make('p','',note));covered.add(note)}
      panel.append(section)
    }
+   panel.append(...GameSeminars.examples(page));
    if(level(page)===1)panel.append(button(coachText('guide'),openCalculationGuide,'button button-empty'));
    const next=button(L('继续','繼續','Continue','Pokračovat','Jatka','Продолжить','Dalej','Weiter','続ける'),()=>topic(key),'button eg-advance');
    left.append(holder,next);grid.append(left,panel);app.append(heading,grid);
@@ -203,7 +204,7 @@ const Courses=(()=>{
          if(block.childElementCount>1)return;
          const introRow=button(overviewLabel(),()=>readChapter(p),'rail-item rail-intro');
          if(mode==='chapter'&&p===page){current=introRow;introRow.setAttribute('aria-current','step')}
-         block.append(introRow);
+         block.append(introRow,...GameSeminars.examples(p));
          for(const id of group){
            const row=button('',()=>{
              if(busy)return;

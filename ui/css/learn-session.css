@@ -169,3 +169,11 @@
  body.course-app #top .course-main-nav{gap:3px}
  body.course-app #top .course-nav-button{padding-inline:7px;font-size:14px;gap:5px}
 }
+
+#course .seminar-example{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--surface);color:inherit;border:0;border-bottom:1px solid var(--directory-line);padding:11px 15px;cursor:pointer;width:100%;font-size:14px;line-height:1.4;border-radius:0;text-transform:none;white-space:normal}
+#course .seminar-example:hover{background:var(--wash);color:var(--accent)}
+#course .seminar-example small{color:var(--directory-muted);font-size:13px}
+#course .chapter-point+.seminar-example{margin-top:12px;border-top:1px solid var(--directory-line)}
+
+#course .reader-nav .recall-help{margin-inline-start:auto;min-width:0;min-height:36px;font-size:14px;line-height:1.2;padding:4px 8px;white-space:normal;text-transform:none}
+#course .previous-decision{display:flex;align-items:center;gap:4px;padding-block:4px;color:var(--accent)}
