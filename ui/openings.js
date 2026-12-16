@@ -473,7 +473,7 @@ const Openings=(()=>{
    if(dirtyLesson&&(dirtyLesson.book!==book||dirtyLesson.route!==s.item.key))flushLesson();
    dirtyLesson={book,route:s.item.key};
    const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro}=s;
-   const snapshot={demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
+   const snapshot={mate:s.mate,demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
      line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
      firstPass:[...s.firstPass],streak:[...s.streak]};
@@ -660,7 +660,10 @@ const Openings=(()=>{
      const s=lesson,x=s.item,reading=s.done||s.kind==='read';
      const demoIndex=s.guide&&s.demoIndex>=s.idx&&s.demoIndex<s.q?.length?s.demoIndex:s.idx;
      const ply=s.intro?0:s.guide&&book.guidedPreview?s.q[demoIndex]:s.p;
-     const b=C.board(x.line.slice(0,ply),x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[ply];
+     const pathToBoard=x.line.slice(0,ply);
+     const alternative=(s.correct||s.done&&!s.browsing)&&s.mate?.ply===ply-1&&s.mate?.san?.endsWith('#');
+     if(alternative)pathToBoard[ply-1]=s.mate.san;
+     const b=C.board(pathToBoard,x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[ply];
      const delay={normal:850,slow:1600,fast:360}[prefs.speed]||850;
      const quizDelay={normal:650,slow:1300,fast:300}[prefs.quiz]||650;
      checkpoint(s);
@@ -806,7 +809,7 @@ const Openings=(()=>{
          played[m]=(played[m]||0)+1;
          if(failed)v.wrong++
        };
-       if(m!==expected){
+       if(m!==expected&&!m.endsWith('#')){
          s.guide=false;
          const related=book.chapters[x.index]?.variations||[];
          s.alternate=!!book.tree[C.pos(b)]?.[m]||related.some(v=>
@@ -816,6 +819,7 @@ const Openings=(()=>{
          else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.failures=(s.failures||0)+1;s.tip=prefs.retry>=0&&s.failures>prefs.retry?2:1}
          show();return
        }
+       s.mate=m===expected?null:{ply:s.p,san:m};
        if(independent&&!s.guide&&!s.firstPass.has(s.p))s.firstPass.set(s.p,true);
        record(false);playMoveSound();s.feedback='';s.tip=0;s.guide=false;s.p++;s.correct=true;show();
      }
@@ -903,13 +907,14 @@ const Openings=(()=>{
          if(state(x).due)recap.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString(courseLanguages[language],{dateStyle:'short',timeStyle:'short'})));
          body.append(recap);
          const strip=div('annotated-score ac-summary-line');
+         if(alternative)body.append(make('p','ac-mate','✓ '+OpeningOptions.word('mate')+' · '+last.san+'   /   PGN · '+x.line[ply-1]));
          x.line.forEach((m,p)=>{
            const move=btn(moveText(m,p,x.fen),()=>seek(p+1));
-           if(p+1===s.p)move.setAttribute('aria-current','step');
+           if(!alternative&&p+1===s.p)move.setAttribute('aria-current','step');
            strip.append(move)
          });
          body.append(strip);
-         note(s.p)
+         if(!alternative)note(s.p)
        }
        const controls=row(btn('⏮',()=>seek(0)),btn('‹',()=>seek(Math.max(0,s.p-1))),label(s.p+' / '+x.line.length),btn('›',()=>seek(Math.min(x.line.length,s.p+1))),btn('⏭',()=>seek(x.line.length)));
        controls.classList.add('ac-seek','reader-nav');stage.append(controls);
@@ -1056,7 +1061,7 @@ const Openings=(()=>{
      }
      if(s.kind==='probe')toolbar.append(btn(StudyCoach.t('read'),()=>{lesson=s.parent;show()},true));
      body.append(title(s.kind==='probe'?StudyCoach.t('recall'):(s.retry||s.kind==='mistakes'?difficult+(s.kind==='review'?' '+(1+(s.streak.get(s.q[s.idx])||0))+'/2':''):s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
-     if(!blind||s.correct||s.tip===2)body.append(make('p','obsub',san(x.line.slice(0,s.p),x.fen)));
+     if(!blind||s.correct||s.tip===2)body.append(make('p','obsub',san(pathToBoard,x.fen)));
      if(s.guide){
        body.prepend(div('ac-turn '+colour,make('i'),label(T('跟着箭头走','跟著箭頭走','Play the indicated move'))));
        body.append(make('strong','ac-san',moveText(expected,s.p,x.fen,true)));
@@ -1071,14 +1076,14 @@ const Openings=(()=>{
        note(s.p+1);
        toolbar.append(btn(StudyCoach.t('tryAgain'),()=>{s.tip=0;s.feedback='';if(s.kind!=='review')s.pending.delete(s.p);show()},true))
      }else if(s.correct){
-       const detail=x.notes[s.p]?{arrows:[]}:StudyCoach.details(last);
-       body.append(title('✓ '+x.line[s.p-1]));
+       const detail=alternative?{text:OpeningOptions.word('mate')+' · PGN · '+x.line[s.p-1],arrows:[]}:x.notes[s.p]?{arrows:[]}:StudyCoach.details(last);
+       body.append(title('✓ '+last.san));
        if(detail.text)body.append(make('p','ply-info',detail.text));
        if(detail.arrows.length)ground.setAutoShapes(detail.arrows);
-       note(s.p);
+       if(!alternative)note(s.p);
        if(s.kind!=='probe'){
          const proceed=()=>{if(holder.isConnected&&lesson===s&&s.correct){s.correct=false;advance()}};
-         if(s.kind==='learn'?book.guidedPreview:!x.notes[s.p])setTimeout(proceed,quizDelay);
+         if(!alternative&&(s.kind==='learn'?book.guidedPreview:!x.notes[s.p]))setTimeout(proceed,quizDelay);
          else toolbar.append(btn(t('next'),proceed,true))
        }
      }
@@ -1241,7 +1246,7 @@ const Openings=(()=>{
            };
            for(const m of moves){
              if(!legal.has(m))continue;
-             const option=btn((m===y.line[p]?'✓ ':'× ')+m,()=>paint(m));
+             const option=btn((m===y.line[p]||m.endsWith('#')?'✓ ':'× ')+m,()=>paint(m));
              option.classList.add('mistake-san');
              side.append(row(option,label(counts[m]?'× '+counts[m]:'—')))
            }
