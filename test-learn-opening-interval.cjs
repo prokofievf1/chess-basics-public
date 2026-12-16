@@ -15,7 +15,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.locator('.ac-file').setInputFiles({name:'Test.pgn',mimeType:'text/plain',buffer:Buffer.from('[Event "Test"]\n\n1.e4 {1} e5 *')});
   await btn('导入课程');
   await page.getByText('课程设置',{exact:true}).click();
-  await page.locator('details[open] input[type=checkbox]').first().uncheck();
+  await page.setViewportSize({width:320,height:568});
+  const first=page.locator('.ac-setting').first(),box=first.locator('input');
+  assert.equal(await box.isChecked(),true);
+  assert.ok((await first.boundingBox()).height>=44);
+  assert.equal((await box.boundingBox()).width,20);
+  await first.locator('span').click();
+  assert.equal(await box.isChecked(),false);
   await page.locator('details[open] select').selectOption('1');
 
   await page.setViewportSize({width:390,height:844});

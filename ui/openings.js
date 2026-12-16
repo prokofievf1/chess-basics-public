@@ -1342,7 +1342,7 @@ const Openings=(()=>{
    review.disabled=!learned.length;controls.append(review);
    if(hard.length)controls.append(btn(difficult+' · '+hard.reduce((n,x)=>n+misses(x).length,0),()=>begin(hard[0],'mistakes',hard.slice(1))));
    const settings=make('details');settings.append(make('summary','',T('课程设置','課程設定','Course settings')));
-   const toggle=(k,txt)=>{const c=make('input');c.type='checkbox';c.checked=!!book[k];c.onchange=()=>{book[k]=c.checked;save();if(k==='allMoves'||k==='includeBranches'){show();const sheet=app.querySelector('.ac-bar details');if(sheet)sheet.open=true}};settings.append(row(c,label(txt)))};
+   const toggle=(k,txt)=>{const c=make('input');c.type='checkbox';c.checked=!!book[k];c.onchange=()=>{book[k]=c.checked;save();if(k==='allMoves'||k==='includeBranches'){show();const sheet=app.querySelector('.ac-bar details');if(sheet)sheet.open=true}};const option=make('label','ac-setting');option.append(c,label(txt));settings.append(option)};
    toggle('guidedPreview',Studio.L('先演示，再独立走一遍','先示範，再獨立走一遍','Show each move before recall','Před zkoušením ukázat každý tah','Näytä siirto ennen tehtävää','Показывать ход перед заданием','Pokaż ruch przed próbą','Jeden Zug vor dem Abfragen zeigen','各手を実演してから練習'));
    toggle('learnOrder',T('按学习顺序复习','依學習順序複習','Review in learning order'));toggle('allMoves',T('每条路线从头练','每條路線從頭練','Practice all moves'));toggle('includeBranches',T('单独训练旁线','單獨訓練旁線','Train variations separately'));
    const reps=make('select');[1,2,3].forEach(n=>reps.add(new Option(n,n)));reps.value=book.reps||3;reps.onchange=()=>{book.reps=+reps.value;save()};settings.append(row(label(T('新路线重复次数','新路線重複次數','New line repetitions')),reps));

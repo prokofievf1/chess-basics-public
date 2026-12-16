@@ -229,6 +229,10 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .ac-bar h3{margin-right:auto!important}
 .ac-bar details,.ac-bar summary{margin:0}
 .ac-bar summary{color:var(--blue)}
+.academy .ac-bar details{max-width:100%}
+.academy .ac-bar .ac-setting{display:flex;align-items:center;gap:12px;min-height:44px;line-height:1.4;cursor:pointer;padding:4px 0}
+.academy .ac-bar .ac-setting input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
+.academy .ac-setting span{min-width:0;overflow-wrap:anywhere}
 .academy .ac-entry:hover{background:var(--tint);border-color:transparent;border-bottom-color:var(--directory-line);border-radius:6px}
 .academy .ac-entry{border:1px solid transparent;border-bottom-color:var(--directory-line);padding-inline:10px;gap:12px}
 .academy .ac-entry .study-name{flex:1 1 45%}
