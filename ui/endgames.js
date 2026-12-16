@@ -223,8 +223,14 @@ function subject(q){
  if(q.group==='heavy'&&pieces.length===4&&has('q')&&has('r')&&pieces.find(p=>p.type==='q').color!==pieces.find(p=>p.type==='r').color)return tr(motifs.rook);
  return tr(concepts[q.group])
 }
+function positionTitle(q){
+ return tr('局面|局面|Position|Pozice|Asema|Позиция|Pozycja|Stellung|局面')+' '+positionNumbers.get(q.id)
+}
 function caption(q){
- return tr('局面|局面|Position|Pozice|Asema|Позиция|Pozycja|Stellung|局面')+' '+positionNumbers.get(q.id)+' — '+subject(q)
+ return positionTitle(q)+' — '+subject(q)
+}
+function blind(s){
+ return !s.done&&(s.study==='solve'||(s.kind==='review'||s.kind==='test')&&preferences().study==='solve')
 }
 function migrate(d){
  if(d.theoryVersion===2)return;
@@ -333,7 +339,11 @@ function start(list,kind,keepQueue=false,fromHub=false){
  }
  d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:kind==='review'?1+((rec(q).lastK??1)%3):kind==='errors'?(rec(q).lastK??1):1,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
  d.session.fromHub=fromHub;
- if(kind==='learn'){d.session.preview='intro';d.session.rounds=preferences().rounds??3;d.session.study=preferences().study??'key'}
+ if(kind==='learn'){
+   d.session.study=preferences().study??'key';
+   if(d.session.study!=='solve')d.session.preview='intro';
+   d.session.rounds=preferences().rounds??3
+ }
  if(kind==='review'){d.session.pending=readyMoves(q,rec(q),Date.now());if(preferences().order==='moves')shuffle(d.session.pending);d.session.ply=d.session.pending[0]}
  resume()
 }
@@ -404,13 +414,24 @@ function studyControls(){
      option.value=id;select.append(option)
    }
    select.value=String(preferences()[key]??def);
-   select.onchange=()=>{(data().preferences??={})[key]=key==='rounds'?Number(select.value):select.value;remember()};
+   select.onchange=()=>{
+     (data().preferences??={})[key]=key==='rounds'?Number(select.value):select.value;
+     remember();
+     if(key==='study'&&group){
+       const scroll=app.scrollTop;
+       render();
+       const field=app.querySelector('select[name="study"]');
+       if(field){field.closest('details').open=true;field.focus({preventScroll:true})}
+       app.scrollTop=scroll
+     }
+   };
    row.append(select);fields.append(row)
  }
  field('rounds','学习轮次|學習輪次|Repetitions|Opakování|Toistot|Повторения|Powtórzenia|Wiederholungen|反復回数',{1:'1',2:'2',3:'3'},3);
  field('study','示范范围|示範範圍|Demonstration|Ukázka|Esimerkki|Показ|Pokaz|Vorführung|手順の表示',{
    key:'关键着法|關鍵著法|Key moves|Klíčové tahy|Avainsiirrot|Ключевые ходы|Kluczowe ruchy|Schlüsselzüge|重要な手',
-   all:'每一步|每一步|Every move|Každý tah|Kaikki siirrot|Все ходы|Każdy ruch|Jeder Zug|すべての手'
+   all:'每一步|每一步|Every move|Každý tah|Kaikki siirrot|Все ходы|Każdy ruch|Jeder Zug|すべての手',
+   solve:'先独立做题|先獨立做題|Solve first|Nejdřív řešit|Ratkaise ensin|Сначала решить|Najpierw rozwiąż|Zuerst lösen|まず自力で解く'
  },'key');
  field('order','复习顺序|複習順序|Review order|Pořadí opakování|Kertausjärjestys|Порядок повторения|Kolejność powtórek|Reihenfolge|復習の順序',{
    learned:'学习先后|學習先後|Learning order|Pořadí učení|Opiskelujärjestys|По времени изучения|Według nauki|Lernreihenfolge|学習順',
@@ -657,14 +678,15 @@ function menu(){
  if(!matches(q,filter))return;
  const row=make('div','eg-row');
  row.dataset.line=q.id;
- const heading=make('strong','');const link=readingLink(q,caption(q));
+ const hide=preferences().study==='solve'&&(!rec(q).due||due(q));
+ const heading=make('strong','');const link=readingLink(q,hide?positionTitle(q):caption(q));
  const side=tr(q.fen.split(' ')[1]==='w'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番');
  heading.append(link);
- const notation=readingLink(q,scores.get(q.id)||'…');
+ const notation=readingLink(q,hide?tr(readingLabel):scores.get(q.id)||'…');
  notation.classList.add('eg-score');
  notation.dataset.turn=q.fen.split(' ')[1];notation.title=side+' · '+tr(readingLabel);
  notation.line=q;
- if(!scores.has(q.id)){
+ if(!hide&&!scores.has(q.id)){
    if(observer)observer.observe(notation);else notation.textContent=score(q)
  }
  row.append(heading,notation,make('span','eg-state',missed(q)?tr('待重练|待重練|Retry|Zkusit znovu|Yritä uudelleen|Повторить|Spróbuj ponownie|Erneut versuchen|再挑戦'):due(q)?tr('待复习|待複習|Due|K opakování|Kerrattavaa|Пора повторить|Do powtórki|Jetzt wiederholen|今日の復習'):rec(q).due?'✓':'') );
@@ -779,7 +801,7 @@ function lessonRail(q,s){
          if(!eligible(line,'review'))return render();
          start([line,...queue.filter(item=>item.id!==line.id&&eligible(item,'review'))],'review')
        },'rail-item');
-       row.title=caption(line);
+       row.title=blind(s)?positionTitle(line):caption(line);
        row.append(make('span','',row.title),make('i','',String(readyMoves(line,rec(line),Date.now()).length)));
        if(q.id===line.id&&s.kind==='review')row.setAttribute('aria-current','step');
        list.append(row)
@@ -810,7 +832,7 @@ function lessonRail(q,s){
          if(eligible(line,'learn'))start([line,...lines.slice(lines.indexOf(line)+1).filter(x=>eligible(x,'learn'))],'learn');
          else readLine(line)
        },'rail-item');
-       row.title=caption(line);
+       row.title=blind(s)?positionTitle(line):caption(line);
        row.append(make('span','',row.title),make('i','',suspended(line)?'Ⅱ':due(line)?'◷':rec(line).due?'✓':'○'));
        if(q.id===line.id){current=row;row.setAttribute('aria-current','step')}
        block.append(row)
@@ -949,13 +971,13 @@ function compareAtBoard(q,index,holder,panel,history,targets){
 function train(){
  const d=data(),s=replay||d.session,q=transform(EndgameData.find(x=>x.id===s.id),s.k^1),steps=attemptSteps(q,s);
  const reading=s.kind==='read';
- const preview=!s.done&&s.kind==='learn'&&s.round===1&&s.preview;
+ const preview=!blind(s)&&!s.done&&s.kind==='learn'&&s.round===1&&s.preview;
  const b=new Chess(q.fen),history=[],at=preview==='intro'?0:preview?s.ply+1:cursor??s.ply,active=!preview&&!s.done&&cursor===null;
  for(let i=0;i<at;i++)history.push(move(b,steps[i][0]));
  const color=b.turn()==='w'?'white':'black',last=history.at(-1),expected=steps[at]?.[0];
  app.className='course-screen';
  const head=make('div','course-heading'),layout=make('div','course-grid'),left=make('section','course-board-side'),holder=make('div','course-board-holder'),panel=make('section','course-panel eg-panel');
- holder.id='course-board';head.append(make('h1','',caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{level=levelFor(q);group=q.group;replay=null;playing=false;render()}));
+ holder.id='course-board';head.append(make('h1','',blind(s)?positionTitle(q):caption(q)),go('返回|返回|Back|Zpět|Takaisin|Назад|Wróć|Zurück|戻る',()=>{level=levelFor(q);group=q.group;replay=null;playing=false;render()}));
  const {rail,toggle}=lessonRail(q,s);
  if(narrowLesson?.matches&&compactOpen){layout.inert=true;head.lastElementChild.inert=true}
  app.classList.add('learn-workspace');
@@ -981,7 +1003,7 @@ function train(){
  const immediatePromotion=q.win&&m.promotion==='q'&&['one','pair'].includes(q.group);
  const completedGoal=immediateMate||immediatePromotion||promotionGoal&&!!m.promotion;
  const strict=preferences().alternative==='strict';
- const guided=u!==expected&&!s.branch&&!immediateMate&&!immediatePromotion&&(strict||mateGoal||q.finish==='technique'||promotionGoal&&!(m.promotion&&at===steps.length-1)||s.round===1&&follow);
+ const guided=u!==expected&&!s.branch&&!immediateMate&&!immediatePromotion&&(strict||mateGoal||q.finish==='technique'||promotionGoal&&!(m.promotion&&at===steps.length-1)||s.round===1&&!blind(s)&&follow);
  if(!ok||guided){
  if(!ok||strict){
    if(s.kind!=='test'){
@@ -1028,7 +1050,7 @@ function train(){
  const next=s.pending[s.pending.indexOf(at)+1];if(next!=null){s.ply=next;update();return}
  }else if(!s.branch&&at+2<steps.length){
    s.ply=at+2;
-   if(s.round===1&&(s.study==='all'||s.ply===steps.length-1||s.ply===q.contrast?.[0]))s.preview='key';
+   if(s.round===1&&!blind(s)&&(s.study==='all'||s.ply===steps.length-1||s.ply===q.contrast?.[0]))s.preview='key';
    update();return
  }
  if(s.kind==='learn'&&s.round<(s.rounds??3)){delete s.branch;s.round++;s.ply=steps.findIndex(x=>x[1]);update();return}
@@ -1134,7 +1156,7 @@ function train(){
  '这步也能赢。对方已经应招，继续保持胜势。|這步也能贏。對方已經應招，繼續保持勝勢。|This also wins. Find a winning move after the reply.|Tento tah také vyhrává. Udržte výhru po odpovědi.|Tämäkin voittaa. Säilytä voitto vastauksen jälkeen.|Так тоже можно выиграть. Сохраните выигрыш после ответа.|Ten ruch też wygrywa. Utrzymaj wygraną po odpowiedzi.|Auch das gewinnt. Finde nach der Antwort einen Gewinnzug.|この手でも勝てます。相手の応手後も勝ちを保ちましょう。':
  '这步也能守和。对方已经应招，再找一步守和。|這步也能守和。對方已經應招，再找一步守和。|This also draws. Hold the draw after the reply.|Tento tah také remizuje. Udržte remízu po odpovědi.|Tämäkin pitää tasapelin. Pidä se myös vastauksen jälkeen.|Этот ход тоже ведёт к ничьей. Удержите её после ответа.|Ten ruch też remisuje. Utrzymaj remis po odpowiedzi.|Auch das hält remis. Halte die Stellung nach der Antwort.|この手でも引き分けです。相手の応手後も引き分けを保ちましょう。')));
  if(active){
- panel.append(make('p','task-side'+(color==='black'?' black-side':''),tr(color==='white'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番')+' · '+goal(q)+(s.kind==='errors'?'':' · '+Math.min(decisions.length,completed+1)+' / '+decisions.length)));
+ panel.append(make('p','task-side'+(color==='black'?' black-side':''),tr(color==='white'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番')+(blind(s)?'':' · '+goal(q))+(s.kind==='errors'?'':' · '+Math.min(decisions.length,completed+1)+' / '+decisions.length)));
 
  if(msg)panel.append(make('p','eg-feedback',msg));
  const help=button(hint?PuzzleStudy.unknown():t('hint'),()=>{
