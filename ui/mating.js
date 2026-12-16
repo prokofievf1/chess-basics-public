@@ -39,5 +39,15 @@ function install(chapters){
    chapters.push([head,ids])
  }
 }
-return {install,samples,names}
+function excludeExercises(groups){
+ const position=q=>q.fen.split(' ').slice(0,4).join(' ');
+ const seen=new Set();
+ for(const group of groups)for(const q of group)seen.add(position(q));
+ for(const [id,pair] of Object.entries(samples)){
+   const unique=pair.filter(q=>!seen.has(position(q)));
+   if(unique.length)samples[id]=unique;
+   else delete samples[id]
+ }
+}
+return {install,samples,names,excludeExercises}
 })();

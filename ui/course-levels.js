@@ -208,7 +208,7 @@ const Courses=(()=>{
            const row=button('',()=>{
              if(busy)return;
              if(mode!=='chapter'&&id===key){if(media.matches)expand(false);return}
-             if(completed(id)&&!StrategyCourse.exam.has(id))previewLesson(id);
+             if(completed(id)&&!quizFirst(id))previewLesson(id);
              else topic(id)
            },'rail-item');
            row.title=sectionName(id);

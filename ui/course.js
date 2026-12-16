@@ -26,6 +26,7 @@ for(const [theme,entries] of Object.entries(expansionReplies)){
   for(const [index,replies] of Object.entries(entries))offlineReplies.set(expansionBank[theme][index],replies);
 }
 const questions = {...originalBank,...studySets,...StrategyCourse.sets};
+if(typeof PatternLessons!=='undefined')PatternLessons.excludeExercises(pages.flat().map(id=>questions[id]));
 const rounds = id => saved.attempts[id]&&!saved.attempts[id].revised&&legacyExerciseBank[id]
   ? legacyExerciseBank[id] : questions[id];
 const pageFor = id => studyPages.get(id)??(second.includes(id)?1:0);
@@ -359,11 +360,15 @@ function menu(next=page){
   saveScreen('menu');
   render();
 }
+// Only teach from separate examples. Several older tactics sets use their
+// first exercise as the preview, which would reveal the answer before recall.
+const quizFirst=id=>StrategyCourse.exam.has(id)||
+  Courses.level(pageFor(id))===1&&(typeof PatternLessons==='undefined'||!PatternLessons.samples[themeFor(id)]);
 function topic(id){
   if(resume(id))return;
   page=pageFor(id);
   key=id; number=0; scores=[]; caseIndex=0; mode='rules';
-  if(StrategyCourse.exam.has(id)){start();return}
+  if(quizFirst(id)){start();return}
   saveScreen('rules');
   prepare(); render();
 }
@@ -464,7 +469,7 @@ function examples(id=key){
 }
 
 function previewLesson(id,index=0){
-  if(StrategyCourse.exam.has(id))return topic(id);
+  if(quizFirst(id))return topic(id);
   page=pageFor(id);key=id;number=0;caseIndex=index;mode='rules';
   if(!saved.attempts[id])saveScreen('rules');
   prepare();render()
@@ -585,7 +590,7 @@ function basicsDirectory(overview){
  const nextId=active||ids.find(id=>!completed(id));
  const records=reviewEntries().filter(r=>ids.includes(r.id));
  const wrong=records.filter(needsReview);
- const studyButton=button(nextId?(active?t('resume'):basicLabel('learn')):t('reviewTopic'),()=>topic(nextId||ids[0]),'button eg-learn');
+ const studyButton=button(nextId?(active?t('resume'):basicLabel('learn')):t('reviewTopic'),()=>Courses.chapterStart(nextId||ids[0]),'button eg-learn');
  const history=button(coachText('history')+' · '+records.length,()=>openReviewLibrary(ids),'button eg-review');
  history.disabled=!records.length;
  const source=level===4?1:0;
@@ -635,12 +640,16 @@ function renderMenu(){
     titleHeading.append(title);
     details.append(titleHeading);
     if(StrategyCourse.sets[id])row.classList.add('plan-row');
-    const sample=StrategyCourse.exam.has(id)?questions[id][0]:examples(id)[0];
-    const preview=button('',()=>previewLesson(id),'basic-preview');
-    preview.setAttribute('aria-label',sectionName(id)+' · '+t('part',1));
-    preview.append(make('span','',t('part',1)),make('span','',exampleSummary(sample)||law(id)));
-    if(StrategyCourse.exam.has(id)){row.classList.add('plan-exam');preview.replaceChildren(make('span','',law(id)))}
-    details.append(preview);
+    if(quizFirst(id)){
+      row.classList.add('plan-exam');
+      details.append(make('p','course-row-progress',law(id)));
+    }else{
+      const sample=examples(id)[0];
+      const preview=button('',()=>previewLesson(id),'basic-preview');
+      preview.setAttribute('aria-label',sectionName(id)+' · '+t('part',1));
+      preview.append(make('span','',t('part',1)),make('span','',exampleSummary(sample)||law(id)));
+      details.append(preview)
+    }
     const attempt=saved.attempts[id];
     if(attempt||completed(id)){
       const bar=make('progress','basic-progress');
@@ -706,11 +715,11 @@ function result(){
   });
   if(carried)app.append(make('p','',t('carried',carried)));
   app.append(table,button(t('back'),()=>menu(),'button button-empty'),button(t('review'),()=>requestRestart(key)));
-  const following=pages[page][pages[page].indexOf(key)+1];
-  if(item?.strategy&&following)app.append(button(name(following),()=>topic(following)));
+  const following=pages[page].slice(pages[page].indexOf(key)+1).find(id=>!completed(id));
+  if(following)app.append(button(sectionName(following),()=>topic(following),'button next-set'));
   else {
     const order=Courses.list(Courses.level(page)),next=order[order.indexOf(page)+1];
-    if(next!==undefined)app.append(button(lessonTitle(next),()=>menu(next)));
+    if(next!==undefined)app.append(button(lessonTitle(next),()=>Courses.chapterStart(pages[next].find(id=>!completed(id))||pages[next][0]),'button next-chapter'));
     else app.append(button(basicLabel('chapters'),()=>Courses.enter(Courses.level(page))))
   }
 }
@@ -1395,6 +1404,7 @@ function renderPuzzleSolution(heading,layout,boardSide,holder){
   panel.append(make('h2','',t('question',number+1,questions[key].length)));
   layout.append(boardSide,panel);
   app.append(heading,layout);
+  Courses.attachQueue(heading,layout);
   const record={...recordForScore(key,number,scores[number],item),solution:puzzlePath};
   mountPuzzleReview(layout,holder,panel,record,solutionPly,next);
   appendCoaching(panel,true);
