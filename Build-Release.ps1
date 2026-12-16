@@ -49,9 +49,14 @@ try {
     }
 
     foreach ($path in @('ChessBasics.cs','LocalEngine.cs','ChessBasics.manifest','Knight.ico','Install.ps1',
-            'Build-Release.ps1','Smoke.js','Build-Original.ps1','upstream-revision.txt','verify-bank.cjs','verify-rules.cjs','verify-endgames.cjs','test-cloud.cjs','test-openings.cjs','build-openings.cjs','download-games.cjs',
+            'Build-Release.ps1','Smoke.js','Build-Original.ps1','upstream-revision.txt','build-openings.cjs','download-games.cjs',
             'README.md','packaging','platforms','branding','ui','upstream')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $path) -Destination $source -Recurse
+    }
+    # Keep the source archive reproducible without pulling in local or live-account tests.
+    foreach ($testFile in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'packaging/source-tests.txt')) {
+        if ($testFile -notmatch '^(test|verify)-[a-z0-9-]+[.]cjs$') { throw "Invalid source test: $testFile" }
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $testFile) -Destination $source
     }
     $integration = New-Item -ItemType Directory -Path (Join-Path $source 'integration')
     Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'integration') -File |
