@@ -112,6 +112,69 @@ const Courses=(()=>{
      (['rules','model'].includes(saved.location?.screen)&&saved.location.key===id))return topic(id);
    readChapter(pageFor(id))
  }
+ const reportTitle=()=>L('本章成绩','本章成績','Chapter results','Výsledky kapitoly','Luvun tulokset','Итоги главы','Wyniki rozdziału','Kapitelergebnisse','章の成績');
+ function openReport(p){
+   if(busy)return;
+   page=p;key=pages[p].find(id=>saved.attempts[id])||pages[p].find(id=>!completed(id))||pages[p][0];
+   mode='chapterReport';render()
+ }
+ function report(){
+   app.className='course-screen chapter-reader';
+   const header=make('div','course-heading'),grid=make('div','course-grid'),left=make('section','course-board-side');
+   const holder=make('div','course-board-holder'),panel=make('section','course-panel chapter-report');
+   holder.id='course-board';
+   header.append(make('h1','',lessonTitle(page)),button(t('back'),()=>menu(page),'button button-empty'));
+   const group=pages[page],source=level(page)===4?1:0;
+   const due=Mistakes.due(source).filter(card=>group.includes(card.topic));
+   const records=[],summary=make('div','set-grade'),table=make('div','report-table');
+   const tally={correct:0,help:0,skip:0,n:0,total:0};
+   const marks=[10,6,0],labels=[t('efficient'),t('corrected'),t('skipped')];
+   panel.append(make('h2','',reportTitle()),summary,table);
+   for(const id of group){
+     const rows=rounds(id),answers=[],grades=saved.attempts[id]?.scores;
+     for(const [index,q] of rows.entries()){
+       const entry=recordForScore(id,index,grades?.[index],q);
+       const score=entry?.score;
+       if(!marks.includes(score))continue;
+       tally.total+=score;tally.n++;tally[score===10?'correct':score===6?'help':'skip']++;
+       records.push(entry);answers.push(entry)
+     }
+     const row=make('details','report-row'),head=make('summary');
+     head.append(make('span','',sectionName(id)),make('strong','',answers.length+' / '+rows.length));
+     const bar=make('div','chapter-marks');
+     for(const entry of answers){
+       const el=button(String(entry.index+1),()=>{
+         historySelection=records;historyCursor=records.indexOf(entry);
+         openRecordedQuestion(entry,'chapterReport')
+       },'chapter-mark');
+       el.dataset.score=entry.score;
+       const label=reviewQuestionLabel(entry)+' · '+labels[marks.indexOf(entry.score)]+' · '+entry.score+'/10';
+       el.title=label;el.setAttribute('aria-label',label);
+       el.append(make('small','',entry.score+'/10'));bar.append(el)
+     }
+     bar.append(button(saved.attempts[id]?t('resume'):completed(id)?t('reviewTopic'):basicLabel('learn'),()=>topic(id),'button button-empty'));
+     row.append(head,bar);table.append(row)
+   }
+   const totals=[tally.correct,tally.help,tally.skip];
+   summary.append(make('strong','score-total',tally.n?tally.total+' / '+tally.n*10:'—'),make('span','',tally.n+' / '+group.reduce((n,id)=>n+rounds(id).length,0)+' · '+coachText('allQuestions')));
+   labels.forEach((s,i)=>summary.append(make('small','',s+' · '+totals[i])));
+   const previous=records.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+   const fen=previous?.question.fen||new Chess().fen();
+   const actions=make('div','study-result-tools eg-finish-actions');
+   const next=group.find(id=>saved.attempts[id])||group.find(id=>!completed(id));
+   if(due.length)actions.append(button(L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+' · '+due.length,()=>Mistakes.begin(source,group),'button eg-review'));
+   if(next)actions.append(button(basicLabel('learn'),()=>topic(next),'button eg-advance'));
+   else actions.append(button(basicLabel('chapters'),()=>enter(level(page)),'button'));
+   left.append(holder,actions);grid.append(left,panel);app.append(header,grid);attachQueue(header,grid);
+   ground=LocalChessground.Chessground(holder,{fen,orientation:fen.split(' ')[1]==='b'?'black':'white',viewOnly:true,coordinates:saved.coordinates!=='hide',drawable:{enabled:false}});
+   if(previous){
+     const last=button(reviewTopic(previous)+' · '+reviewQuestionLabel(previous),()=>{
+       historySelection=records;historyCursor=records.indexOf(previous);
+       openRecordedQuestion(previous,'chapterReport')
+     },'button button-empty last-studied');
+     summary.after(last)
+   }
+ }
  function readChapter(p){
    if(busy)return;
    page=p;
@@ -292,7 +355,7 @@ const Courses=(()=>{
            const row=button('',()=>{
              if(busy)return;
              if(mode==='model'&&id===key){if(!resume(key))start();return}
-             if(mode!=='chapter'&&id===key){if(media.matches)expand(false);return}
+             if(!['chapter','chapterReport'].includes(mode)&&id===key){if(media.matches)expand(false);return}
              if(completed(id)&&!quizFirst(id))previewLesson(id);
              else topic(id)
            },'rail-item');
@@ -301,7 +364,7 @@ const Courses=(()=>{
            for(const link of ModelLesson.links(id)){
              block.append(link);if(link.hasAttribute('aria-current'))current=link
            }
-           if(!['chapter','model'].includes(mode)&&id===key){current=row;row.setAttribute('aria-current','step')}
+           if(!['chapter','chapterReport','model'].includes(mode)&&id===key){current=row;row.setAttribute('aria-current','step')}
            block.append(row)
            if(id===key&&['play','solution','lineRead'].includes(mode)&&readable(item)){
              const selected=mode==='lineRead'?readIndex:number;
@@ -321,6 +384,9 @@ const Courses=(()=>{
              block.append(nav)
            }
          }
+         const reportLink=button(reportTitle(),()=>openReport(p),'rail-item rail-report');
+         if(mode==='chapterReport'&&p===page){current=reportLink;reportLink.setAttribute('aria-current','step')}
+         block.append(reportLink);
        }
        if(block.open)populate();
        block.ontoggle=()=>{if(block.open)populate()}
@@ -336,5 +402,5 @@ const Courses=(()=>{
    observer.observe(layout);
    expand(!narrow&&!collapsed)
  }
- return {chapterStart,chapterReader,attachQueue,bookControl,openBook,viewBook,level,list,enter,quickStart,shelf,intro,name,theory,chapter}
+ return {report,openReport,reportTitle,chapterStart,chapterReader,attachQueue,bookControl,openBook,viewBook,level,list,enter,quickStart,shelf,intro,name,theory,chapter}
 })();

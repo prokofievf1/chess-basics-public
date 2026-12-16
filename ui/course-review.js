@@ -67,7 +67,7 @@ function openRecordedQuestion(record,from){
     solution:Array.isArray(record.solution)?record.solution:undefined,
     mistakes:Array.isArray(record.mistakes)?record.mistakes.filter(mistake=>typeof mistake?.fen==='string'):[],
   };
-  if(from==='library')historyCursor=historySelection.indexOf(record);
+  if(from==='library'||from==='chapterReport')historyCursor=historySelection.indexOf(record);
   else{
     historySelection=rounds(key).flatMap((q,index)=>Number.isInteger(scores[index])?[recordForScore(key,index,scores[index],q)]:[]);
     historyCursor=historySelection.findIndex(r=>r.id===record.id&&r.index===record.index)

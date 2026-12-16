@@ -209,3 +209,17 @@
 #course .model-panel{margin:0;overflow-wrap:anywhere}
 #course .model-compare [aria-pressed=true]{background:var(--accent);color:var(--surface)}
 #course .plan-options[hidden],#course .plan-instruction[hidden]{display:none}
+#course .chapter-report .set-grade{justify-content:start;padding:8px 0 16px}
+#course .chapter-report .score-total{flex-basis:100%}
+#course .chapter-report .last-studied{white-space:normal;text-align:left;padding:8px 0;line-height:1.35;text-transform:none}
+#course .report-row{border-top:1px solid var(--directory-line)}
+#course .report-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;font-size:15px;cursor:pointer}
+#course .report-row summary span{flex:1}
+#course .report-row summary strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+#course .report-row summary:before{content:'›';color:var(--accent);font-weight:bold}
+#course .report-row[open] summary:before{transform:rotate(90deg)}
+#course .chapter-marks{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+#course .chapter-mark{min-width:50px;padding:6px;display:grid;gap:2px;color:inherit;background:var(--wash);border-radius:4px;border:1px solid var(--directory-line);font:inherit;cursor:pointer}
+#course .chapter-mark[data-score="10"]{color:var(--accent)}
+#course .chapter-mark:hover{border-color:var(--accent)}
+#course .chapter-mark small{font-size:12px}

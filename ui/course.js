@@ -751,6 +751,7 @@ function result(){
   if(following)actions.append(button(sectionName(following)+' →',()=>topic(following),'button next-set'));
   else if(later!==undefined)actions.append(button(lessonTitle(later)+' →',()=>Courses.chapterStart(pages[later].find(id=>!completed(id))),'button next-chapter'));
   else actions.append(button(basicLabel('chapters'),()=>Courses.enter(Courses.level(page)),'button next-chapter'));
+  actions.append(button(Courses.reportTitle(),()=>Courses.openReport(page),'button chapter-results'));
   body.append(actions);
   const table=make('ol','score-breakdown');
   scores.forEach((score,index)=>{
@@ -902,6 +903,7 @@ function render(){
   if(mode==='basics'||mode==='end-shelf')return Courses.shelf(mode==='end-shelf');
   if(mode==='volume'){basicsDirectory(true);return;}
   if(mode==='chapter')return Courses.chapterReader();
+  if(mode==='chapterReport')return Courses.report();
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}
   if(mode==='library'){renderReviewLibrary();return;}
