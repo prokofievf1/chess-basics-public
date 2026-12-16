@@ -45,13 +45,21 @@ function OpeningCore(Chess){
   function splitGames(source){
     // A new header block after movetext starts a record. Event is optional in
     // many course exports, which instead start with White, SetUp or FEN.
-    const raw=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
+    // Some programs append the next game directly to a result or even a
+    // truncated record. Require a second tag to recover a damaged boundary.
+    const raw=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\x1a\s*$/,'')
+      .replace(/([^\n])(?=\[Event ".*"\]\s*\n\[(?:Site|Date|White) ")/gi,'$1\n')
+      .replace(/(1-0|0-1|1\/2-1\/2|\*)(?=\[Event "[^\n]*$)/gi,'$1\n').trim();
     const parts=[];
     let start=0,body=false,comment=false;
     const keys=new Set();
     for(const line of raw.matchAll(/^.+$/gm)){
       const text=line[0].trim();
       if(!text)continue;
+      if(!comment&&body&&/^\[Event "/i.test(text)&&!text.endsWith(']')){
+        parts.push(raw.slice(start,line.index).trim());start=line.index;keys.clear();body=false
+      }
+      if(comment&&/^\[Event ".*"\]$/i.test(text)&&/^\s*\[(?:Site|Date|White) "/i.test(raw.slice(line.index+line[0].length,line.index+line[0].length+100)))comment=false;
       const tag=!comment&&text.match(/^\[([\w-]+(?:[ \t]+[\w-]+)*)\s+".*"\s*\]$/);
       if(tag){
         const key=tag[1].toLowerCase();
@@ -86,7 +94,7 @@ function OpeningCore(Chess){
         const article=body.match(/^\s*\{([\s\S]*)\}\s*1\.\s*(?:--|Z0)\s*\*?\s*$/);
         if(article&&!article[1].includes('{')&&article[1].includes('}'))
           body='{'+article[1].replace(/}/g,')')+'} *';
-        body=body.replace(/([ \t]\*)[ \t]+([\p{L}.'’-]+)\s*$/u,'$1 {$2}')
+        body=body.replace(/(\s\*)\s+([\p{L}.'’-]+)\s*$/u,'$1 {$2}')
       }
       if(tags.FEN&&options.positions){
         const fields=tags.FEN.trim().split(/\s+/);

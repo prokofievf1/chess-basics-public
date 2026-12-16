@@ -202,6 +202,14 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  const source=require('node:fs').readFileSync(__dirname+'/ui/openings.js','utf8');
  const catalog=require('node:vm').runInNewContext(source.slice(source.indexOf(' const catalogCache'),source.indexOf(' let shelfGroup'))+'\ncatalog',{C});
  assert.deepEqual(Array.from(catalog(book).lines,x=>x.moves.join(',')),['0','0']);
+ const joined=await C.importBook('1.e4 1-0[Event "B"]\n[Site "Here"]\n1.d4 {note}[Event "C"]\n[Site "?"]\n1.c4 *\x1a',options);
+ assert.deepEqual(joined.book.chapters.map(c=>c.line),[['e4'],['d4'],['c4']]);
+ const cutoff=await C.importBook('1.e4 1-0[Event "Open',options);
+ assert.equal(cutoff.book.chapters.length,1);
+ assert.equal(cutoff.warnings.length,1);
+ const torn=await C.importBook('1.e4 {cut[Event "D"]\n[Site "?"]\n1.Nf3 *',options);
+ assert.deepEqual(torn.book.chapters.map(c=>c.line),[['Nf3']]);
+ assert.equal(torn.warnings.length,1);
  const edge=await C.importBook('[Event "Intro"]\n[To Move "White"]\n\n{1} watch 2} calculate} 1. -- *\n[Event "Empty"]\n*\n[Event "Line"]\n1.e4+– e5–+ * Adams',options);
  assert.equal(edge.book.chapters.length,2);
  assert.equal(edge.book.chapters[0].notes[0],'1) watch 2) calculate');
