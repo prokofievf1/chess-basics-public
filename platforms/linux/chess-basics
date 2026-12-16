@@ -155,6 +155,35 @@ def main():
                         };
                         worker.postMessage({text:'1.d4 d5 {centre} (1... Nf6) 2.c4 *',settings:{side:'w',field:'Auto',include:true}});
                       });
+                      // Exercise the same import and home-resume path as the desktop installer.
+                      const until=async(test,name)=>{
+                        for(let i=0;i<120;i++){
+                          if(test())return;
+                          await new Promise(resolve=>setTimeout(resolve,75))
+                        }
+                        throw Error(name)
+                      };
+                      language=2;showHub();
+                      await until(()=>app.querySelector('.ac-home-import'),'Opening import shortcut');
+                      app.querySelector('.ac-home-import').click();
+                      await until(()=>app.querySelector('.ac-import textarea'),'PGN editor');
+                      const input=app.querySelector('.ac-import textarea');
+                      input.value='1.d4 d5 {central reply} (1... Nf6) 2.c4 e6 3.Nc3 *';
+                      input.dispatchEvent(new Event('input'));
+                      [...app.querySelectorAll('.ac-import button')].find(x=>x.textContent==='Import course').click();
+                      await until(()=>app.querySelector('.ac-import-result'),'Store opening');
+                      const learn=async san=>{
+                        showHub();
+                        await until(()=>app.querySelector('.hub-opening .eg-learn:enabled'),'Learn shortcut');
+                        app.querySelector('.hub-opening .eg-learn').click();
+                        await until(()=>app.querySelector('.ac-demo-own')?.textContent.includes(san),'Learn '+san)
+                      };
+                      await learn('d4');
+                      app.querySelector('.ac-recall').click();
+                      ground.selectSquare('d2');ground.selectSquare('d4');
+                      await until(()=>app.querySelector('.ac-demo-own')?.textContent.includes('c4'),'Opening response');
+                      if(!app.querySelector('.ac-panel').innerText.includes('central reply'))throw Error('Missing reply note');
+                      await learn('c4');
                       const result=await engineSearch('8/8/8/8/4k3/8/8/R3K2R w KQ - 0 1');
                       previewLesson('plan_outpost~3');start();
                       if(!item.mirror||!app.querySelector('.plan-options'))throw Error('Strategy lesson');
@@ -171,7 +200,7 @@ def main():
                     Gtk.main_quit()
             web.connect("load-changed",loaded)
             web.connect("notify::title",title)
-            GLib.timeout_add_seconds(40,lambda:(Gtk.main_quit(),False)[1])
+            GLib.timeout_add_seconds(75,lambda:(Gtk.main_quit(),False)[1])
         window.add(web)
         web.load_uri(base + "index.html")
         window.show_all()
