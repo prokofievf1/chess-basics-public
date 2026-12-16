@@ -36,7 +36,7 @@ const total=(10*n-4)+' / '+10*n;
 assert.equal(await p.locator('.score-total').innerText(),total);
 assert.equal(await p.locator('.score-breakdown button').count(),n);
 assert.equal(await p.locator('.score-breakdown .set-line').first().textContent(),await act("exampleSummary(item)"));
-await p.screenshot({path:'../eg-tools/view12summary'+width+'.png'});
+assert.ok(await act('app.scrollWidth<=app.clientWidth+1'));
 await p.locator('.score-breakdown button').first().click();
 await p.waitForFunction(()=>mode==='record');
 await p.locator('.review-siblings button').last().click();

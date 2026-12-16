@@ -1,7 +1,7 @@
 'use strict';
 const Mistakes=(()=>{
  const {L,uci,go}=Studio;
- const source=i=>[L('新手与中局','新手與中局','Beginner & strategy'),L('残局','殘局','Endgames'),L('战术','戰術','Tactics'),L('实战','實戰','Games')][i];
+ const source=i=>[L('新手与中局','新手與中局','Beginner & strategy','Základy a strategie','Perusteet ja strategia','Основы и стратегия','Podstawy i strategia','Grundlagen und Strategie','基礎と戦略'),L('残局','殘局','Endgames','Koncovky','Loppupelit','Эндшпили','Końcówki','Endspiele','終盤'),L('战术','戰術','Tactics','Taktika','Taktiikka','Тактика','Taktyka','Taktik','戦術'),L('实战','實戰','Games','Partie','Pelit','Партии','Partie','Partien','対局')][i];
  const all=()=>Object.values(saved.mistakeCards||{});
  const due=(i=-1)=>all().filter(c=>(i<0||c.source===i)&&c.streak<5&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
  const wait=[0,4,24,72,168];
@@ -67,17 +67,17 @@ const Mistakes=(()=>{
    if(queue.length&&index<queue.length)return train(saved.mistakeCards[queue[index]]);
    const box=Studio.directory(GameReview.title()),ready=due().length;
    if(queue.length)box.append(make('p','','✓ '+index+' / '+queue.length));
-   const first=button(L('重做到期错题','重做到期錯題','Retry due mistakes')+' · '+ready,()=>begin());first.disabled=!ready;box.append(first);
+   const first=button(L('重做到期错题','重做到期錯題','Retry due mistakes','Zopakovat chyby','Kertaa virheet','Повторить ошибки','Powtórz błędy','Fehler wiederholen','間違えた問題を復習')+' · '+ready,()=>begin());first.disabled=!ready;box.append(first);
    const list=make('div','mist-sources');
    for(let i=0;i<4;i++){
      const n=due(i).length,items=all().filter(c=>c.source===i),upcoming=items.filter(c=>c.streak<5&&c.due>Date.now()).sort((a,b)=>a.due-b.due)[0];
      const row=button('',()=>begin(i),'mist-source');row.disabled=!n;
-     row.append(make('strong','',source(i)),make('span','',L('到期 ','到期 ','Due ')+n+'  ·  '+L('掌握 ','掌握 ','Mastered ')+items.filter(c=>c.streak>=5).length+' / '+items.length));
-     if(upcoming)row.append(make('small','','◷ '+new Date(upcoming.due).toLocaleString()));
+     row.append(make('strong','',source(i)),make('span','',L('到期 ','到期 ','Due ','K opakování ','Kerrattavana ','К повторению ','Do powtórki ','Fällig ','復習待ち ')+n+'  ·  '+L('掌握 ','掌握 ','Mastered ','Zvládnuto ','Hallittu ','Освоено ','Opanowano ','Gemeistert ','習得済み ')+items.filter(c=>c.streak>=5).length+' / '+items.length));
+     if(upcoming)row.append(make('small','','◷ '+new Date(upcoming.due).toLocaleString(courseLanguages[language],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})));
      list.append(row)
    }
-   box.append(list,button(L('实战对局与扫描','實戰對局與掃描','Games & scanning'),()=>GameReview.open()),button(Studio.help(),()=>go('help'),'button button-empty'));
-   const gameRound=button(L('实战专项重练','實戰專項重練','Game drills'),()=>GameReview.open(true),'button button-empty');gameRound.id='game-drills';box.append(gameRound);
+   box.append(list,button(L('实战对局与扫描','實戰對局與掃描','Games & scanning','Partie a analýza','Pelit ja analyysi','Партии и анализ','Partie i analiza','Partien und Analyse','対局と解析'),()=>GameReview.open()),button(Studio.help(),()=>go('help'),'button button-empty'));
+   const gameRound=button(L('实战专项重练','實戰專項重練','Game drills','Trénink z partií','Harjoittele pelitilanteita','Задачи из партий','Zadania z partii','Aufgaben aus Partien','実戦問題'),()=>GameReview.open(true),'button button-empty');gameRound.id='game-drills';box.append(gameRound);
    badge(box)
  }
  function badge(box){
@@ -86,7 +86,7 @@ const Mistakes=(()=>{
  function refresh(){
    if(mode==='mistakes'&&!queue.length&&$('scan-status')&&app.dataset.due!==String(due().length)){app.dataset.due=String(due().length);render();return}
    const msg=$('scan-status');if(msg)msg.textContent=GameReview.open.info?.()||'';
-   const n=$('mist-count');if(n)n.textContent=L('到期 ','到期 ','Due ')+due().length
+   const n=$('mist-count');if(n)n.textContent=L('到期 ','到期 ','Due ','K opakování ','Kerrattavana ','К повторению ','Do powtórki ','Fällig ','復習待ち ')+due().length
  }
  function reviewResult(c,q,panel,holder){
    const b=new Chess(c.fen),orientation=b.turn()==='w'?'white':'black';
@@ -132,7 +132,7 @@ const Mistakes=(()=>{
    if(!c||(!passed&&(c.due>Date.now()||c.streak===5)))return leave();
    const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,leave);
    if(passed)return reviewResult(c,q,panel,holder);
-   panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move'))));
+   panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move','Najděte nejlepší tah','Etsi paras siirto','Найдите лучший ход','Znajdź najlepszy ruch','Finde den besten Zug','最善手を見つけましょう'))));
    const retryText=()=>L('请独立重试','請獨立重試','Try again unaided','Zkuste to bez nápovědy','Yritä uudestaan ilman vihjettä','Попробуйте без подсказки','Spróbuj bez podpowiedzi','Noch einmal ohne Hilfe','ヒントなしでもう一度');
    const status=make('p','',notice==='engine'?t('engineUnavailable'):notice?notice.prefix+retryText():'');status.setAttribute('role','status');
    let checking=false;

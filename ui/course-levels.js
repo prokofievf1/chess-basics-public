@@ -50,7 +50,7 @@ const Courses=(()=>{
      const [done,total]=ids.length?[ids.filter(completed).length,ids.length]:Endgames.open.stats(i);
      const card=button('',()=>enter(i),'course-volume');
      const bar=make('progress');bar.max=total;bar.value=done;
-     const unit=ids.length?L('组','組','sets'):L('条路线','條路線','lines');
+     const unit=ids.length?L('组','組','sets','sady','sarjat','группы','zestawy','Gruppen','セット'):L('条路线','條路線','lines','varianty','muunnelmat','варианты','warianty','Varianten','手順');
      card.append(make('small','',label(i)),make('strong','',L(...names[i])),make('small','',done+' / '+total+' '+unit+' · '+Math.floor(100*done/total)+'%'),bar);
      const item=make('article','learn-card'),actions=make('div','learn-actions');
      item.append(card,actions);grid.append(item);

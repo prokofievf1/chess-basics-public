@@ -6,9 +6,18 @@ const Studio=(()=>{
  const help=()=>L('帮助','說明','Help','Nápověda','Ohje','Помощь','Pomoc','Hilfe','ヘルプ');
  const go=m=>{mode=m;render()};
  function nav(){
-   for(const [id,name,short] of [['home',home(),coachText('home')],['opening',opening(),L('棋库','棋庫','Database','Partie','Pelit','База','Baza','Partien','棋譜')],['help',help(),help()]]){
+   const compact=innerWidth<=1140;
+   const buttons=[
+     ['home',home(),L('主页','首頁','Home','Domů','Koti','Домой','Start','Start','ホーム')],
+     ['opening',opening(),L('棋库','棋庫','Database','Partie','Pelit','База','Baza','Partien','棋譜')],
+     ['analysis-board',coachText('analysisBoard'),L('分析','分析','Analysis','Analýza','Analyysi','Анализ','Analiza','Analyse','解析')],
+     ['review-library',coachText('history'),L('记录','紀錄','History','Historie','Historia','История','Historia','Verlauf','履歴')],
+     ['help',help(),help()],
+     ['appearance',coachText('settings'),L('设置','設定','Settings','Volby','Asetus','Опции','Opcje','Optionen','設定')]
+   ];
+   for(const [id,name,short] of buttons){
      const n=$(id);n.title=name;n.setAttribute('aria-label',name);
-     n.textContent=innerWidth<=750?short:name
+     n.textContent=compact?short:name
    }
    $('help').onclick=()=>go('help');
  }

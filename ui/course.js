@@ -209,14 +209,6 @@ function toolbar(){
   for(const option of $('theme').options)option.textContent=pageThemes[option.value]?.[language]??t(option.value);
   $('appearance').textContent=$('settings-heading').textContent=coachText('settings');
   $('settings-close').textContent=t('close');
-  $('opening').textContent=Openings.title();
-  $('home').textContent=coachText('home');
-  $('analysis-board').textContent=coachText('analysisBoard');
-  $('review-library').textContent=coachText('history');
-  if(language===2&&window.innerWidth<=750){
-    $('analysis-board').textContent='Analysis';
-    $('review-library').textContent='History';
-  }
   for(const [id,active] of [['help',mode==='help'],['opening',mode==='database'],['home',!['database','help','library'].includes(mode)&&!(mode==='analysis'&&analysis?.standalone)&&!(mode==='record'&&reviewFrom==='library')],['analysis-board',mode==='analysis'&&analysis?.standalone],
     ['review-library',mode==='library'||(mode==='record'&&reviewFrom==='library')]]){
     if(active)$(id).setAttribute('aria-current','page');
@@ -628,7 +620,7 @@ function basicsDirectory(overview){
  history.disabled=!records.length;
  const source=level===4?1:0;
  const target=Mistakes.due(source).filter(c=>ids.includes(c.topic));
- const review=button(Studio.L('复习','複習','Review')+' · '+target.length,()=>Mistakes.begin(source,ids),'button eg-review');
+ const review=button(Studio.L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+' · '+target.length,()=>Mistakes.begin(source,ids),'button eg-review');
  review.disabled=!target.length;
  actions.append(studyButton,review);
  rail.append(actions);
@@ -636,7 +628,7 @@ function basicsDirectory(overview){
  if(records.length)tools.append(history);
  if(nextId)tools.append(button(sectionName(nextId),()=>topic(nextId),'basic-next'));
  if(wrong.length)tools.append(button(coachText('wrongQuestions')+' · '+wrong.length,()=>openReviewLibrary(ids,'wrong'),'basic-next'));
- tools.append(button(coachText('guide'),openCalculationGuide,'basic-next'),button($('appearance').textContent,appearance,'basic-next'));
+ tools.append(button(coachText('guide'),openCalculationGuide,'basic-next'),button(coachText('settings'),appearance,'basic-next'));
  rail.append(tools);
  layout.append(list,rail);app.append(head,layout);
  if(overview)within.forEach(i=>{
@@ -1895,6 +1887,7 @@ layoutObserver=new ResizeObserver(fitBoard);
 layoutObserver.observe($('top'));
 layoutObserver.observe(app);
 window.addEventListener('resize',fitBoard);
+matchMedia('(max-width: 1140px)').addEventListener('change',()=>Studio.nav());
 matchMedia('(max-width:750px)').addEventListener('change',toolbar);
 window.visualViewport?.addEventListener('resize',fitBoard);
 if(window.ChessCloud?.active){
