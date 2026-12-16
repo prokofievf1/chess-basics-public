@@ -11,13 +11,14 @@ try{
  const act=async s=>p.evaluate(s);
  await act("language=2;render()");
 const play=async u=>{
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const box=await p.locator('.course-board-holder cg-board').boundingBox();
  const reverse=await act('ground.state.orientation==="black"');
  for(const sq of u.match(/../g)){
    const x=sq.charCodeAt(0)-97,y=8-Number(sq[1]);
    await p.mouse.click(box.x+box.width*((reverse?7-x:x)+.5)/8,box.y+box.height*((reverse?7-y:y)+.5)/8);
  }
- await p.waitForTimeout(100);
+ await p.waitForSelector('.plan-alternative,.mist-reference',{timeout:3500});
 };
 
 const id='plan_battery~8';
