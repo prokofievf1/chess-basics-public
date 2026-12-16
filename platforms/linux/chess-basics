@@ -143,7 +143,7 @@ def main():
                       const answer=item.moves[0];
                       move(answer.slice(0,2),answer.slice(2,4));
                       if(!solved||!app.querySelector('.plan-line'))throw Error('Strategy review');
-                      document.title=result.best && pages.length===50 && Courses.list(2).length===18 && Courses.list(4).length===4 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
+                      document.title=result.best && pages.length===69 && Courses.list(1).length===40 && Courses.list(2).length===18 && Courses.list(4).length===4 ? 'ChessBasics PASS' : 'ChessBasics FAIL';
                     })().catch(e=>{document.title='ChessBasics FAIL '+e.message;});"""
                     view.evaluate_javascript(check,-1,None,None,None,None,None)
             def title(view, _):

@@ -28,5 +28,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ui
+      # Allow the uploaded artifact to become visible to the Pages API.
+      - run: sleep 10
       - id: deployment
         uses: actions/deploy-pages@v4
