@@ -49,6 +49,7 @@ window.ChessCloud=(()=>{
  function merge(base,a,b,path=''){
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
+   if(path.startsWith('library.')&&path.endsWith('.openingSession')&&a&&b)return newer(a,b,'updated');
    if((path==='course.location'||/^course\.seminarPractice\.[^.]+$/.test(path))&&a&&b)return newer(a,b,'updated');
    if(/^course\.(?:seminarMoves|modelLessons)\.[^.]+$/.test(path)&&a&&b)return newer(a,b,'last');
    if(/^course\.matchReviews\.[^.]+\.(items\.[^.]+|scan|round)$/.test(path)&&a&&b){

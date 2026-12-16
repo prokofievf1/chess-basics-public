@@ -66,6 +66,23 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
  assert(!(await device('other-reader')).state.seminarMoves);
  console.log('PASS model game delayed write, separate decisions, live refresh and isolation');
  }
+ {
+  const author=await device('line-sync');
+  author.cloud.saveBooks({active:0,books:[{name:'Opening',openingSession:{updated:1,snapshot:{key:'0.0',p:0}}}]});
+  assert(await author.cloud.sync());
+  const early=await device('line-sync'),late=await device('line-sync');
+  const write=(d,s)=>{const books=d.cloud.books();books.books[0].openingSession=s;d.cloud.saveBooks(books)};
+  write(early,{updated:10,snapshot:{key:'0.0',p:4,errors:[2]}});
+  write(late,{updated:20,snapshot:{key:'1.0',p:2}});
+  assert(await late.cloud.sync());assert(await early.cloud.sync());
+  const saved=(await device('line-sync')).cloud.books().books[0].openingSession;
+  assert.equal(saved.snapshot.key,'1.0');assert(!saved.snapshot.errors);
+  const old=await device('line-sync'),done=await device('line-sync');
+  write(old,{updated:30,snapshot:{key:'1.0',p:4}});
+  write(done,{updated:40});assert(await done.cloud.sync());assert(await old.cloud.sync());
+  assert(!(await device('line-sync')).cloud.books().books[0].openingSession.snapshot);
+  console.log('PASS opening cursor and completion survive out-of-order saves');
+ }
  const disk=new IDBFactory(),a=await device('a',disk),b=await device('a');
  a.state.best.rook=90;a.state.reviewLog.r={updated:5};a.save();
  a.cloud.saveBooks({active:0,books:[{name:'d4'}]});

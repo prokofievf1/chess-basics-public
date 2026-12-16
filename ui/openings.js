@@ -61,6 +61,7 @@ const Openings=(()=>{
    });
  }
  function save(){
+   clearTimeout(lessonSave);
    if(window.ChessCloud?.active){ChessCloud.saveBooks(data);return}
    function failed(){$('save-warning').hidden=false;$('save-warning').textContent=coachText('saveWarning')}
    try{if(db){const tx=db.transaction('books','readwrite');tx.onabort=failed;tx.objectStore('books').put(data,1)}
@@ -358,6 +359,51 @@ const Openings=(()=>{
    catalogCache.set(b,result);return result
  }
  let shelfGroup='',lesson=null,adding=false,term='';
+ // Keep only the decision cursor here. The book already owns the PGN and annotations.
+ // A small synchronous journal bridges reloads without cloning the whole library on each ply.
+ let lessonSave;
+ function journalId(b){
+   const signature=b.cloudId||JSON.stringify([b.name,b.side,b.chapters.length,b.chapters[0]?.line]);
+   let h=2166136261;
+   for(const c of signature)h=Math.imul(h^c.charCodeAt(0),16777619);
+   return 'opening-resume-v1:'+(window.ChessCloud?.userId||'guest')+':'+(h>>>0)
+ }
+ function checkpoint(s){
+   if(!s||s.kind==='read'||s.kind==='probe'||s.done)return;
+   const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry}=s;
+   const snapshot={kind,p,q,initial,round,total,idx,guide,tip,correct,retry,
+     key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
+     line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
+     firstPass:[...s.firstPass],streak:[...s.streak]};
+   book.openingSession={updated:Date.now(),snapshot};
+   try{localStorage.setItem(journalId(book),JSON.stringify({...book.openingSession,record:book.progress?.[s.item.key]}))}catch{}
+   clearTimeout(lessonSave);lessonSave=setTimeout(save,1800)
+ }
+ function endCheckpoint(){
+   clearTimeout(lessonSave);
+   book.openingSession={updated:Date.now()};
+   try{localStorage.removeItem(journalId(book))}catch{}
+ }
+ function restoreCheckpoint(b,cat){
+   if(!cat)return;
+   const id=journalId(b);
+   let recent;
+   try{recent=JSON.parse(localStorage.getItem(id))}catch{}
+   if(recent?.updated>(b.openingSession?.updated||0)){
+     const k=recent.snapshot?.key;
+     if(!/^\d+\.\d+$/.test(k)||!cat.lines.some(x=>x.key===k))return;
+     if(recent.record&&!(b.progress?.[k]?.last>=recent.updated))(b.progress??={})[k]=recent.record;
+     b.openingSession={updated:recent.updated,snapshot:recent.snapshot}
+   }
+   const a=b.openingSession?.snapshot;
+   if(!a||a.side!==b.side||!['learn','extra','review','mistakes'].includes(a.kind))return;
+   const x=cat.lines.find(y=>y.key===a.key),r=b.progress?.[a.key];
+   if(!x||r?.paused||r?.last>b.openingSession.updated||x.fen!==a.fen||
+     !Array.isArray(a.line)||x.line.join(' ')!==a.line.join(' ')||!Array.isArray(a.q)||!Array.isArray(a.initial)||
+     !a.initial.every(p=>x.all.includes(p))||!a.q.every(p=>a.initial.includes(p))||
+     !Number.isInteger(a.q[a.idx])||a.p!==a.q[a.idx]+Number(!!a.correct))return;
+   return {item:x,cursor:a}
+ }
  let reviewTimer,historyBoard;
  function library(){
    clearTimeout(reviewTimer);historyBoard?.destroy();historyBoard=null;
@@ -457,6 +503,7 @@ const Openings=(()=>{
    const books=data.books.filter(x=>x.chapters?.length);
    if(!books.includes(book)&&books.length){book=books[0];data.active=data.books.indexOf(book)}
    const cat=books.length?catalog(book):null;
+   const resume=lesson?null:restoreCheckpoint(book,cat);
    const state=x=>book.progress?.[x.key]||{},steps=x=>book.allMoves?x.all:x.moves;
    const due=x=>state(x).due<=Date.now()&&!state(x).paused,unseen=x=>!state(x).due&&!state(x).paused&&steps(x).length;
    const queue=(list,reviewing)=>{const q=list.filter(reviewing?due:unseen).filter(x=>steps(x).length);return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
@@ -471,6 +518,7 @@ const Openings=(()=>{
    const progress=x=>(book.progress??={})[x.key]??={};
    if(lesson){
      const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.p),x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
+     checkpoint(s);
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
      const group=cat.groups.get(x.name)||[],finished=group.filter(y=>state(y).due).length;
      const menu=div('ac-menu'),rail=div('ac-rail',div('ac-brand',cover(book.side),title(book.name)),div('ac-category',label(x.name),make('strong','',finished+' / '+group.length)),meter(finished,group.length),menu);
@@ -546,7 +594,7 @@ const Openings=(()=>{
              r.due=Date.now()+[4,24,72,168,336,720,1440,2880][r.level]*3600000;
              r.last=Date.now()
            }
-           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];save()
+           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint();save()
            s.done=true;s.p=x.line.length;show();return
          }
        }
@@ -741,6 +789,20 @@ const Openings=(()=>{
    const learned=list.filter(x=>steps(x).length&&state(x).due&&!state(x).paused).sort((a,b)=>state(a).due-state(b).due);
    const hard=list.filter(x=>misses(x).length&&!state(x).paused);
    const freshLines=queue(list,false),ready=queue(list,true);
+   if(resume&&list.includes(resume.item)){
+     const {item,cursor:a}=resume;
+     const resumeAction=btn(t('resume')+' · '+(a.idx+1)+' / '+a.q.length,()=>{
+       const scope=a.chapter?cat.groups.get(item.name):cat.lines;
+       const pool=!a.queue?[]:a.kind==='mistakes'?scope.filter(y=>misses(y).length&&!state(y).paused):
+         a.kind==='extra'?scope.filter(y=>state(y).due&&!state(y).paused&&steps(y).length).sort((a,b)=>state(a).due-state(b).due):
+         queue(scope,a.kind==='review');
+       shelfGroup=a.chapter?item.name:'';
+       lesson={...a,item,remaining:pool.filter(y=>y!==item),firstPass:new Map(a.firstPass),errors:new Set(a.errors),
+         pending:new Set(a.pending),streak:new Map(a.streak)};
+       show()
+     },true);
+     resumeAction.classList.add('ac-resume');controls.append(resumeAction)
+   }
    const learnAction=btn(learn+' · '+freshLines.length,()=>train(list,false),!ready.length&&!!freshLines.length);
    learnAction.disabled=!freshLines.length;
    controls.append(learnAction);

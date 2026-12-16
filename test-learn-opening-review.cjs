@@ -24,18 +24,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }
   async function next(m){await play(m);await btn('下一题 →')}
   const moves='e2e4 g1f3 f1c4 c2c3 d2d3 b2b4 a2a4 b4b5'.split(' ');
-  for(const m of moves)await next(m);
+  async function reopen(){
+    await page.reload();await page.waitForFunction(()=>window.__courseReady);
+    await page.locator('.hub-card').nth(1).click();
+    await page.locator('.ac-resume').click()
+  }
+  await next(moves[0]);await reopen();await check(/2\/8/);
+  await play(moves[1]);await page.getByText('✓ Nf3',{exact:true}).waitFor();await reopen();
+  await check(/✓ Nf3/);await btn('下一题 →');
+  for(const m of moves.slice(2))await next(m);
   await btn('返回课程');
   await page.clock.fastForward(14400500);
   await btn('到期复习 · 1');
   await play('d2d4');await check(/再试一次/);
   for(const m of moves)await next(m);
   await check(/错招重练 1\/2/);
-  await next('e2e4');await check(/错招重练 2\/2/);
+  await next('e2e4');await reopen();await check(/错招重练 2\/2/);
   await play('d2d4');await check(/再试一次/);await next('e2e4');await check(/错招重练 1\/2/);
   await next('e2e4');await next('e2e4');
   await check(/87\.5%/);await check(/到期复习 · 0/);
   await btn('返回课程');await page.getByRole('button',{name:'复习已学 · 1',exact:true}).waitFor();
-  assert.deepEqual(errors,[]);console.log('Opening review: 8 decisions, two clean recalls, failed second retry resets streak, 87.5%, queue cleared.');
+  assert.equal(await page.locator('.ac-resume').count(),0);assert.deepEqual(errors,[]);console.log('Opening review: 8 decisions, two clean recalls, failed second retry resets streak, 87.5%, queue cleared.');
  }finally{await browser.close()}
 })()
