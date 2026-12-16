@@ -5,7 +5,7 @@ const Mistakes=(()=>{
  const all=()=>Object.values(saved.mistakeCards||{});
  const due=(i=-1)=>all().filter(c=>(i<0||c.source===i)&&c.streak<5&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
  const wait=[0,4,24,72,168];
- let queue=[],index=0,passed=false,notice='',hint=false;
+ let queue=[],index=0,passed=null,notice='',hint=false,mistakes=[];
  function put(source,fen,moves,extra={},seed=false){
    if(!fen||!moves?.length&&extra.value===undefined&&!extra.drill)return;
    const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').replaceAll('.','_');
@@ -58,7 +58,7 @@ const Mistakes=(()=>{
    const streak=ok?Math.min(5,c.streak+1):0,updated=Date.now();
    saved.mistakeCards[c.id]={...c,streak,updated,due:streak===5?0:updated+wait[streak]*3600000};remember()
  }
- function reset(){notice='';passed=false;hint=false}
+ function reset(){notice='';passed=null;hint=false;mistakes=[]}
  function open(){queue=[];reset();go('mistakes')}
  function begin(i=-1,ids){queue=due(i).filter(c=>!ids||ids.includes(c.topic)).slice(0,10).map(c=>c.id);index=0;reset();go('mistakes')}
  function view(){
@@ -86,20 +86,66 @@ const Mistakes=(()=>{
    const msg=$('scan-status');if(msg)msg.textContent=GameReview.open.info?.()||'';
    const n=$('mist-count');if(n)n.textContent=L('到期 ','到期 ','Due ')+due().length
  }
+ function reviewResult(c,q,panel,holder){
+   const b=new Chess(c.fen),orientation=b.turn()==='w'?'white':'black';
+   const header=make('div','mist-outcome');
+   const grade=make('strong','','✓  '+c.streak+' / 5');
+   const advance=button(index+1===queue.length?L('完成','完成','Finish','Hotovo','Valmis','Готово','Gotowe','Fertig','完了'):t('next'),()=>{index++;reset();render()},'button mist-next');
+   header.append(grade,advance);panel.append(header);
+   const options=make('div','mist-trace');
+   const line=passed.move;
+   const renderMove=(entry,cls)=>{
+     const btn=button(entry?entry.san:t('startPosition'),()=>{passed.focus=entry;render()},'button button-empty '+cls);
+     btn.setAttribute('aria-pressed',String(passed.focus===entry));
+     options.append(btn)
+   };
+   if(line){
+     renderMove(null,'start');
+     for(const m of mistakes)renderMove(m,'fail');
+     renderMove(line,'correct');
+     panel.append(options)
+   }else{
+     const answer=q?.goal==='state'?t('state'+c.value[0].toUpperCase()+c.value.slice(1)):passed.san;
+     panel.append(make('strong','eg-san',answer))
+   }
+   const focus=passed.focus;
+   if(focus)playUci(b,focus.uci);
+   ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation,turnColor:b.turn()==='w'?'white':'black',viewOnly:true,check:b.isCheck(),coordinates:saved.coordinates!=='hide',lastMove:focus?[focus.uci.slice(0,2),focus.uci.slice(2,4)]:[],drawable:{enabled:false}});
+   if(focus)ground.setAutoShapes([{orig:focus.uci.slice(0,2),dest:focus.uci.slice(2,4),brush:focus===line?'green':'red'}]);
+   else if(c.mark||/^[a-h][1-8]$/.test(c.value))ground.setAutoShapes([{orig:c.mark||c.value,brush:'blue'}]);
+   if(q?.strategy)panel.append(make('p','',StrategyCourse.explain(q)));
+   else if(c.topic&&q)appendCoaching(panel,true,c.topic);
+   if(line)panel.append(button(t('analyze'),()=>{
+     const paths=[line,...mistakes];
+     analysis={fen:c.fen,standalone:true,returnMode:'mistakes',orientation:c.fen.split(' ')[1],engineOn:false,
+       lines:paths.map(m=>({caption:m.san,moves:[m.uci]})),selected:Math.max(0,paths.indexOf(focus)),ply:focus?1:0};
+     go('analysis')
+   },'button button-empty mist-analysis'))
+ }
  function train(c){
    if(!c||(!passed&&(c.due>Date.now()||c.streak===5)))return open();
    const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,open);
+   if(passed)return reviewResult(c,q,panel,holder);
    panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move'))));
    const status=make('p','',notice);status.setAttribute('role','status');
    let checking=false;
-   function result(ok,san){
+   function result(ok,san,move=null){
      if(passed||!holder.isConnected)return;
      schedule(c,ok&&!hint);
-     if(!ok||hint){notice=(!ok?san+' · ':'')+L('请独立重试','請獨立重試','Try again unaided');hint=false;render();return}
-     passed=true;ground.stop();ground.set({fen:b.fen()});
-     status.textContent='✓ '+san+(q?.strategy?' · '+StrategyCourse.explain(q):'');
-     panel.querySelectorAll('button').forEach(el=>el.disabled=true);
-     panel.append(button(index+1===queue.length?L('完成','完成','Finish'):t('next'),()=>{index++;reset();render()}));
+     if(!ok||hint){
+       if(!ok&&move&&!mistakes.some(entry=>entry.uci===move.uci))mistakes.push(move);
+       notice=(!ok?san+' · ':'')+L('请独立重试','請獨立重試','Try again unaided');hint=false;render();return
+     }
+     if(move&&q){
+       const prior=saved.reviewLog?.[reviewKey(c.topic,c.question,q)];
+       const legal=new Chess(c.fen).moves({verbose:true});
+       for(const entry of prior?.mistakes||[]){
+         if(entry.fen!==c.fen||!entry.uci||entry.uci===move.uci||mistakes.some(m=>m.uci===entry.uci))continue;
+         const previous=legal.find(m=>uci(m)===entry.uci);
+         if(previous)mistakes.push({uci:entry.uci,san:previous.san})
+       }
+     }
+     passed={san,move,focus:move};notice='';render()
    }
    const answer=v=>result(v===c.value,String(v));
    if(q?.goal==='state'||q?.count!==undefined){
@@ -116,7 +162,7 @@ const Mistakes=(()=>{
          ok=c.drill?cp(r.played)>=150:cp(r.played)>=cp(r.best)-45
        }catch{if(holder.isConnected){notice=t('engineUnavailable');render()}return}
      }
-     result(ok,m.san)
+     result(ok,m.san,{san:m.san,uci:uci(m)})
    }
    Studio.mount(holder,b,b.turn()==='w'?'white':'black',c.value===undefined?choose:null,undefined,s=>{if(typeof c.value==='string'&&q?.goal!=='state')answer(s)});
    if(c.mark)ground.setAutoShapes([{orig:c.mark,brush:'blue'}]);

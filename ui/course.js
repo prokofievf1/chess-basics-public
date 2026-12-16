@@ -1499,7 +1499,7 @@ function renderAnalysis() {
       analysis.orientation=analysis.orientation==='w'?'b':'w';
       render();
     },'button button-empty'),
-    button(t('reset'),()=>{if(['endgames','match-review','lichess-training'].includes(analysis.returnMode)){analysis.lines=[];analysis.ply=analysis.selected=0;render()}else openAnalysisBoard(true)},'button button-empty'));
+    button(t('reset'),()=>{if(['endgames','match-review','lichess-training','mistakes'].includes(analysis.returnMode)){analysis.lines=[];analysis.ply=analysis.selected=0;render()}else openAnalysisBoard(true)},'button button-empty'));
   panel.append(controls);
   const moves=make('div','analysis-moves');
   function drawMoves(){

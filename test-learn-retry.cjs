@@ -46,6 +46,7 @@ await p.waitForFunction(()=>mode==='mistakes');
 assert.equal(await act('ground.getFen()'),expectedFen.split(' ')[0]);
 await playStep(line[2],'.course-board-holder');await p.waitForFunction(()=>Mistakes.due(0).length===0);
 assert.equal(await act("Object.values(saved.mistakeCards).find(c=>c.topic===key).streak"),1);
+assert.equal(await p.locator('.mist-trace .fail').count(),1);
 console.log('PASS',id,line,side,'wrong step, reload, hint, correction, variation, timed review');
 }
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})
