@@ -292,7 +292,9 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .ac-import-progress h3{margin:0}
 .ac-import-progress progress{display:block;width:100%;margin:16px 0}
 .ac-import-progress button{min-height:44px}
-.academy .ac-corrections .obrow{gap:6px;justify-content:flex-start}
+.academy .ac-corrections>span{flex-basis:100%}
+.academy .ac-corrections .obrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:0}
+#course .academy .ac-corrections .obrow button,.academy .ac-corrections .obrow button.obbtn{white-space:nowrap;min-height:38px;flex:none}
 .academy .ac-corrections .ac-wrong-san{color:inherit;font-weight:500;opacity:.85}
 .academy .ac-corrections button.ac-wrong-san{text-decoration:underline;text-underline-offset:3px}
 .academy .ac-import .ac-sections{width:100%;min-width:0;text-overflow:ellipsis}

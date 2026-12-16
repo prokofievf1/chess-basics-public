@@ -1056,7 +1056,15 @@ const Openings=(()=>{
                    lesson={item,kind:'read',parent:s,p:p+1,remaining:[]};show()
                  });
                  alt.classList.add('ac-wrong-san');moves.append(alt)
-               }else moves.append(make('span','ac-wrong-san',san));
+               }else{
+                 const attempt=btn(san,()=>{
+                   // The learner's move is a temporary branch, never an imported answer.
+                   const notes=Object.fromEntries(Object.entries(x.notes).filter(([i])=>Number(i)<=p));
+                   const item={...x,title:t('playedLine'),line:[...x.line.slice(0,p),wrong],notes,v:-1,moves:[],all:[]};
+                   lesson={item,kind:'read',parent:s,p:p+1,remaining:[],attempt:true};show()
+                 });
+                 attempt.classList.add('ac-wrong-san');moves.append(attempt)
+               }
                moves.append(label('→'))
              }
              moves.append(btn(moveText(x.line[p],p,x.fen,true),()=>seek(p+1)));
@@ -1090,11 +1098,11 @@ const Openings=(()=>{
          body.append(make('p','ply-info',detail.text));
          if(detail.arrows.length)ground.setAutoShapes(detail.arrows)
        }
-       if(!s.origin&&expected&&b.turn()===book.side&&s.p<C.teachingLimit(x.line,x.notes,x.fen,book.side))actions.prepend(btn(StudyCoach.t('recall'),()=>{
+       if(!s.origin&&!s.attempt&&expected&&b.turn()===book.side&&s.p<C.teachingLimit(x.line,x.notes,x.fen,book.side))actions.prepend(btn(StudyCoach.t('recall'),()=>{
          begin(x,'probe',[],s.p);lesson.parent=s;show()
        }));
        const forks=new Map();
-       if(book.chapters[x.index].variations?.length){
+       if(!s.attempt&&book.chapters[x.index].variations?.length){
          const tree=C.variationIndex(book.chapters[x.index]),choices=tree.children[x.v]||[];
          const select=make('select');
          select.add(new Option(T('旁线','旁線','Variations'),''));
