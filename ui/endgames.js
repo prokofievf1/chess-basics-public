@@ -267,7 +267,24 @@ const due=q=>rec(q).due<=Date.now(), missed=q=>!!rec(q).errors?.length;
 const goal=q=>q.finish==='technique'?tr('练习指定路线|練習指定路線|Practise the model line|Procvičte vzorovou variantu|Harjoittele mallilinjaa|Повторите вариант|Przećwicz wariant|Musterfolge üben|手順を練習する'):q.finish==='mate'?tr('完成将杀|完成將殺|Deliver mate|Dejte mat|Tee matti|Поставьте мат|Daj mata|Setze matt|メイトする'):q.finish==='promote'?tr('升变并保持胜势|升變並保持勝勢|Promote and keep the win|Proměňte pěšce a udržte výhru|Korota ja säilytä voitto|Превратите пешку и сохраните выигрыш|Promuj piona i utrzymaj wygraną|Wandle um und behalte den Gewinn|昇格して勝ちを保つ'):tr(q.win?'走棋取胜|走棋取勝|Play to win|Vyhrajte|Pelaa voitosta|Добейтесь победы|Wygraj|Gewinne die Partie|勝ちを目指す':'守住和棋|守住和棋|Hold the draw|Udržte remízu|Pidä tasapeli|Удержите ничью|Utrzymaj remis|Halte remis|引き分けを守る');
 const go=(s,fn)=>button(tr(s),fn,'button button-empty');
 let replay=null,group=null,playing=false,hint=0,msg='',cursor=null;
-function saveSession(){data().session.updated=Date.now();remember()}
+const clocks=new WeakMap();
+let activeClock;
+function stopClock(){activeClock?.stop();activeClock=null}
+function mountClock(s,left,holder,panel,help){
+ let clock=clocks.get(s);
+ if(!clock){
+   clock=createStudyClock();
+   clock.reset(s.elapsed);
+   clocks.set(s,clock)
+ }
+ activeClock=clock;
+ clock.mount(left,holder,panel,help,()=>{if(!replay)saveSession()})
+}
+function saveSession(){
+ const s=data().session,clock=clocks.get(s);
+ if(clock)s.elapsed=Math.round(clock.time());
+ s.updated=Date.now();remember()
+}
 function update(){if(!replay)saveSession();render()}
 let level=3;
 function conceptFor(q){
@@ -879,13 +896,14 @@ function train(){
  head.prepend(toggle);left.append(holder);layout.append(left,panel);app.append(rail,head,layout);
  function error(){
  const mistake=s.branch?.index??at;
- if(expected&&typeof Mistakes!=='undefined')Mistakes.put(1,b.fen(),[expected,...steps[at][1].filter(u=>u!==expected)],{label:caption(q)});
  if(s.kind==='test')return;
+ if(expected&&typeof Mistakes!=='undefined')Mistakes.put(1,b.fen(),[expected,...steps[at][1].filter(u=>u!==expected)],
+   {label:caption(q),endgameId:q.id,endgamePly:mistake});
  if(!s.errors.includes(mistake))s.errors.push(mistake);
  d.records[q.id]={...rec(q),lastK:s.k,errors:[...new Set([...(rec(q).errors||[]),mistake])].sort((a,b)=>a-b)};saveSession()
  }
  function answer(m){
- if(!holder.isConnected||!active)return;
+ if(!holder.isConnected||!active||hint===2||clocks.get(s)?.isPaused())return;
  const u=m.from+m.to+(m.promotion||'');
  const ok=steps[at][1].includes(u);
  const follow=q.alternatives?.[at]?.[u];
@@ -917,6 +935,11 @@ function train(){
  if(ok&&strict)msg+=' '+tr('已记入错步。|已記入錯步。|Marked for retry.|K opakování.|Merkitty uusintaan.|На повторение.|Do powtórki.|Zur Wiederholung markiert.|再練習に追加しました。');
  hint=0;render();return
  }
+ if(s.kind==='errors'&&hint){
+   hint=0;
+   msg=tr('再独立走一次。|再獨立走一次。|Play it once more without a hint.|Zahrajte tah bez nápovědy.|Tee siirto vielä ilman vihjettä.|Повторите ход без подсказки.|Powtórz ruch bez podpowiedzi.|Spiele den Zug noch einmal ohne Hilfe.|ヒントなしでもう一度指しましょう。');
+   render();return
+ }
  playMoveSound();hint=0;msg='';
  if(s.branch){
   s.branch.last=u
@@ -927,7 +950,13 @@ function train(){
   }
  }
  if(s.kind==='errors'){
- const r=rec(q);r.errors=r.errors.filter(i=>i!==(s.branch?.index??at));
+ const completedIndex=s.branch?.index??at;
+ const r=rec(q);r.errors=r.errors.filter(i=>i!==completedIndex);
+ if(typeof Mistakes!=='undefined'){
+   const due=Mistakes.due(1).find(card=>card.fen===b.fen()&&card.moves.includes(u)&&
+     (!card.endgameId||card.endgameId===q.id&&card.endgamePly===completedIndex));
+   if(due)Mistakes.schedule(due,true)
+ }
  if(r.errors.length){delete s.branch;s.ply=r.errors[0];update();return}
  }else if(!s.branch&&s.pending){
  const next=s.pending[s.pending.indexOf(at)+1];if(next!=null){s.ply=next;update();return}
@@ -988,6 +1017,16 @@ function train(){
    return
  }
 
+ if(active&&hint===2){
+   const after=new Chess(b.fen()),m=move(after,expected);
+   ground.set({fen:after.fen(),turnColor:after.turn()==='w'?'white':'black',lastMove:[m.from,m.to],
+     check:after.isCheck(),draggable:{enabled:false},selectable:{enabled:false},movable:{color:undefined,dests:new Map()}});
+   ground.setAutoShapes([{orig:m.from,dest:m.to,brush:'blue'}]);
+   panel.append(make('h2','',goal(q)),renderNotation(make('strong','eg-san'),m,0),
+     make('p','eg-theory',theory(q,at,s.k^1,b)));
+   left.append(button(t('retryMove'),()=>{hint=0;msg='';render()},'button eg-advance eg-recall'));
+   return
+ }
  const decisions=s.pending||plies(q);
  const completed=s.pending&&active?Math.max(0,decisions.indexOf(s.ply)):decisions.filter(i=>i<at).length;
  if(!s.done&&s.kind!=='errors'){
@@ -996,7 +1035,6 @@ function train(){
  }
  if(active&&(hint)){
  const shape={orig:expected.slice(0,2),brush:'green'};
- if(hint===2)shape.dest=expected.slice(2,4);
  ground.setAutoShapes([shape])
  }
  panel.append(make('h2','',reading?tr(readingLabel)+' · '+at+' / '+steps.length:s.kind==='replay'?tr('回看|回看|Replay|Přehrát|Toisto|Просмотр|Odtwórz|Nachspielen|再生'):s.done?tr('本局完成|本局完成|Line complete|Varianta dokončena|Muunnelma valmis|Вариант пройден|Wariant ukończony|Variante abgeschlossen|手順完了'):s.kind==='learn'?s.round+'/'+(s.rounds??3)+' · '+tr('独立练习|獨立練習|Recall|Zpaměti|Ulkomuistista|По памяти|Z pamięci|Aus dem Gedächtnis|自力で練習'):label(s)));
@@ -1040,8 +1078,12 @@ function train(){
  panel.append(make('p','task-side'+(color==='black'?' black-side':''),tr(color==='white'?'白方走|白方走|White to move|Bílý na tahu|Valkean siirto|Ход белых|Ruch białych|Weiß am Zug|白番':'黑方走|黑方走|Black to move|Černý na tahu|Mustan siirto|Ход чёрных|Ruch czarnych|Schwarz am Zug|黒番')+' · '+goal(q)+(s.kind==='errors'?'':' · '+Math.min(decisions.length,completed+1)+' / '+decisions.length)));
 
  if(msg)panel.append(make('p','eg-feedback',msg));
- if(hint===2)panel.append(make('strong','eg-san',move(new Chess(b.fen()),expected).san));
- else left.append(go(hint?'显示走法|顯示走法|Reveal move|Ukázat tah|Näytä siirto|Показать ход|Pokaż ruch|Zug zeigen|手を表示':'提示|提示|Hint|Nápověda|Vihje|Подсказка|Podpowiedź|Hinweis|ヒント',()=>{hint++;error();render()}));
+ const help=button(hint?PuzzleStudy.unknown():t('hint'),()=>{
+   if(!holder.isConnected||hint>=2)return;
+   if(!hint)error();
+   hint++;render()
+ },'button button-empty eg-hint');
+ mountClock(s,left,holder,panel,help)
  }
  function seek(i){cursor=!s.done&&i===s.ply?null:i;render()}
  const nav=make('div','eg-bar');
@@ -1125,5 +1167,5 @@ function train(){
 }
 function inTraining(){return playing}
 function view(){if(playing&&(replay||data().session))train();else menu()}
-return {open,view,transform,move,hub,inTraining,pawnDiagram,pawnExplanation}
+return {open,view,transform,move,hub,inTraining,pawnDiagram,pawnExplanation,stopClock}
 })();

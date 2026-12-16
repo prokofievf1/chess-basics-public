@@ -500,7 +500,7 @@ const PuzzleRepeat=(()=>{
   return {reset,controls,view}
 })();
 
-const PuzzleStudy=(()=>{
+function createStudyClock(){
   let started=null,elapsed=0,interval,paused=false;
   const time=()=>elapsed+(started===null?0:performance.now()-started);
   function stop(){
@@ -511,7 +511,7 @@ const PuzzleStudy=(()=>{
     stop();elapsed=Number.isFinite(ms)&&ms>0?ms:0;paused=false
   }
   const unknown=()=>Studio.L('我不知道','我不知道',"I don’t know",'Nevím','En tiedä','Не знаю','Nie wiem','Ich weiß nicht','わかりません');
-  function mount(side,holder,panel,hintButton){
+  function mount(side,holder,panel,hintButton,onPause){
     const pauseText=Studio.L('暂停','暫停','Pause','Pozastavit','Tauko','Пауза','Pauza','Pause','一時停止');
     const resumeText=Studio.L('继续计时','繼續計時','Resume timer','Spustit čas','Jatka ajanottoa','Продолжить отсчёт','Wznów pomiar','Timer fortsetzen','計測再開');
     const strip=make('div','study-tools');
@@ -524,9 +524,9 @@ const PuzzleStudy=(()=>{
       clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
     }
     function change(next){
-      if(busy||wrongPreview||(!styledPuzzle()&&mode!=='repeat'))return;
+      if(busy||wrongPreview)return;
       paused=next;
-      if(paused){stop();if(mode==='play')saveAttempt();mask.hidden=false;mask.focus({preventScroll:true})}
+      if(paused){stop();onPause?.();mask.hidden=false;mask.focus({preventScroll:true})}
       else {mask.hidden=true;started=performance.now();interval=setInterval(tick,500)}
       holder.inert=strip.inert=panel.inert=paused;
       side.classList.toggle('is-paused',paused);
@@ -535,8 +535,14 @@ const PuzzleStudy=(()=>{
     strip.append(hintButton,clock,pause);side.append(strip,mask);
     change(paused)
   }
+  return {mount,stop,reset,time,unknown,isPaused:()=>paused}
+}
+const PuzzleStudy=(()=>{
+  const timer=createStudyClock();
+  const {stop,reset,time,unknown}=timer;
+  const mount=(...args)=>timer.mount(...args,()=>{if(mode==='play')saveAttempt()});
   function explain(){
-    if(!styledPuzzle()||solved||busy||paused||wrongPreview)return;
+    if(!styledPuzzle()||solved||busy||timer.isPaused()||wrongPreview)return;
     assisted=true;wrongMove=null;saveAttempt();
     Mistakes.lesson(item,key,number,{fen:board.fen(),ply:puzzlePly},puzzlePath);
     mode='studyStep';render()

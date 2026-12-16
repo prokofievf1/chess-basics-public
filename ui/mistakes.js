@@ -47,7 +47,7 @@ const Mistakes=(()=>{
      const raw=EndgameData.find(x=>x.id===id);if(!raw)continue;
      const q=Endgames.transform(raw,(r.lastK??1)^1),b=new Chess(q.fen);
      for(const [i,[u,answers]] of q.steps.entries()){
-       if(answers&&r.errors.includes(i))put(1,b.fen(),[u,...answers.filter(a=>a!==u)],{label:id},true);
+       if(answers&&r.errors.includes(i))put(1,b.fen(),[u,...answers.filter(a=>a!==u)],{label:id,endgameId:id,endgamePly:i},true);
        if(i>=Math.max(...r.errors)||!u)break;
        try{playUci(b,u)}catch{break}
      }
@@ -56,7 +56,12 @@ const Mistakes=(()=>{
  }
  function schedule(c,ok){
    const streak=ok?Math.min(5,c.streak+1):0,updated=Date.now();
-   saved.mistakeCards[c.id]={...c,streak,updated,due:streak===5?0:updated+wait[streak]*3600000};remember()
+   saved.mistakeCards[c.id]={...c,streak,updated,due:streak===5?0:updated+wait[streak]*3600000};
+   if(ok&&c.source===1&&c.endgameId&&Number.isInteger(c.endgamePly)){
+     const record=saved.endgames?.records?.[c.endgameId];
+     if(record?.errors?.includes(c.endgamePly))record.errors=record.errors.filter(i=>i!==c.endgamePly)
+   }
+   remember()
  }
  function reset(){notice='';passed=null;hint=0;mistakes=[]}
  function open(){toResults=false;queue=[];reset();go('mistakes')}

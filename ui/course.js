@@ -863,6 +863,7 @@ if(window.ChessCloud?.active){
 }
 function render(){
   PuzzleStudy.stop();
+  Endgames.stopClock();
   document.body.classList.toggle('lp-active',mode==='lichess-training');
   if(window.ChessCloud?.active&&seminarDirectory())ChessCloud.takeSeminars(saved);
   if(window.ChessCloud?.active&&endgameDirectory())ChessCloud.takeEndgames(saved);

@@ -4,7 +4,7 @@ for(const f of ['vendor/rules','endgame-data','endgames'])vm.runInContext(fs.rea
 const {Chess,EndgameData:bank,Endgames:e}=vm.runInContext('({Chess,EndgameData,Endgames})',ctx);
 assert.equal(new Set(bank.map(q=>q.id)).size,bank.length);
 let plies=0, alternatives=0;
-for(const q of bank)for(const k of [0,2,3]){
+for(const q of bank)for(const k of [0,1,2,3]){
  const p=e.transform(q,k),b=new Chess(p.fen);
  assert.deepEqual(e.transform(p,k),q);
  assert(p.steps.at(-1)[1]);
@@ -50,7 +50,7 @@ console.log(bank.length,'positions',plies,'plies across all reflections');
 
 // Exercise the same session transitions as switching between study and a test.
 const sessions=vm.createContext({EndgameData:bank,saved:{},remember(){},render(){}});
-vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,move,hub,inTraining}','return {start,eligible,schedule,readyMoves,reviewForecast,reviewQueue}'),sessions);
+vm.runInContext(fs.readFileSync('ui/endgames.js','utf8').replace('return {open,view,transform,','return {start,eligible,schedule,readyMoves,reviewForecast,reviewQueue,open,view,transform,'),sessions);
 const api=vm.runInContext('Endgames',sessions);
 const [q,next]=bank;
 api.start([q,next],'learn');
@@ -80,7 +80,7 @@ assert.equal(lessonCount,new Set(bank.map(q=>q.group)).size);
 assert(strings.size>=50);
 console.log(strings.size,'localized rows including',lessonCount,'lessons in nine languages');
 const exposed=vm.createContext({Chess,EndgameData:bank,language:0});
-vm.runInContext(source.replace('return {open,view,transform,move,hub,inTraining}','return {catalog,partners,pawnPlan,caption,bnNote}'),exposed);
+vm.runInContext(source.replace('return {open,view,transform,','return {catalog,partners,pawnPlan,caption,bnNote,open,view,transform,'),exposed);
 const course=vm.runInContext('Endgames',exposed),items=course.catalog();
 assert.equal(items.length,806);
 assert.equal(new Set(items.map(x=>x.id)).size,items.length);
@@ -91,7 +91,7 @@ for(const [id,twin] of course.partners){
  assert.equal(items[ix].fen.split(' ')[0],twin.fen.split(' ')[0]);
  assert.notEqual(items[ix].fen.split(' ')[1],twin.fen.split(' ')[1]);
 }
-for(const original of items.filter(x=>x.group==='one'))for(const k of [0,2,3]){
+for(const original of items.filter(x=>x.group==='one'))for(const k of [0,1,2,3]){
  const q=e.transform(original,k);
  if(q.id==='894356b510ef'){
   const pos=new Chess(q.fen);
