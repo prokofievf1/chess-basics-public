@@ -387,3 +387,18 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
  #course.ac-workspace .ac-layout{display:grid;grid-template-columns:minmax(0,1fr)}
  #course.ac-workspace .ac-layout .reader-grid{height:auto;min-height:0}
 }
+.opening-options{width:min(500px,94vw);max-height:86dvh;box-sizing:border-box;padding:0;border:1px solid var(--directory-line);border-radius:16px;background:var(--surface);color:var(--directory-text);box-shadow:0 12px 45px #06183230}
+.opening-options[open]{display:flex;flex-direction:column}
+.opening-options::backdrop{background:#0b152674}
+.opening-options .ac-option-tabs,.opening-options footer{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:14px 20px}
+.opening-options .ac-option-tabs{padding-bottom:0;border-bottom:1px solid var(--directory-line)}
+.opening-options button.ac-pref-tab,.opening-options button.ac-options-close{padding:14px 10px;font-size:15px;line-height:1.2;background:none;color:inherit;border:0;border-bottom:3px solid transparent;text-transform:none;text-shadow:none;box-shadow:none}
+.opening-options button.ac-pref-tab[aria-pressed=true]{border-color:#5593ef;color:var(--accent)}
+.opening-options button.ac-options-close{margin-left:auto;font-size:22px}
+.opening-options section{padding:0 22px;overflow:auto;overscroll-behavior:contain}
+.opening-options label{display:flex;min-height:56px;gap:16px;justify-content:space-between;align-items:center;padding:12px 0;font-weight:600;line-height:1.4}
+.opening-options select{font:inherit;font-weight:400;padding:8px;color:inherit;background:var(--surface);border:1px solid var(--directory-line);border-radius:5px;max-width:52%;min-width:72px}
+.opening-options input[type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:#2469ce}
+.opening-options footer{justify-content:flex-end;border-top:1px solid var(--directory-line)}
+#course .ac-context .ac-preferences{width:36px;min-height:40px;padding:0;font-size:21px;color:var(--directory-muted);background:none;box-shadow:none;border:0;flex-shrink:0}
+@media(max-width:480px){.opening-options .ac-option-tabs,.opening-options footer{padding-inline:10px}.opening-options section{padding-inline:14px}.opening-options button.ac-pref-tab{font-size:14px;padding-inline:5px}}

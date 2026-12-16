@@ -473,7 +473,7 @@ const Openings=(()=>{
    if(dirtyLesson&&(dirtyLesson.book!==book||dirtyLesson.route!==s.item.key))flushLesson();
    dirtyLesson={book,route:s.item.key};
    const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro}=s;
-   const snapshot={kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
+   const snapshot={demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
      line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
      firstPass:[...s.firstPass],streak:[...s.streak]};
@@ -538,6 +538,7 @@ const Openings=(()=>{
  function library(){
    if(!lesson&&!adding)takePractice();
    clearTimeout(reviewTimer);historyBoard?.destroy();historyBoard=null;
+   const prefs=OpeningOptions.settings();
    const T=tr,lib=T('我的课程','我的課程','My courses'),learn=T('学习新路线','學習新路線','Learn new lines'),daily=T('到期复习','到期複習','Due review'),again=T('提前复习','提前複習','Practice again'),read=T('读谱','讀譜','Read'),back=T('返回','返回','Back'),nextText=T('下一步','下一步','Next'),finish=T('完成','完成','Done');
    const btn=(s,f,on=false)=>button(s,f,on?'button':'obbtn'),div=(c,...kids)=>{const a=make('div',c);a.append(...kids);return a};
    const row=(...kids)=>div('obrow',...kids),label=x=>make('span','',x),title=x=>make('h3','',x);
@@ -648,7 +649,7 @@ const Openings=(()=>{
    function begin(x,kind,remaining=[],focus){
      const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):kind==='review'?dueSteps(x):steps(x),p=kind==='read'?0:q[0];
      if(kind!=='read'&&!q.length)return;
-     const intro=kind==='learn'&&book.guidedPreview&&(x.notes?.[0]||'').replace(/\[[^\]]*\]/g,'').trim().length>=100;
+     const intro=kind==='learn'&&book.guidedPreview&&prefs.intro&&(x.notes?.[0]||'').replace(/\[[^\]]*\]/g,'').trim().length>=100;
      lesson={item:x,kind,remaining,intro,hasIntro:intro,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),firstPass:new Map(),streak:new Map(),tip:0};show()
    }
    function train(list,r){const [x,...others]=queue(list,r);if(x)begin(x,r?'review':'learn',others)}
@@ -656,7 +657,12 @@ const Openings=(()=>{
    const difficult=T('错招重练','錯招重練','Difficult moves');
    const progress=x=>(book.progress??={})[x.key]??={};
    if(lesson){
-     const s=lesson,x=s.item,reading=s.done||s.kind==='read',b=C.board(x.line.slice(0,s.intro?0:s.p),x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[s.p];
+     const s=lesson,x=s.item,reading=s.done||s.kind==='read';
+     const demoIndex=s.guide&&s.demoIndex>=s.idx&&s.demoIndex<s.q?.length?s.demoIndex:s.idx;
+     const ply=s.intro?0:s.guide&&book.guidedPreview?s.q[demoIndex]:s.p;
+     const b=C.board(x.line.slice(0,ply),x.fen),last=b.history({verbose:true}).pop(),colour=book.side==='w'?'white':'black',expected=x.line[ply];
+     const delay={normal:850,slow:1600,fast:360}[prefs.speed]||850;
+     const quizDelay={normal:650,slow:1300,fast:300}[prefs.quiz]||650;
      checkpoint(s);
      const holder=div('course-board-holder'),panel=div('course-panel ob'),body=div('obbody');
      const group=cat.groups.get(x.name)||[],trainable=group.filter(y=>steps(y).length),finished=trainable.filter(y=>state(y).due).length;
@@ -738,12 +744,12 @@ const Openings=(()=>{
      close.title=close.textContent;close.classList.add('ac-close');
      const count=pos>=0?(pos+1)+' / '+group.length:'';
      if(count)heading.prepend(make('small','ac-location',count+'   '));
-     top.replaceChildren(header);
+     top.replaceChildren(header,OpeningOptions.control());
      panel.classList.add('ac-panel');panel.append(top,body,toolbar);
      if(!reading&&s.kind!=='probe'){
        top.append(Courses.bookControl(false,()=>{
          if(blind&&!s.correct){markForReplay();checkpoint(s)}
-         lesson={kind:'read',item:x,p:s.intro?0:s.p,remaining:[],origin:s};show()
+         lesson={kind:'read',item:x,p:ply,remaining:[],origin:s};show()
        }))
      }
      if(s.origin){
@@ -767,7 +773,7 @@ const Openings=(()=>{
            if(count<2)s.pending.add(ply)
          }
        }
-       s.tip=0;s.feedback='';s.alternate=false;s.idx++;
+       s.tip=0;s.feedback='';s.alternate=false;s.failures=0;s.idx++;
        if(s.idx>=s.q.length){
          if(s.round<s.total){s.idx=0;s.round++}
          else if(s.pending.size){s.q=[...s.pending];s.pending.clear();s.idx=0;s.retry=true}
@@ -779,7 +785,7 @@ const Openings=(()=>{
            s.done=true;show();return
          }
        }
-       s.p=s.q[s.idx];s.guide=!s.retry&&s.kind==='learn'&&s.round===1;show()
+       s.p=s.q[s.idx];s.guide=!s.retry&&s.kind==='learn'&&s.round===1&&s.idx>=(s.taught||0);show()
      }
      // Track first-pass accuracy separately from moves still needing an unaided replay.
      const independent=s.kind!=='learn'||!book.guidedPreview||s.round>1||s.total===1;
@@ -807,7 +813,7 @@ const Openings=(()=>{
            v.line[s.p]===m&&!/^\s*\?/.test(v.notes?.[s.p+1]||'')&&
            v.line.slice(0,s.p).every((move,i)=>move===x.line[i]));
          if(s.alternate)s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
-         else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
+         else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.failures=(s.failures||0)+1;s.tip=prefs.retry>=0&&s.failures>prefs.retry?2:1}
          show();return
        }
        if(independent&&!s.guide&&!s.firstPass.has(s.p))s.firstPass.set(s.p,true);
@@ -816,14 +822,14 @@ const Openings=(()=>{
      const preview=!reading&&s.guide&&(s.intro||book.guidedPreview);
      const active=!preview&&!reading&&!s.correct&&s.tip!==2;
      const legal=b.moves({verbose:true}),target=legal.find(m=>m.san===expected);
-     ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:colour,turnColor:b.turn()==='w'?'white':'black',coordinates:true,lastMove:last?[last.from,last.to]:[],check:b.isCheck(),premovable:{enabled:false},autoCastle:false,movable:{free:false,color:active?colour:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
+     ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:colour,turnColor:b.turn()==='w'?'white':'black',coordinates:saved.coordinates!=='hide',lastMove:last?[last.from,last.to]:[],check:b.isCheck(),premovable:{enabled:false},autoCastle:false,movable:{free:false,showDests:prefs.dots,color:active?colour:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
        const options=legal.filter(m=>m.from===from&&m.to===to);
        if(options.length===1)return answer(options[0].san);
        const dlg=$('promotion');dlg.replaceChildren(...options.map(m=>btn(m.san,()=>{dlg.close();answer(m.san)})));dlg.showModal()
      }}}});
      const shapes=[];
      if(active&&target&&(s.guide||s.tip)){
-       shapes.push({orig:target.from,dest:s.guide||s.tip>1?target.to:undefined,brush:'green'});
+       shapes.push({orig:target.from,...(s.guide||s.tip>1?{dest:target.to}:{}),brush:'green'});
        ground.setAutoShapes(shapes)
      }
      function annotatedText(text,ply){
@@ -865,7 +871,7 @@ const Openings=(()=>{
        const text=(x.notes[p]||'').replace(/\[\/course\/[0-9/]+\]/g,'').replace(/\[%(cal|csl)\s+([^\]]+)\]/gi,(_,type,marks)=>{
          for(const mark of marks.split(',')){
            const match=/^([RGBY])([a-h][1-8])([a-h][1-8])?$/.exec(mark.trim());
-           if(match&&(!reading||s.p===p))shapes.push({ply:p,orig:match[2],dest:match[3],brush:({R:'red',G:'green',B:'blue',Y:'yellow'})[match[1]]})
+           if(match&&(!reading||s.p===p))shapes.push({ply:p,orig:match[2],...(match[3]?{dest:match[3]}:{}),brush:({R:'red',G:'green',B:'blue',Y:'yellow'})[match[1]]})
          }
          return ''
        }).replace(/\[%\w+[^\]]*\]/g,'').trim();
@@ -1007,7 +1013,7 @@ const Openings=(()=>{
        const showMove=()=>{
          if(!holder.isConnected||s!==lesson)return;
          ground.set({fen:demo.fen(),turnColor:demo.turn()==='w'?'white':'black',lastMove:[m.from,m.to],check:demo.isCheck()});
-         ground.setAutoShapes(shapes.filter(mark=>mark.ply===s.p+1))
+         ground.setAutoShapes(shapes.filter(mark=>mark.ply===ply+1))
        };
        const sideLabel=c=>c==='w'?white():black();
        const moveRow=(ply,side,own)=>{
@@ -1018,22 +1024,34 @@ const Openings=(()=>{
          body.append(line);note(ply+1)
        };
        body.classList.add('ac-preview');
-       if(!s.idx&&!s.hasIntro)note(0);
-       if(last)moveRow(s.p-1,last.color,false);
-       moveRow(s.p,book.side,true);
+       if(!demoIndex&&!s.hasIntro)note(0);
+       if(last)moveRow(ply-1,last.color,false);
+       moveRow(ply,book.side,true);
        const replay=btn('↻',()=>{
          ground.set({fen:b.fen(),turnColor:colour,lastMove:last?[last.from,last.to]:[],check:b.isCheck()});
-         ground.setAutoShapes(shapes.filter(mark=>mark.ply===s.p));
-         clearTimeout(s.demoTimer);s.demoTimer=setTimeout(showMove,1100)
+         ground.setAutoShapes(shapes.filter(mark=>mark.ply===ply));
+         clearTimeout(s.demoTimer);s.demoTimer=setTimeout(showMove,delay+250)
        });
        replay.setAttribute('aria-label',t('play'));replay.classList.add('ac-replay');
-       const ask=btn(nextText+' ›',()=>{s.guide=false;show()},true);
+       const ask=btn(nextText+' ›',()=>{
+         clearTimeout(s.demoTimer);
+         if(demoIndex+1<Math.min(s.idx+prefs.chain,s.q.length))s.demoIndex=demoIndex+1;
+         else{s.guide=false;s.taught=demoIndex+1;s.demoIndex=undefined}
+         show()
+       },true);
        ask.classList.add('ac-recall');
        underBoard();toolbar.append(replay,ask);
        clearTimeout(s.demoTimer);
-       ground.setAutoShapes(shapes.filter(mark=>mark.ply===s.p));
-       if(matchMedia('(prefers-reduced-motion: reduce)').matches)showMove();
-       else s.demoTimer=setTimeout(showMove,850);
+       ground.setAutoShapes(shapes.filter(mark=>mark.ply===ply));
+       if(prefs.navigate){
+         replay.textContent='▶';replay.onclick=showMove;
+         replay.setAttribute('aria-label',OpeningOptions.word('show'));
+         if(demoIndex>s.idx){
+           const prev=btn('‹',()=>{s.demoIndex=demoIndex-1;show()});prev.classList.add('ac-replay');
+           prev.setAttribute('aria-label',basicLabel('previous'));toolbar.prepend(prev)
+         }
+       }else if(matchMedia('(prefers-reduced-motion: reduce)').matches)showMove();
+       else s.demoTimer=setTimeout(showMove,delay);
        return
      }
      if(s.kind==='probe')toolbar.append(btn(StudyCoach.t('read'),()=>{lesson=s.parent;show()},true));
@@ -1060,7 +1078,7 @@ const Openings=(()=>{
        note(s.p);
        if(s.kind!=='probe'){
          const proceed=()=>{if(holder.isConnected&&lesson===s&&s.correct){s.correct=false;advance()}};
-         if(s.kind==='learn'?book.guidedPreview:!x.notes[s.p])setTimeout(proceed,650);
+         if(s.kind==='learn'?book.guidedPreview:!x.notes[s.p])setTimeout(proceed,quizDelay);
          else toolbar.append(btn(t('next'),proceed,true))
        }
      }
