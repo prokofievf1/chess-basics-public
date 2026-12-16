@@ -1012,7 +1012,10 @@ const Openings=(()=>{
          const rect=selected.getBoundingClientRect(),bounds=body.getBoundingClientRect();
          if(rect.top<bounds.top||rect.bottom>bounds.bottom)body.scrollTop+=rect.top-bounds.top-body.clientHeight*.35;
          const prior=btn('‹',()=>explore(i-1)),after=btn('›',()=>explore(i+1));
-         prior.disabled=i===0;after.disabled=i===links.length-1;
+         // A paragraph can contain several incompatible continuations.
+         prior.disabled=links[i-1]?.sequence!==at.sequence;
+         after.disabled=links[i+1]?.sequence!==at.sequence;
+         if(prior.disabled&&after.disabled)prior.hidden=after.hidden=true;
          prior.setAttribute('aria-label',basicLabel('previous'));after.setAttribute('aria-label',basicLabel('forward'));
          const back=btn(StudyCoach.t('back'),()=>{
            const scroll=body.scrollTop;show();

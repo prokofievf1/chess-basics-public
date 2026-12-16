@@ -11,6 +11,7 @@ assert.equal(nested.notes[0][2],'main only');
 const baseLine=['e4','e5','Nf3'];
 const links=C.noteMoves('After 2.Nf3: a) 2...d6 b) 2...Nc6 3.Nc3 g6 c) 2...Nf6 3.Nc3 Bb4. Control d4. Ignore 2...Ke7# and 4.Qh5.',baseLine,null,3);
 assert.deepEqual(links.map(x=>x.move),['Nf3','d6','Nc6','Nc3','g6','Nf6','Nc3','Bb4']);
+assert.deepEqual(links.map(x=>x.sequence),[1,2,3,3,3,4,4,4]);
 assert.equal(links.at(-1).fen,C.board([...baseLine,'Nf6','Nc3','Bb4']).fen());
 assert.equal(C.noteMoves('18...Ke7',[],'4k3/8/8/8/8/8/8/4K3 b - - 0 18',0)[0].move,'Ke7');
 assert.equal(C.noteMoves('2...Nc6 3.Nc3 g6',baseLine,null,3).length,3);

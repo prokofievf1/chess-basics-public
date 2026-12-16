@@ -518,7 +518,7 @@ function OpeningCore(Chess){
     const pattern=/(?:(\d{1,3})\s*(\.{3}|…|\.)\s*|(\.{3}|…)\s*)?(O-O(?:-O)?|0-0(?:-0)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|(?:[a-h]x)?[a-h][1-8](?:=?[QRBN])?)([+#]?)([!?]{0,2})(?![\w-])/g;
     const entries=[];
     let candidates=0;
-    let branch=null,last=-1,position;
+    let branch=null,last=-1,position,sequence=0;
     for(const match of text.matchAll(pattern)){
       if(++candidates>160)break;
       if(match.index&&/[\w.]/.test(text[match.index-1]))continue;
@@ -529,6 +529,7 @@ function OpeningCore(Chess){
       if(index<0||index>=500)continue;
       if(!continued||index!==branch.length){
         if(index>line.length||index>at+1)continue;
+        sequence++;
         branch=line.slice(0,index);
         position=board(branch,fen)
       }
@@ -537,7 +538,7 @@ function OpeningCore(Chess){
       if(!actual){branch=null;continue}
       const played=position.move(actual);branch.push(actual);
       last=match.index+raw.length;
-      entries.push({start:match.index,end:last,label:raw,move:actual,fen:position.fen(),last:[played.from,played.to],check:position.isCheck()})
+      entries.push({sequence,start:match.index,end:last,label:raw,move:actual,fen:position.fen(),last:[played.from,played.to],check:position.isCheck()})
     }
     return entries
   }
