@@ -841,7 +841,7 @@ function endgameDirectory(){
 if(window.ChessCloud?.active){
   const checkProgress=()=>{if(window.__courseReady&&!document.hidden&&(endgameDirectory()||seminarDirectory()||mode==='match-review'||mode==='mistakes'))ChessCloud.sync()};
   window.addEventListener('focus',checkProgress);
-  window.addEventListener('card-sync',()=>{if(window.__courseReady&&ChessCloud.takeCards(saved))Mistakes.refresh()});
+  window.addEventListener('card-sync',()=>{if(window.__courseReady&&ChessCloud.takeCards(saved))Mistakes.receive()});
   window.addEventListener('match-sync',()=>{
     if(window.__courseReady&&ChessCloud.takeMatches(saved))GameReview.receive()
   });
@@ -884,7 +884,7 @@ function render(){
   app.scrollTop=0;
   cancelAnimationFrame(renderFrame);
   renderFrame=requestAnimationFrame(()=>{
-    fitBoard();
+    fitBoard();Mistakes.watch();
     const panel=app.querySelector('.course-panel');
     if(panel)panel.scrollTop=app.classList.contains('learn-workspace')?0:panelScroll;
     else if(panelKey.startsWith('list:'))app.scrollTop=directoryScroll.get(panelKey)??0;

@@ -311,7 +311,7 @@ const slot=s=>s.id+'-'+s.kind;
 const suspended=q=>!!data().suspended?.[q.id];
 const eligible=(q,kind)=>q&&!suspended(q)&&(kind==='review'?due(q):kind==='errors'?missed(q):kind==='learn'?!rec(q).due:true);
 const label=s=>tr(({learn:'学习|學習|Learn|Učit se|Opiskele|Изучить|Nauka|Lernen|学習',test:'再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',review:'复习|複習|Review|Opakování|Kertaus|Повторение|Powtórka|Wiederholen|復習',errors:'错步|錯步|Mistakes|Chyby|Virheet|Ошибки|Błędy|Fehler|ミス'})[s.kind]);
-function start(list,kind,keepQueue=false){
+function start(list,kind,keepQueue=false,fromHub=false){
  if(!list.length)return;
  const q=list[0],d=data();
  if(suspended(q)||kind==='review'&&!due(q))return;
@@ -324,11 +324,15 @@ function start(list,kind,keepQueue=false){
  const key=slot({id:q.id,kind});
  if(d.paused[key]){
  d.session=d.paused[key];delete d.paused[key];
- if(!keepQueue)d.session.queue=list.slice(1).map(x=>x.id);
+ if(!keepQueue){
+   d.session.queue=list.slice(1).map(x=>x.id);
+   d.session.fromHub=fromHub
+ }
  if(kind==='errors'&&!d.session.branch)d.session.ply=rec(q).errors[0];
  resume();return
  }
  d.session={id:q.id,queue:list.slice(1).map(x=>x.id),kind,k:kind==='review'?1+((rec(q).lastK??1)%3):kind==='errors'?(rec(q).lastK??1):1,round:kind==='learn'?1:3,ply:kind==='errors'?rec(q).errors[0]:q.steps.findIndex(s=>s[1]),errors:[]};
+ d.session.fromHub=fromHub;
  if(kind==='learn'){d.session.preview='intro';d.session.rounds=preferences().rounds??3;d.session.study=preferences().study??'key'}
  if(kind==='review'){d.session.pending=readyMoves(q,rec(q),Date.now());if(preferences().order==='moves')shuffle(d.session.pending);d.session.ply=d.session.pending[0]}
  resume()
@@ -472,7 +476,7 @@ function actions(items,box,hub=false){
      if(!queue.length)return render();
      if(paused)queue.sort((a,b)=>Number(b.id===paused.id)-Number(a.id===paused.id));
      if(hub){migrate(data());mode='endgames';group=null;level=levelFor(queue[0]);compactOpen=false}
-     start(queue,kind)
+     start(queue,kind,false,hub===true)
    },'button eg-'+kind);
    b.disabled=!list.length;box.append(b)
  }
@@ -487,6 +491,15 @@ function actions(items,box,hub=false){
  }
 }
 open.actions=(i,box)=>actions(catalog().filter(q=>levelFor(q)===i),box,i);
+function practicalCards(ids=Courses.list(4).flatMap(p=>pages[p])){
+ const topics=new Set(ids);
+ return Mistakes.due(1).filter(c=>topics.has(c.topic))
+}
+function beginPractical(){
+ const ids=Courses.list(4).flatMap(p=>pages[p]);
+ if(!practicalCards(ids).length)return showHub();
+ Mistakes.begin(1,ids,false,true)
+}
 function hub(box,practical=[],resumeKey=null){
  const items=catalog(),session=data().session;
  const unfinished=items.find(q=>q.id===session?.id&&!session.done&&session.kind==='learn'&&eligible(q,'learn'));
@@ -497,12 +510,12 @@ function hub(box,practical=[],resumeKey=null){
  const next=resumeKey||(selected===5&&!unfinished&&practical.find(id=>!completed(id)));
  if(next){learn.disabled=false;learn.onclick=()=>topic(next)}
  learn.textContent=label({kind:'learn'});
- if(review.disabled){
-   const ready=Mistakes.due(1).filter(c=>practical.includes(c.topic));
-   if(ready.length){
-     review.disabled=false;review.textContent=label({kind:'review'})+' · '+ready.length;
-     review.onclick=()=>Mistakes.begin(1,practical)
-   }
+ const count=items.filter(q=>eligible(q,'review')).length;
+ const extra=practicalCards(practical).length;
+ if(extra){
+   review.disabled=false;
+   review.textContent=label({kind:'review'})+' · '+(count+extra);
+   if(!count)review.onclick=beginPractical
  }
 }
 const readingLabel='图解|圖解|Illustrated guide|Průvodce|Kuvaopas|Разбор|Objaśnienia|Erklärung|図解';
@@ -1113,7 +1126,12 @@ function train(){
  },'button button-empty eg-twin');
  if(rest[0]===twin)controls.append(swap);else panel.append(swap)
  }
- if(rest.length&&(rest[0]!==twin||s.kind!=='learn'))controls.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>start(rest,s.afterRetry||s.kind),'button eg-next-line'));
+ if(rest.length&&(rest[0]!==twin||s.kind!=='learn'))controls.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>start(rest,s.afterRetry||s.kind,false,s.fromHub),'button eg-next-line'));
+ if(!rest.length&&s.fromHub&&(s.afterRetry||s.kind)==='review'){
+   const n=practicalCards().length;
+   if(n)controls.append(button(label({kind:'review'})+' · '+n,beginPractical,'button eg-next-line eg-practical'));
+   else controls.append(button(Studio.home(),showHub,'button eg-next-line eg-home'))
+ }
  if(missed(q)&&s.kind!=='test')controls.prepend(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
  if(missed(q))panel.append(repeat);else controls.prepend(repeat)
  }

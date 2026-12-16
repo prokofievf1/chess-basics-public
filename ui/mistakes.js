@@ -5,7 +5,7 @@ const Mistakes=(()=>{
  const all=()=>Object.values(saved.mistakeCards||{});
  const due=(i=-1)=>all().filter(c=>(i<0||c.source===i)&&c.streak<5&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
  const wait=[0,4,24,72,168];
- let toResults=false,queue=[],index=0,passed=null,notice='',hint=0,mistakes=[];
+ let toHub=false,toResults=false,queue=[],index=0,passed=null,notice='',hint=0,mistakes=[];
  function put(source,fen,moves,extra={},seed=false){
    if(!fen||!moves?.length&&extra.value===undefined&&!extra.drill)return;
    const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').replaceAll('.','_');
@@ -64,11 +64,22 @@ const Mistakes=(()=>{
    remember()
  }
  function reset(){notice='';passed=null;hint=0;mistakes=[]}
- function open(){toResults=false;queue=[];reset();go('mistakes')}
- function leave(){if(!toResults)return open();toResults=false;queue=[];reset();go('result')}
- function begin(i=-1,ids,fromResults=false){toResults=fromResults;queue=due(i).filter(c=>!ids||ids.includes(c.topic)).slice(0,10).map(c=>c.id);index=0;reset();go('mistakes')}
+ function open(){toHub=false;toResults=false;queue=[];reset();go('mistakes')}
+ function leave(){if(toHub){toHub=false;queue=[];reset();return showHub()}if(!toResults)return open();toResults=false;queue=[];reset();go('result')}
+ function begin(i=-1,ids,fromResults=false,fromHub=false){
+   toHub=fromHub;toResults=fromResults;
+   const topics=ids&&new Set(ids);
+   const ready=due(i).filter(c=>!topics||topics.has(c.topic));
+   queue=(topics?ready:ready.slice(0,10)).map(c=>c.id);
+   index=0;reset();go('mistakes')
+ }
  function view(){
-   if(toResults&&index>=queue.length)return leave();
+   while(!passed&&index<queue.length){
+     const card=saved.mistakeCards[queue[index]];
+     if(card&&card.streak<5&&card.due<=Date.now())break;
+     index++
+   }
+   if((toResults||toHub)&&index>=queue.length)return leave();
    if(queue.length&&index<queue.length)return train(saved.mistakeCards[queue[index]]);
    const box=Studio.directory(GameReview.title()),ready=due().length;
    if(queue.length)box.append(make('p','','✓ '+index+' / '+queue.length));
@@ -85,8 +96,24 @@ const Mistakes=(()=>{
    const gameRound=button(L('实战专项重练','實戰專項重練','Game drills','Trénink z partií','Harjoittele pelitilanteita','Задачи из партий','Zadania z partii','Aufgaben aus Partien','実戦問題'),()=>GameReview.open(true),'button button-empty');gameRound.id='game-drills';box.append(gameRound);
    badge(box)
  }
+ let nextDue;
+ const directory=()=>['hub','basics','end-shelf','volume','menu','result'].includes(mode)||(mode==='mistakes'&&$('scan-status'));
+ function watch(){
+   clearTimeout(nextDue);
+   if(!directory())return;
+   const now=Date.now();
+   let earliest=Infinity;
+   for(const c of all())if(c.streak<5&&c.due>now)earliest=Math.min(earliest,c.due);
+   if(Number.isFinite(earliest))nextDue=setTimeout(()=>{
+     if(directory())render()
+   },Math.min(2147483647,earliest-now+40))
+ }
+ function receive(){
+   if(directory())render();
+   else refresh()
+ }
  function badge(box){
-   const msg=make('p','scan-status');msg.id='scan-status';msg.setAttribute('role','status');box.append(msg);refresh()
+   const msg=make('p','scan-status');msg.id='scan-status';msg.setAttribute('role','status');box.append(msg);app.dataset.due=String(due().length);refresh()
  }
  function refresh(){
    if(mode==='mistakes'&&!queue.length&&$('scan-status')&&app.dataset.due!==String(due().length)){app.dataset.due=String(due().length);render();return}
@@ -205,5 +232,5 @@ const Mistakes=(()=>{
    }
  }
  setInterval(()=>{if(window.__courseReady&&['hub','mistakes'].includes(mode))refresh()},30000);
- return {seed,begin,lesson,tactic,games,put,open,view,refresh,badge,due,schedule}
+ return {seed,begin,lesson,tactic,games,put,open,view,refresh,badge,due,schedule,watch,receive}
 })();
