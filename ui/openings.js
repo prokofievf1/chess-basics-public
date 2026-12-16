@@ -883,8 +883,34 @@ const Openings=(()=>{
      toggleMenu.title=lineText;toggleMenu.textContent='☰';
      const close=header.lastElementChild;close.setAttribute('aria-label',close.textContent);
      close.title=close.textContent;close.classList.add('ac-close');
-     const count=pos>=0?(pos+1)+' / '+group.length:'';
+     const count=pos>=0&&group.length>1?(pos+1)+' / '+group.length:'';
      if(count)heading.prepend(make('small','ac-location',count+'   '));
+     // Keep the board fixed while letting touch users read a truncated heading.
+     const measureTitle=()=>{
+       if(heading.getAttribute('aria-expanded')==='true')return;
+       if(heading.scrollHeight>heading.clientHeight+1){
+         heading.tabIndex=0;
+         heading.setAttribute('role','button');
+         heading.setAttribute('aria-expanded','false')
+       }else for(const attr of ['tabindex','aria-expanded','role'])heading.removeAttribute(attr)
+     };
+     const toggleTitle=()=>{
+       if(!heading.hasAttribute('aria-expanded'))return;
+       const expand=heading.getAttribute('aria-expanded')!=='true';
+       heading.setAttribute('aria-expanded',String(expand));
+       if(!expand)heading.scrollTop=0
+     };
+     heading.onclick=toggleTitle;
+     heading.onkeydown=e=>{
+       if(e.key==='Enter'||e.key===' '||e.key==='Escape'&&heading.getAttribute('aria-expanded')==='true'){
+         e.preventDefault();toggleTitle()
+       }
+     };
+     heading.onblur=()=>{if(heading.getAttribute('aria-expanded')==='true')toggleTitle()};
+     const titleObserver=new ResizeObserver(()=>{
+       if(!heading.isConnected)titleObserver.disconnect();else measureTitle()
+     });
+     titleObserver.observe(heading);
      top.replaceChildren(header,OpeningOptions.control());
      panel.classList.add('ac-panel');panel.append(top,body,toolbar);
      if(!reading&&s.kind!=='probe'){

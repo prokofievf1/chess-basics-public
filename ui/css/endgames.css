@@ -365,7 +365,9 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 #course.ac-workspace .ac-panel .ac-context{padding:3px 6px;gap:4px;flex-shrink:0}
 #course.ac-workspace .ac-header{padding:0;gap:6px;flex:1;min-width:0;margin:0;flex-wrap:nowrap}
 #course.ac-workspace .ac-header h3{font-size:16px;font-weight:650;line-height:1.35;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#course .ac-location{display:block;color:var(--directory-muted);font-size:12px;font-weight:500;line-height:1.45}
+#course.ac-workspace .ac-header h3[aria-expanded]{cursor:pointer}
+#course.ac-workspace .ac-header h3[aria-expanded=true]{display:block;max-height:clamp(58px,15vh,112px);overflow-y:auto;white-space:normal}
+#course .ac-location{display:inline;color:var(--directory-muted);font-size:12px;font-weight:500;line-height:1.45}
 #course.ac-workspace .ac-header button,#course .ac-menu-close{padding:0 8px;min-height:40px;border:none;box-shadow:none;background:none;color:var(--directory-muted);font-size:14px}
 #course.ac-workspace .ac-header .ac-toggle{justify-content:center;min-width:38px;font-size:19px}
 #course .ac-menu-close{display:none}
