@@ -80,7 +80,7 @@ assert.equal(lessonCount,new Set(bank.map(q=>q.group)).size);
 assert(strings.size>=50);
 console.log(strings.size,'localized rows including',lessonCount,'lessons in nine languages');
 const exposed=vm.createContext({Chess,EndgameData:bank,language:0});
-vm.runInContext(source.replace('return {open,view,transform,','return {catalog,partners,pawnPlan,caption,bnNote,open,view,transform,'),exposed);
+vm.runInContext(source.replace('return {open,view,transform,','return {catalog,partners,pawnPlan,caption,bnNote,rookGeometry,rookExplanation,open,view,transform,'),exposed);
 const course=vm.runInContext('Endgames',exposed),items=course.catalog();
 assert.equal(items.length,806);
 assert.equal(new Set(items.map(x=>x.id)).size,items.length);
@@ -107,6 +107,40 @@ for(const original of items.filter(x=>x.group==='one'))for(const k of [0,1,2,3])
 }
 console.log('PASS paired positions, promotion, nine-language pawn plans');
 
+const rookItems=items.filter(q=>q.group==='rookPawn');
+assert.equal(rookItems.length,136);
+let diagrams=0,corners=0;
+for(const raw of rookItems)for(const k of [0,1,2,3]){
+ const q=e.transform(raw,k),b=new Chess(q.fen);
+ const start=course.rookGeometry(b);
+ assert(start);
+ if(start.corner){
+   corners++;
+   exposed.language=2;
+   assert(!course.caption(q).includes('Lucena'));
+   if(start.theme==='corner')assert(course.rookExplanation(q,b).includes(start.exit))
+ }
+ for(const [u] of q.steps){
+   const g=course.rookGeometry(b);
+   if(g){
+     diagrams++;
+     if(g.side||g.rear){
+       assert(b.isCheck(),q.id);
+       assert.equal(g.space,Math.max(Math.abs(g.v.charCodeAt(0)-g.a.charCodeAt(0)),Math.abs(g.v[1]-g.a[1]))-1)
+     }
+     for(let l=0;l<9;l++){
+       exposed.language=l;
+       const text=course.rookExplanation(q,b);
+       assert(text&&!/undefined|NaN|[{}]/.test(text),q.id+' '+text);
+       if(g.theme==='corner')assert(text.includes(g.exit));
+       if(g.side)assert(text.includes(g.v)&&text.includes(g.a)&&text.includes(String(g.space)))
+     }
+   }
+   e.move(b,u)
+ }
+}
+assert(corners>=24);
+console.log('PASS',diagrams,'rook diagrams in nine languages,',corners,'corner starts');
 assert(!items.some(x=>x.group==='RR'));
 const bn=items.filter(x=>x.group==='BN');
 assert.equal(bn.length,17);

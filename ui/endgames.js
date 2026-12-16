@@ -95,6 +95,7 @@ function keySquareContext(q,b){
  return d.targets.map(orig=>({orig,brush:Math.abs(orig.charCodeAt(0)-guard.square.charCodeAt(0))<=1&&Math.abs(orig[1]-guard.square[1])<=1?'red':'blue'}))
 }
 function sideLineNote(q,b,m){
+ if(q.group==='rookPawn'){const note=rookExplanation(q,b);if(note)return note}
  if(b.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
  if(q.group==='one'&&pawnDiagram(b)){
    const d=pawnDiagram(b);
@@ -237,7 +238,71 @@ const motifs={
  two:'两兵对一兵的升变竞赛|兩兵對一兵的升變競賽|Promotion race with two pawns against one|Závod dvou pěšců proti jednomu|Kahden sotilaan kilpailu yhtä vastaan|Пешечная гонка два против одного|Wyścig dwóch pionów przeciw jednemu|Bauernrennen zwei gegen einen|２対１のポーンレース',
  rook:'车对后的防守|車對后的防守|Defending a rook against a queen|Obrana věží proti dámě|Torni puolustaa daamia vastaan|Защита ладьёй против ферзя|Obrona wieżą przeciw hetmanowi|Turmverteidigung gegen die Dame|クイーンに対するルークの守り'
 };
+// Classify the displayed board, independently of the original curriculum level.
+const rookTopics={
+ corner:'边兵与困在角落的王|邊兵與困在角落的王|Releasing the king in the corner|Krajní pěšec a král v rohu|Reunasotilas ja kuningas kulmassa|Крайняя пешка и король в углу|Skrajny pion i król w rogu|Randbauer und König in der Ecke|端ポーンと隅のキング',
+ cut:'车切断守王|車切斷守王|Cutting off the defending king|Odříznutí bránícího krále|Puolustavan kuninkaan katkaisu|Отсечение короля|Odcięcie króla|Den König abschneiden|守備側のキングを遮る',
+ side:'侧面将军的距离|側面將軍的距離|Distance for side checks|Vzdálenost při šachu z boku|Sivushakkien etäisyys|Дистанция боковых шахов|Odległość przy bocznych szachach|Abstand beim Seitenschach|横からのチェックの距離',
+ back:'兵后将军|兵後將軍|Checks from behind|Šachy zezadu|Shakit takaa|Шахи с тыла|Szachy od tyłu|Schachs von hinten|後方からのチェック',
+ front:'正面防守|正面防守|Frontal defence|Čelní obrana|Puolustus edestä|Фронтальная защита|Obrona frontalna|Frontalverteidigung|正面からの守り',
+ edge:'边兵的升变路线|邊兵的升變路線|The rook pawn’s path|Cesta krajního pěšce|Reunasotilaan reitti|Путь крайней пешки|Droga skrajnego pionka|Der Weg des Randbauern|端ポーンの進路',
+ target:'进攻孤兵|進攻孤兵|Attacking the lone pawn|Útok na jediného pěšce|Hyökkäys ainoaan sotilaaseen|Атака на пешку|Atak na jedynego pionka|Angriff auf den letzten Bauern|残ったポーンを狙う',
+ escort:'王车协同推进|王車協同推進|King and rook coordination|Souhra krále a věže|Kuninkaan ja tornin yhteistyö|Взаимодействие короля и ладьи|Współpraca króla i wieży|Zusammenspiel von König und Turm|キングとルークの連携'
+};
+function rookGeometry(b){
+ const pieces=b.board().flat().filter(Boolean),pawn=pieces.find(p=>p.type==='p');
+ if(!pawn||pieces.length!==5)return null;
+ const find=(type,own)=>pieces.find(p=>p.type===type&&(p.color===pawn.color)===own)?.square;
+ const a=find('k',true),d=find('k',false),r=find('r',true),v=find('r',false);
+ if(!a||!d||!r||!v)return null;
+ const p=pawn.square,x=s=>s.charCodeAt(0)-97,y=s=>pawn.color==='w'?+s[1]:9-s[1];
+ const edge=x(p)===0||x(p)===7;
+ const to=p[0]+(pawn.color==='w'?'8':'1');
+ const between=(n,u,w)=>Math.min(u,w)<n&&n<Math.max(u,w);
+ const ray=(from,t)=>from[0]===t[0]? !pieces.some(z=>z.square[0]===t[0]&&between(y(z.square),y(from),y(t))):
+ from[1]===t[1]&&!pieces.some(z=>z.square[1]===t[1]&&between(x(z.square),x(from),x(t)));
+ const side=ray(v,a)&&v[1]===a[1];
+ const rear=ray(v,a)&&y(v)<y(a);
+ const cut=between(x(r),x(p),x(d))&&ray(r,r[0]+d[1]);
+ const under=ray(v,p);
+ const space=Math.max(Math.abs(x(v)-x(a)),Math.abs(y(v)-y(a)))-1;
+ const front=under&&y(v)>y(p);
+ const corner=edge&&a===to;
+ const rank=y(p),kingRank=y(a);
+ return {a,d,r,v,p,to,space,rank,kingRank,edge,corner,side,rear,cut,under,front,
+  exit:(p[0]==='a'?'b':'g')+to[1],
+  theme:side?'side':rear?'back':corner?'corner':front?'front':under?'target':cut?'cut':edge?'edge':'escort'}
+}
+function rookSubject(q){
+ const g=rookGeometry(new Chess(q.fen)),tag=conceptFor(q);
+ if(!g)return tr(concepts.rookPawn);
+ if(tag==='philidor'||tag==='shortside'||tag==='vancura'&&g.edge||tag==='lucena'&&!g.edge&&g.rank===7&&g.a===g.to)return tr(concepts[tag]);
+ return tr(rookTopics[g.theme])
+}
+const rookNotes={
+ corner:'兵在 {p}，自己的王占着 {to}。先看守车能否封住 {exit} 这一侧。攻车若要赶走它，守王从 {d} 赶来要几步？|兵在 {p}，自己的王佔著 {to}。先看守車能否封住 {exit} 這一側。攻車若要趕走它，守王從 {d} 趕來要幾步？|The king blocks its own pawn on {p}. Can the defending rook seal the exit on the {exit} side? Count how fast the king on {d} can arrive while the attacking rook tries to free {to}.|Král překáží pěšci {p}. Může věž uzavřít únik přes {exit}? Kolik času má král z {d}, než se uvolní {to}?|Kuningas on sotilaan {p} tiellä. Voiko torni sulkea tien ruudun {exit} kautta? Ehtiikö kuningas ruudusta {d} ajoissa ennen kuin {to} vapautuu?|Король мешает своей пешке {p}. Сможет ли ладья перекрыть выход через {exit}? Успеет ли король с {d} подойти, пока соперник освобождает {to}?|Król blokuje własnego pionka {p}. Czy wieża zamknie wyjście przez {exit}? Ile czasu ma król z {d}, zanim zwolni się {to}?|Der König blockiert den eigenen Bauern {p}. Kann der Turm den Ausgang über {exit} sperren? Wie schnell kommt der König von {d} heran, während der Gegner {to} räumt?|キングが味方の{p}のポーンを塞いでいます。守備側のルークは{exit}側の出口を封じられますか？{to}が空くまでに{d}のキングが間に合うか数えましょう。',
+ side:'{v} 的车从侧面将军，和 {a} 的王之间有 {space} 个空格。王若迎着车走，车能否继续将军而不被吃？再检查王能否躲到兵后。|{v} 的車從側面將軍，和 {a} 的王之間有 {space} 個空格。王若迎著車走，車能否繼續將軍而不被吃？再檢查王能否躲到兵後。|The rook on {v} checks from the side. Empty squares to the king on {a} — {space}. Can it keep checking safely if the king approaches? Look for shelter behind the pawn.|Věž na {v} šachuje z boku. Počet volných polí ke králi na {a} je {space}. Lze dál šachovat, když se král přiblíží? Hledejte úkryt za pěšcem.|Torni ruudussa {v} shakkaa sivulta. Tyhjiä ruutuja kuninkaaseen {a} on {space}. Voiko shakittamista jatkaa kuninkaan lähestyessä? Etsi suojaa sotilaan takaa.|Ладья с {v} даёт шах сбоку. Пустых полей до короля {a} — {space}. Можно ли безопасно продолжать шахи при сближении? Проверьте укрытие за пешкой.|Wieża z {v} szachuje z boku. Liczba wolnych pól do króla na {a} to {space}. Czy można dalej bezpiecznie szachować, gdy król się zbliży? Poszukaj osłony za pionkiem.|Der Turm auf {v} gibt seitlich Schach. Freie Felder zum König auf {a} — {space}. Kann der Turm bei Annäherung weiter sicher Schach geben? Prüfe den Schutz hinter dem Bauern.|{v}のルークが横からチェック。{a}のキングとの間は{space}マスです。キングが近づいても安全にチェックを続けられますか？ポーンの陰も確認しましょう。',
+ back:'守车从 {v} 在后方将军。攻王往兵旁靠时，检查 {r} 的车能否插到将军线上挡住下一将。|守車從 {v} 在後方將軍。攻王往兵旁靠時，檢查 {r} 的車能否插到將軍線上擋住下一將。|The rook checks from behind on {v}. As the king approaches its pawn, can the rook on {r} interpose against the next check?|Věž z {v} šachuje zezadu. Může věž z {r} při návratu krále k pěšci krýt další šach?|Torni shakkaa takaa ruudusta {v}. Voiko torni ruudusta {r} estää seuraavan shakin kuninkaan lähestyessä sotilasta?|Ладья с {v} шахует с тыла. Когда король подойдёт к пешке, сможет ли ладья с {r} закрыться от следующего шаха?|Wieża z {v} szachuje od tyłu. Czy wieża z {r} zasłoni kolejnego szacha, gdy król zbliży się do pionka?|Der Turm gibt von {v} aus Schach von hinten. Kann der Turm auf {r} den nächsten Schachstrahl unterbrechen, wenn der König zum Bauern geht?|{v}から後方チェック。キングがポーンに近づくとき、{r}のルークは次のチェックに合駒できますか？',
+ cut:'{r} 的车隔在守王 {d} 和兵 {p} 之间。调车之前，先算守王能否趁机靠近升变格 {to}。|{r} 的車隔在守王 {d} 和兵 {p} 之間。調車之前，先算守王能否趁機靠近升變格 {to}。|The rook on {r} separates the king on {d} from the pawn on {p}. Before moving the rook, check whether this lets the king approach {to}.|Věž {r} odděluje krále {d} od pěšce {p}. Než věží uhnete, ověřte, zda se král nedostane blíž k {to}.|Torni {r} erottaa kuninkaan {d} sotilaasta {p}. Pääseekö kuningas lähemmäs ruutua {to}, jos torni siirtyy?|Ладья с {r} отрезает короля {d} от пешки {p}. Не позволит ли ход ладьёй королю приблизиться к {to}?|Wieża {r} odcina króla {d} od pionka {p}. Czy po jej odejściu król zbliży się do {to}?|Der Turm auf {r} schneidet den König auf {d} vom Bauern {p} ab. Kann der König näher an {to} heran, wenn der Turm zieht?|{r}のルークが{d}のキングを{p}のポーンから切り離しています。ルークを動かすとキングは{to}に近づけますか？',
+ target:'守车在 {v} 瞄准 {p} 兵。先找出谁在护兵，再算护兵的棋子若离开，对方吃兵后会不会丢车。|守車在 {v} 瞄準 {p} 兵。先找出誰在護兵，再算護兵的棋子若離開，對方吃兵後會不會丟車。|The rook on {v} attacks the pawn on {p}. Who protects it? If the defender moves away, can the rook take the pawn without being lost in return?|Věž na {v} napadá pěšce na {p}. Kdo ho kryje? Lze po odchodu ochránce pěšce sebrat bez ztráty věže?|Torni {v} uhkaa sotilasta {p}. Kuka sitä suojaa? Voiko sotilaan lyödä turvallisesti suojauksen poistuttua?|Ладья с {v} атакует пешку {p}. Кто её защищает? Если эта фигура уйдёт, можно ли взять пешку без потери ладьи?|Wieża z {v} atakuje pionka na {p}. Kto go broni? Czy po odejściu obrońcy można zbić pionka bez straty wieży?|Der Turm auf {v} greift den Bauern auf {p} an. Wer deckt ihn? Kann der Turm nach dem Wegzug des Verteidigers gefahrlos schlagen?|{v}のルークが{p}のポーンを狙います。誰が守っていますか？守りの駒が動いたら、ルークを失わずに取れますか？',
+ front:'守车从 {v} 正面盯住 {p} 兵。攻王靠近时，检查守车还能后退多远，能否转到侧面将军。|守車從 {v} 正面盯住 {p} 兵。攻王靠近時，檢查守車還能後退多遠，能否轉到側面將軍。|The rook on {v} faces the pawn on {p}. As the attacking king approaches, how far can the rook retreat? Can it switch to side checks?|Věž z {v} stojí proti pěšci {p}. Kam může ustoupit při příchodu krále? Může přejít k šachům z boku?|Torni {v} on sotilaan {p} edessä. Kuinka kauas torni pääsee perääntymään kuninkaan lähestyessä? Voiko se shakata sivulta?|Ладья с {v} стоит перед пешкой {p}. Как далеко она может отступить при приближении короля? Возможен ли переход к боковым шахам?|Wieża z {v} stoi przed pionkiem {p}. Jak daleko może się cofnąć, gdy podejdzie król? Czy może szachować z boku?|Der Turm auf {v} steht vor dem Bauern {p}. Wie weit kann er vor dem König zurückweichen? Kann er zum Seitenschach übergehen?|{v}のルークが{p}のポーンの正面にいます。相手のキングが近づいたら、どこまで下がれますか？横からのチェックに切り替えられますか？',
+ escort:'兵要到 {to}。先看守车从 {v} 能在哪里将军，再找攻王从 {a} 靠近兵的安全路线。|兵要到 {to}。先看守車從 {v} 能在哪裡將軍，再找攻王從 {a} 靠近兵的安全路線。|The pawn is heading for {to}. Where can the rook on {v} give check? Find a safe route from {a} to support the pawn.|Pěšec míří na {to}. Odkud může věž z {v} šachovat? Najděte bezpečnou cestu z {a} k pěšci.|Sotilas pyrkii ruutuun {to}. Mistä torni {v} voi shakata? Etsi turvallinen reitti ruudusta {a} sotilaan tueksi.|Пешка идёт на {to}. Откуда может шаховать ладья с {v}? Найдите безопасный путь от {a} к пешке.|Pion zmierza na {to}. Skąd może szachować wieża z {v}? Znajdź bezpieczną drogę z {a} do pionka.|Der Bauer will nach {to}. Wo kann der Turm von {v} aus Schach geben? Finde einen sicheren Weg von {a} zum Bauern.|ポーンの目標は{to}。{v}のルークはどこからチェックできますか？{a}からポーンを支える安全な道を探しましょう。'
+};
+function rookExplanation(q,b){
+ if(b.isCheckmate())return StudyCoach.t('mate');
+ if(b.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
+ const g=rookGeometry(b);
+ if(!g)return b.isInsufficientMaterial()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):null;
+ const tag=conceptFor(q);
+ const lead=tr(rookNotes[g.theme]||rookNotes.escort).replace(/\{(\w+)\}/g,(_,k)=>g[k]);
+ if(g.corner||g.side||g.rear)return lead;
+ if(tag==='philidor'&&g.rank<=6&&g.kingRank<=5)return lead+' '+tr(notes.philidor);
+ if(tag==='lucena'&&!g.edge&&g.rank===7&&g.a===g.to&&g.cut)return lead+' '+tr(notes.lucena);
+ if(tag==='vancura'&&g.edge&&g.rank===6&&g.under&&g.p[1]===g.v[1])return lead+' '+tr(notes.vancura);
+ return lead
+}
 function subject(q){
+ if(q.group==='rookPawn')return rookSubject(q);
  if(q.group==='BN')return tr(q.unit!=null?bnUnits[q.unit][0]:bnTests[bnIndex(q)]);
  if(q.group==='one')return pawnPlan(q).label.replace(/ · [a-h][1-8](?= · |$)/,'');
  const key=conceptFor(q);
@@ -811,6 +876,7 @@ function attemptSteps(q,s){
  return steps
 }
 function theory(q,at,k,position){
+ if(q.group==='rookPawn'&&position)return rookExplanation(q,position)||tr(lessons[q.group],9);
  if(q.group==='one'&&position)return pawnExplanation(q,position);
  return q.group==='BN'?bnNote(q,at,k):q.group==='one'?pawnPlan(q).text:notes[conceptFor(q)]?tr(notes[conceptFor(q)]):tr(lessons[q.group],9)
 }
