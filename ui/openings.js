@@ -430,7 +430,7 @@ const Openings=(()=>{
      if(!groups.has(name))groups.set(name,[]);
      const section=groups.get(name);
      for(const [v,part] of [c,...(b.includeBranches?c.variations||[]:[])].entries()){
-       const sig=part.line.join(' '),unique=(c.fen||'')+'\n'+name+'\n'+sig+'\n'+JSON.stringify(part.notes);
+       const sig=part.line.join(' '),unique=(c.fen||c.diagram||'')+'\n'+name+'\n'+sig+'\n'+JSON.stringify(part.notes);
        if(seen.has(unique))continue;
        seen.add(unique);
        const moves=[],all=[];
@@ -444,7 +444,7 @@ const Openings=(()=>{
          if(p%2===((c.fen?.split(' ')[1]||'w')===b.side?0:1)){all.push(p);if(isNew)moves.push(p)}
        })};
        if(v)branches.push(assign);else assign();
-       const item={article:!!c.article,fen:c.fen,key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
+       const item={diagram:c.article&&C.validDiagram(c.diagram)?c.diagram:null,article:!!c.article,fen:c.fen,key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
        lines.push(item);section.push(item)
      }
    }
@@ -650,6 +650,7 @@ const Openings=(()=>{
          if(reason==='main line only')return prefix+L('仅保留主线','僅保留主線','Only the main line was kept','Zachována jen hlavní varianta','Vain pääjatko säilytettiin','Сохранён только главный вариант','Zachowano tylko wariant główny','Nur Hauptvariante übernommen','本譜のみ保存しました');
          if(reason==='PGN …')return prefix+L('原文不完整，已保留可读部分','原文不完整，已保留可讀部分','Incomplete record, readable part kept','Neúplný záznam, čitelná část zachována','Vajaa tietue, luettava osa säilytettiin','Сохранена читаемая часть неполной записи','Zachowano czytelną część niepełnego zapisu','Unvollständiger Eintrag, lesbarer Teil übernommen','不完全な棋譜の読み取れる部分を保存しました');
          if(reason==='RAV'||reason==='PGN {…}')return prefix+L('已修复评注格式','已修復評註格式','Annotation formatting repaired','Formát komentáře opraven','Kommentin muotoilu korjattiin','Формат комментария исправлен','Poprawiono format komentarza','Kommentarformat korrigiert','注釈の書式を修正しました');
+         if(reason==='diagram')return prefix+L('只读局面图','唯讀局面圖','Read-only diagram','Diagram pouze ke čtení','Vain katseltava asema','Диаграмма для чтения','Diagram tylko do odczytu','Diagramm zum Lesen','閲覧専用の局面図');
          if(reason==='article-null')return prefix+L('空着演示，仅供阅读','空著示範，僅供閱讀','Null move example saved for reading','Ukázka s nulovým tahem pouze pro čtení','Nollasiirtoesimerkki vain luettavaksi','Пример с нулевым ходом только для чтения','Przykład z pustym ruchem tylko do czytania','Beispiel mit Nullzug nur zum Lesen','パスを含む例は閲覧専用です');
        if(reason==='Null move')return prefix+L('无法训练空着','無法訓練空著','Null moves cannot be trained','Nulový tah nelze trénovat','Nollasiirtoa ei voi harjoitella','Нулевой ход нельзя тренировать','Nie można ćwiczyć pustego ruchu','Nullzüge sind nicht trainierbar','パスは練習できません');
          if(!prefix)return reason;
@@ -674,7 +675,7 @@ const Openings=(()=>{
              const b=result.book;b.guidedPreview=true;if(range)b.name+=range;
              const same=x=>x.side===colour&&x.name===b.name&&x.chapters?.length===b.chapters.length&&x.chapters.every((c,i)=>{
                const y=b.chapters[i];
-               return c.fen===y.fen&&c.title===y.title&&c.line.join(' ')===y.line.join(' ')&&JSON.stringify([c.notes,c.variations])===JSON.stringify([y.notes,y.variations])
+               return c.diagram===y.diagram&&c.fen===y.fen&&c.title===y.title&&c.line.join(' ')===y.line.join(' ')&&JSON.stringify([c.notes,c.variations])===JSON.stringify([y.notes,y.variations])
              });
              if(data.books.some(same)||added.some(same)){failed.push(prefix+' · '+T('已存在','已存在','Already imported'));continue}
              added.push(b);
@@ -919,7 +920,7 @@ const Openings=(()=>{
      const preview=!reading&&s.guide&&(s.intro||book.guidedPreview);
      const active=!preview&&!reading&&!s.correct&&s.tip!==2;
      const legal=b.moves({verbose:true}),target=legal.find(m=>m.san===expected);
-     ground=LocalChessground.Chessground(holder,{fen:b.fen(),orientation:colour,turnColor:b.turn()==='w'?'white':'black',coordinates:saved.coordinates!=='hide',lastMove:last?[last.from,last.to]:[],check:b.isCheck(),premovable:{enabled:false},autoCastle:false,movable:{free:false,showDests:prefs.dots,color:active?colour:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
+     ground=LocalChessground.Chessground(holder,{fen:x.diagram||b.fen(),viewOnly:!!x.diagram,orientation:colour,turnColor:b.turn()==='w'?'white':'black',coordinates:saved.coordinates!=='hide',lastMove:last?[last.from,last.to]:[],check:b.isCheck(),premovable:{enabled:false},autoCastle:false,movable:{free:false,showDests:prefs.dots,color:active?colour:undefined,dests:active?legalDestinations(b):new Map(),events:{after:(from,to)=>{
        const options=legal.filter(m=>m.from===from&&m.to===to);
        if(options.length===1)return answer(options[0].san);
        const dlg=$('promotion');dlg.replaceChildren(...options.map(m=>btn(m.san,()=>{dlg.close();answer(m.san)})));dlg.showModal()
@@ -931,7 +932,7 @@ const Openings=(()=>{
      }
      function annotatedText(text,ply){
        const para=make('p','study-note');
-       const links=reading||preview?inlineMoves(x,text,ply):[];
+       const links=!x.diagram&&(reading||preview)?inlineMoves(x,text,ply):[];
        if(!links.length){para.textContent=text;return para}
        const anchors=[];
        let offset=0;
@@ -977,6 +978,7 @@ const Openings=(()=>{
      };
 
      if(x.article){
+       if(x.diagram&&!x.notes[0])body.append(title(x.title));
        note(0);
        const bar=div('reader-nav ac-article-nav');
        const list=s.articleStudy?s.remaining:group.slice(pos+1);
@@ -1431,7 +1433,7 @@ const Openings=(()=>{
          if(!shelfGroup){const n=queue(items,true).length,trainable=items.filter(y=>steps(y).length||y.article);line.append(label(trainable.length?trainable.filter(y=>state(y).due||state(y).readAt).length+' / '+trainable.length:read));if(n)line.append(btn(daily+' '+n,()=>train(items,true)))}
          else{
            line.classList.add('reader-entry');const sample=x.line.map((m,i)=>moveText(m,i,x.fen,i===0)).join(' ');
-           a.append(make('small','',(book.side==='b'?'● ':'○ ')+sample));
+           a.append(make('small','',x.article?read:(book.side==='b'?'● ':'○ ')+sample));
            if(misses(x).length&&!r.paused)line.append(btn(difficult+' · '+misses(x).length,()=>begin(x,'mistakes')));
            if(!r.paused&&steps(x).length)line.append(btn((due(x)?daily:r.due?again:learn)+' · '+(due(x)?dueSteps(x):steps(x)).length,()=>begin(x,due(x)?'review':r.due?'extra':'learn')));
            else if(!steps(x).length)line.append(btn(read,()=>begin(x,'read')));

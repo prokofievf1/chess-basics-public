@@ -47,7 +47,7 @@ function OpeningCore(Chess){
     // many course exports, which instead start with White, SetUp or FEN.
     // Some programs append the next game directly to a result or even a
     // truncated record. Require a second tag to recover a damaged boundary.
-    const raw=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\x1a\s*$/,'')
+    const raw=source.replace(/^\[Date[ \t]+([^\]\r\n\x22]+)\]$/gmi,'[Date "$1"]').replace(/^\[(PlyCount|Event|Site|White|Black|Date|FEN|Result)"/gmi,'[$1 "').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\x1a\s*$/,'')
       .replace(/([}*])(\[Event ".*"\])(?=\s*\n\2\s*\n\[Site ")/gi,'$1')
       .replace(/([^\n])(?=\[Event ".*"\]\s*\n\[(?:Site|Date|White) ")/gi,'$1\n')
       .replace(/(1-0|0-1|1\/2-1\/2|\*)(?=\[Event "[^\n]*$)/gi,'$1\n').trim();
@@ -83,12 +83,18 @@ function OpeningCore(Chess){
     if(last)parts.push(last);
     return parts
   }
+  function validDiagram(placement){
+    if(!placement||typeof placement!=='string')return false;
+    const ranks=placement.split('/');
+    return ranks.length===8&&ranks.every(rank=>/^[1-8kqrbnp]+$/i.test(rank)&&
+      Array.from(rank).reduce((n,c)=>n+(Number(c)||1),0)===8)
+  }
   function parse(raw,mainOnly=false,recover=false,options={}){
     if(raw.length>16000000)throw Error('PGN > 16 MB');
     const games=[],cache=options.cache||new Map(),standard=pos(new Chess());
     for(const chunk of splitGames(raw)){
       const tags={},lines=[],notes={},comments={},variations=[],issues=[];
-      let body=chunk.replace(/^%.*$/gm,'').replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[([\w-]+(?:[ \t]+[\w-]+)*)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
+      let body=chunk.replace(/^\x60{3}(?:pgn)?[ \t]*$/gmi,'').replace(/^%.*$/gm,'').replace(/\{[^}]*\}|\b[A-Z][a-z]+, [^{}()\n]+?(?=\{\s*\[FEN:)/g,s=>s.startsWith('{')?s:'{'+s+'}').replace(/^\s*\[([\w-]+(?:[ \t]+[\w-]+)*)\s+"(.*)"\s*\]\s*$/gm,(_,k,v)=>{tags[({event:'Event',site:'Site',white:'White',black:'Black',fen:'FEN',result:'Result'})[k.toLowerCase()]||k]=v;return ''});
       if(options.articles){
         if(/\{[^{}]*\{/.test(body)){
           const flat=repairAnnotationTail(body,true);
@@ -120,6 +126,15 @@ function OpeningCore(Chess){
         if(fields.length===4)fields.push('0','1');
         else if(fields.length===5)fields.push('1');
         if(fields.length===6&&fields[5]==='0')fields[5]='1';
+        // Teaching diagrams may deliberately omit kings, e.g. a pawn skeleton.
+        // Preserve the supplied board and prose, never create a playable FEN.
+        const diagram=fields[0];
+        if(options.articles&&validDiagram(diagram)&&(fields.length===1||!diagram.includes('k')||!diagram.includes('K'))){
+          const prose=body.replace(/\{([^}]*)\}/g,(_,s)=>'\n'+s+'\n').replace(/\s*(?:\*|0-1|1-0|1\/2-1\/2)\s*$/,'').trim();
+          delete tags.FEN;
+          games.push({diagram,tags,lines,notes,main:[],comments:prose?{0:prose}:{},ids:[],variations,issues:['diagram']});
+          continue
+        }
         tags.FEN=fields.join(' ')
       }
       const initial=tags.FEN?new Chess(tags.FEN):null,root=initial?pos(initial):standard;
@@ -190,6 +205,7 @@ function OpeningCore(Chess){
         }
         word=word.replace(/^\d+\.+|^\.+/g,'');
         if((word==='--'||word==='Z0')&&options.articles&&!branch){placeholder=true;continue}
+        if(word==='1/2')word='1/2-1/2';
         if(!word||/^(\*|1-0|0-1|1\/2-1\/2)$/.test(word)){if(word)tags.Result=word;continue}
         function truncate(reason){
           if(!recover||!branch)throw Error(reason);
@@ -352,6 +368,7 @@ function OpeningCore(Chess){
       const c={tags,line:g.main,notes:g.comments,variations:g.variations};
       if(!g.main.length)c.article=true;
       if(g.tags.FEN)c.fen=g.tags.FEN;
+      if(g.diagram)c.diagram=g.diagram;
       b.chapters.push(c);
       g.main.forEach((m,p)=>{
         const id=g.ids[p],to=g.ids[p+1];
@@ -515,6 +532,6 @@ function OpeningCore(Chess){
     record.due=reviewDate(record,selected);
     record.level=Math.min(...selected.map(p=>decisions[p]?.level??0))
   }
-  return {board,pos,readPGN,decodePGN,splitGames,previewBook,duePlies,reviewDate,intervals,schedule,noteMoves,variationIndex,teachingLimit,parse,course,importBook,graph,walk,pgn,grade};
+  return {board,pos,readPGN,decodePGN,splitGames,validDiagram,previewBook,duePlies,reviewDate,intervals,schedule,noteMoves,variationIndex,teachingLimit,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

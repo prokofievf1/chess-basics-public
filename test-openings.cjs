@@ -241,6 +241,8 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  const gallery=await C.importBook('1.e4 (1.d4) 1.e4 e5µ\n0-1\n{[%cal Ba1h8]}\n[%mdl 32768]',options);
  assert.equal(gallery.book.chapters[0].line.join(' '),'e4 e5');
  assert.deepEqual(gallery.book.chapters[0].notes,{2:'µ'});
+ const date=await C.importBook('[Event "A"]\n[Date Mojo]\n[Round "?"]\n1.e4 *',options);
+ assert.equal(date.warnings.length,0);
  const edge=await C.importBook('[Event "Intro"]\n[To Move "White"]\n\n{1} watch 2} calculate} 1. -- *\n[Event "Empty"]\n*\n[Event "Line"]\n1.e4+– e5–+ * Adams',options);
  assert.equal(edge.book.chapters.length,2);
  assert.equal(edge.book.chapters[0].notes[0],'1) watch 2) calculate');
