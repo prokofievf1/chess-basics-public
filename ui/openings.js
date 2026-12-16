@@ -599,6 +599,16 @@ const Openings=(()=>{
        indexes.forEach(el=>el.value='')
      }
      chapter.onchange=choose;
+     function showIndex(result){
+       info=result;chapter.hidden=false;
+       chapter.add(new Option(all+' · '+info.total,''));
+       const fragment=document.createDocumentFragment();
+       if(info.groups.length>1&&info.groups.length<=2000)
+         info.groups.forEach(([name,n],i)=>fragment.append(new Option((name||'—')+' · '+n,String(i))));
+       chapter.append(fragment);
+       limits.hidden=info.total===1;
+       indexes.forEach((el,i)=>{el.max=info.total;el.placeholder=i?info.total:1})
+     }
      async function inspect(){
        resetIndex();
        if(file.files.length>1||(!file.files.length&&!area.value.trim()))return;
@@ -609,14 +619,7 @@ const Openings=(()=>{
        try{
          const result=await parseFile(file.files[0],area.value,{preview:true,field:group.value,encoding:encoding.value},()=>{},signal);
          if(signal.aborted||!file.isConnected||!result.total)return;
-         info=result;chapter.hidden=false;
-         chapter.add(new Option(all+' · '+info.total,''));
-         const fragment=document.createDocumentFragment();
-         if(info.groups.length>1&&info.groups.length<=2000)
-           info.groups.forEach(([name,n],i)=>fragment.append(new Option((name||'—')+' · '+n,String(i))));
-         chapter.append(fragment);
-         limits.hidden=info.total===1;
-         indexes.forEach((el,i)=>{el.max=info.total;el.placeholder=i?info.total:1})
+         showIndex(result)
        }catch{/* Leave the regular importer available for errors and retries. */}
        finally{guard.disconnect()}
      }
@@ -732,6 +735,17 @@ const Openings=(()=>{
      },true);
      const options=make('details');
      options.append(make('summary','',T('分章与旁线','分章與旁線','Chapters and variations')),row(label(T('分章字段','分章欄位','Group chapters by')),group),row(label(encodingName),encoding),row(branches,label(T('将旁线单独列为练习','將旁線單獨列為練習','Train variations separately'))));
+     wrap.captureView=()=>({files:file.files,name:chosen.textContent,text:area.value,side:side.value,field:group.value,encoding:encoding.value,branches:branches.checked,open:options.open,info,group:chapter.value,range:indexes.map(input=>input.value)});
+     wrap.restoreView=state=>{
+       if(state.files.length)file.files=state.files;
+       chosen.textContent=state.name;area.value=state.text;side.value=state.side;
+       group.value=state.field;encoding.value=state.encoding;branches.checked=state.branches;options.open=state.open;
+       if(!state.info){inspect();return}
+       showIndex(state.info);
+       chapter.value=state.group;
+       limits.hidden=chapter.selectedIndex>0||info.total===1;
+       indexes.forEach((input,i)=>input.value=state.range[i])
+     };
      wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),picker,area,row(label(T('执棋方','執棋方','Play as')),side),options,chapter,limits,submit,status,meter,abort,details);return
    }
    const books=data.books.filter(x=>x.chapters?.length);

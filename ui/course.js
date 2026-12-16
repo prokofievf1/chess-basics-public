@@ -220,6 +220,16 @@ function toolbar(){
   applyBoardArtwork(appearanceChoices(saved));
   theme();
 }
+function refreshStudyPreferences(){
+  // Retain transient page state without putting files or preview moves into sync storage.
+  const snapshot=app.querySelector('.course-panel,.ac-import')?.captureView?.();
+  const hinted=styledPuzzle()&&hintVisible;
+  const last=styledPuzzle()&&ground?.state.lastMove;
+  render();
+  if(snapshot)app.querySelector('.course-panel,.ac-import')?.restoreView?.(snapshot);
+  if(last&&styledPuzzle()&&!wrongMove)ground.set({lastMove:last});
+  if(hinted&&styledPuzzle()&&!wrongPreview)hint()
+}
 function appearance(){
   const dialog=$('appearance-dialog');
   function setting(label,values,current,changed,display=t){
@@ -230,7 +240,7 @@ function appearance(){
       option.value=value;select.append(option);
     }
     select.value=values.includes(current)?current:values[0];
-    select.onchange=()=>{changed(select.value);remember();render();};
+    select.onchange=()=>{changed(select.value);remember();refreshStudyPreferences();};
     row.append(make('span','',coaching[label]?coachText(label):t(label)),select);
     return row;
   }
@@ -1931,7 +1941,7 @@ async function replay(limit=Infinity){
 }
 $('language').onchange=()=>{
   language=Number($('language').value);
-  saved.language=language;remember();render();
+  saved.language=language;remember();refreshStudyPreferences();
   if($('appearance-dialog').open)appearance();
 };
 $('sound').onclick=()=>{saved.moveSound=saved.moveSound!==true;remember();toolbar();};

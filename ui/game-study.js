@@ -243,6 +243,15 @@ const GameStudy=(()=>{
        focus();requestAnimationFrame(focus)
      }
    }
+   if(teaching){
+     panel.captureView=()=>({current,branch,shown,replied});
+     panel.restoreView=state=>{
+       shown=state.shown;replied=state.replied;
+       const path=state.branch;
+       if(path)path.label=path.id==='engine'?w('alternative'):w('var')+' '+(1+Number(path.id.split('_')[1]));
+       show(state.current,path)
+     }
+   }
    function tick(){
      if(!auto||!box.isConnected)return;
      if(current>=end()){show(current,branch);return}

@@ -325,6 +325,8 @@ const Courses=(()=>{
      notation.scrollTop+=active.getBoundingClientRect().top-notation.getBoundingClientRect().top-12;
      notation.scrollLeft+=active.getBoundingClientRect().left-notation.getBoundingClientRect().left-(notation.clientWidth-active.offsetWidth)/2
    }
+   panel.captureView=()=>({index:Array.from(notation.children).findIndex(n=>n.hasAttribute('aria-current'))});
+   panel.restoreView=state=>show(Math.max(0,Math.min(state.index,history.length)));
    show(readIndex===number?Math.min(puzzlePly,history.length):0)
  }
  if(typeof document!=='undefined')document.addEventListener('keydown',e=>{
