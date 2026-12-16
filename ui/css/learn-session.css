@@ -223,3 +223,6 @@
 #course .chapter-mark[data-score="10"]{color:var(--accent)}
 #course .chapter-mark:hover{border-color:var(--accent)}
 #course .chapter-mark small{font-size:12px}
+#course .chapter-question{padding:10px 14px;border-inline-start:3px solid var(--accent);line-height:1.55;background:var(--wash);margin:10px 0}
+#course .chapter-game{font:inherit;text-align:left;background:none;display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;gap:8px;cursor:pointer;line-height:1.4;border:0;border-top:1px solid var(--directory-line);color:var(--accent);text-transform:none;white-space:normal}
+#course .chapter-game:hover{text-decoration:underline}

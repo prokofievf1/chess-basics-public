@@ -376,8 +376,7 @@ const ModelLesson=(()=>{
    const show=()=>{persist();render()};
    const ask=()=>{s.help=0;s.stage='ask';show()};
    const miss=()=>{if(!s.missed.includes(index))s.missed.push(index);s.errors++;persist()};
-   const back=()=>previewLesson(key,caseIndex);
-   heading.lastElementChild.onclick=back;
+   if(!item.study)heading.insertBefore(Courses.bookControl(false,()=>previewLesson(key,caseIndex)),heading.lastElementChild);
    const retry=s.redo.length>0;
    panel.append(make('h2','',word(done?'done':retry?'retry':'title')+' · '+(index+1)+' / '+points.length),
       make('p','plan-source',item.study?.game||StrategyCourse.caption(item)));

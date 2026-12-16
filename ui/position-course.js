@@ -7,8 +7,8 @@ const StrategyCourse=(()=>{
   ['重温关键格','重溫關鍵格','Revisit key squares'],['实战决策','實戰決策','Game decisions'],
   ['复盘计划','複盤計畫','Review the plan'],['独立判断','獨立判斷','Independent decisions']
  ];
- const testTitle=['章末测验','章末測驗','Chapter test'];
- const testLaw=['先找对方的威胁，再比较候选着。','先找對方的威脅，再比較候選著。','Identify the threat, then compare the candidates.'];
+ const testTitle=['章末测验','章末測驗','Chapter test','Test kapitoly','Luvun testi','Тест по главе','Test rozdziału','Kapiteltest','章末テスト'];
+ const testLaw=['先找对方的威胁，再比较候选着。','先找對方的威脅，再比較候選著。','Identify the threat, then compare the candidates.','Určete hrozbu a porovnejte možné tahy.','Tunnista uhka ja vertaa ehdokassiirtoja.','Найдите угрозу и сравните ходы-кандидаты.','Znajdź groźbę i porównaj ruchy kandydackie.','Erkenne die Drohung und vergleiche die Kandidatenzüge.','相手の狙いを見抜き、候補手を比べます。'];
  const demos=new Map(),sets={},exam=new Set();
  function reflect(s,kind){
    return s.replace(/[a-h][1-8]/g,([file,rank])=>
@@ -276,7 +276,9 @@ eLever_27:[
        summary.append(make('strong','',text(positionBook.topics[q.strategy].title)),make('small','',group.filter(completed).length+' / '+group.length+' · '+count+text([' 题',' 題',' exercises'])));
        section.append(summary,make('p','study-theory',text(positionBook.topics[q.strategy].lesson)));
        const models=make('div','study-models');
+       for(const link of ModelLesson.links(id)){link.className='study-example chapter-game';models.append(link)}
        availableExamples(id).forEach((eg,i)=>{
+         if(i<2)return;
          const card=button('',()=>previewLesson(id,i),'study-example');
          card.append(make('span','',Studio.L('查看例局','查看例局','View game')+' '+(i+1)+' · '+caption(eg)));
          models.append(card)
