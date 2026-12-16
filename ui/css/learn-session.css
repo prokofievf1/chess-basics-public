@@ -187,3 +187,19 @@
 #course .eg-finish-actions button{padding:4px 8px;line-height:1.15;min-height:38px;flex:1}
 #course .eg-finish-actions :is(.eg-next-line,.eg-twin){background:#235bbd;color:white}
 @media(max-height:650px),(max-width:380px){#course .study-result-tools.eg-finish-actions button.button{font-size:12px;padding:3px;line-height:1.15;min-height:40px}}
+
+#course .eg-demonstration{max-height:92px;overflow:auto;scrollbar-width:thin;margin-block:8px;align-items:center}
+#course .eg-demonstration .eg-opponent{margin:0}
+#course :is(.eg-demonstration,.eg-comparison) .chess-notation{font:500 15px/1.35 Consolas,monospace;text-transform:none;min-height:36px;display:inline-flex;align-items:center}
+#course :is(.eg-demonstration,.eg-comparison) button[aria-current]{background:#235bbd;color:#fff}
+#course .eg-comparison .branch-label{display:block;width:100%;font-size:14px;color:var(--directory-muted)}
+#course .eg-comparison .branch-move[aria-current]{background:#893440}
+#course :is(.eg-demonstration,.eg-comparison) [aria-current] *{opacity:1;color:#fff}
+#course .branch-detail{display:block;margin-block:6px}
+#course .eg-panel [hidden]{display:none}
+
+#course .eg-compare .eg-variation-step{display:inline-flex;align-items:center;font-size:15px;min-height:36px}
+#course .eg-compare .eg-variation-step span{min-width:0;color:inherit;opacity:1;font-size:inherit}
+#course .eg-compare .eg-variation-step[aria-current]{background:#235bbd;color:#fff}
+#course .eg-compare .eg-inspect-controls{padding:10px;border-radius:6px;background:var(--wash);font-size:15px}
+#course .eg-inspect-controls .button{font:inherit;text-transform:none;text-shadow:none}

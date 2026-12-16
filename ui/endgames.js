@@ -269,7 +269,7 @@ const due=q=>rec(q).due<=Date.now(), missed=q=>!!rec(q).errors?.length;
 const goal=q=>q.finish==='technique'?tr('练习指定路线|練習指定路線|Practise the model line|Procvičte vzorovou variantu|Harjoittele mallilinjaa|Повторите вариант|Przećwicz wariant|Musterfolge üben|手順を練習する'):q.finish==='mate'?tr('完成将杀|完成將殺|Deliver mate|Dejte mat|Tee matti|Поставьте мат|Daj mata|Setze matt|メイトする'):q.finish==='promote'?tr('升变并保持胜势|升變並保持勝勢|Promote and keep the win|Proměňte pěšce a udržte výhru|Korota ja säilytä voitto|Превратите пешку и сохраните выигрыш|Promuj piona i utrzymaj wygraną|Wandle um und behalte den Gewinn|昇格して勝ちを保つ'):tr(q.win?'走棋取胜|走棋取勝|Play to win|Vyhrajte|Pelaa voitosta|Добейтесь победы|Wygraj|Gewinne die Partie|勝ちを目指す':'守住和棋|守住和棋|Hold the draw|Udržte remízu|Pidä tasapeli|Удержите ничью|Utrzymaj remis|Halte remis|引き分けを守る');
 const go=(s,fn)=>button(tr(s),fn,'button button-empty');
 let replay=null,group=null,playing=false,hint=0,msg='',cursor=null;
-const clocks=new WeakMap();
+const clocks=new WeakMap(),viewedLines=new WeakMap();
 let activeClock;
 function stopClock(){activeClock?.stop();activeClock=null}
 function mountClock(s,left,holder,panel,help){
@@ -731,7 +731,7 @@ function theory(q,at,k,position){
 function previewKey(event){
  if(mode==='endgames'&&playing&&compactOpen&&event.key==='Escape'&&!document.querySelector('dialog[open]')){compactOpen=false;render();return}
  if(mode!=='endgames'||!playing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;
- if(replay?.done&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)&&!event.target.closest('input,textarea,select,[contenteditable]')){
+ if(replay?.done&&!viewedLines.has(replay)&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)&&!event.target.closest('input,textarea,select,[contenteditable]')){
    event.preventDefault();
    const limit=app.querySelectorAll('.eg-line button').length-1;
    cursor=event.key==='Home'?0:event.key==='End'?limit:Math.max(0,Math.min(limit,cursor+(event.key==='ArrowRight'?1:-1)));
@@ -874,26 +874,77 @@ function compareTurns(q,s,holder,panel){
  box.ontoggle=()=>{if(!box.open)inspect(q.fen,null)};
  panel.append(box)
 }
-function compareAtBoard(q,index,holder,panel){
- if(q.contrast?.[0]!==index||!q.contrast[1].length)return;
- const root=new Chess(q.fen);
- for(const [u] of q.steps.slice(0,index))move(root,u);
- const box=make('div','learn-branch'),other=new Chess(root.fen());
- const reset=button(tr('主线|主線|Main line|Hlavní varianta|Päälinja|Основной вариант|Wariant główny|Hauptvariante|本譜'),()=>render(),'branch-base');
- box.append(reset);
- for(const u of q.contrast[1]){
-   const prefix=other.fen().split(' ')[5]+(other.turn()==='w'?'. ':'... ');
-   const m=move(other,u),fen=other.fen();
-   const btn=button(prefix+m.san,()=>{
-     if(!holder.isConnected)return;
-     ground.setAutoShapes([]);
-     ground.set({fen,lastMove:[m.from,m.to],turnColor:m.color==='w'?'black':'white',check:new Chess(fen).isCheck(),movable:{dests:new Map()}});
-     for(const item of box.children)item.removeAttribute('aria-current');
-     btn.setAttribute('aria-current','step')
-   },'branch-move');
-   box.append(btn)
+// Review only positions already demonstrated. The session pointer stays on the quiz.
+function compareAtBoard(q,index,holder,panel,history,targets){
+ const original=panel.querySelector('.eg-theory'),diagram=panel.querySelector('.eg-squares');
+ const main=make('div','learn-branch eg-demonstration');
+ const other=make('div','learn-branch eg-comparison');
+ const note=make('p','eg-preview-note');
+ note.setAttribute('role','status');
+ const branch=[];
+ const last=history.at(-1),entries=[];
+ const mainLabel=tr('主线|主線|Main line|Hlavní varianta|Päälinja|Основной вариант|Wariant główny|Hauptvariante|本譜');
+ const missLabel=tr(q.win?'错失胜势|錯失勝勢|Win missed|Ztráta výhry|Voitto karkaa|Упущенная победа|Utrata wygranej|Gewinn verpasst|勝ちを逃す':'败着|敗著|Losing move|Prohrávající tah|Häviösiirto|Проигрывающий ход|Ruch przegrywający|Verlustzug|敗着');
+ const base=button('↤',()=>select(null),'eg-demo-base');
+ base.title=t('startPosition');base.setAttribute('aria-label',base.title);
+ main.append(base);
+ function cell(row,m,i,cls){
+   const el=renderNotation(button('',()=>select(m),cls),m,i);
+   entries.push({el,m});row.append(el)
  }
- panel.append(box)
+ history.forEach((m,i)=>cell(main,m,i,m===last?'eg-san':'eg-opponent'));
+ panel.insertBefore(main,diagram||original);
+ panel.insertBefore(note,original);
+ note.hidden=true;
+ entries.at(-1).el.setAttribute('aria-current','step');
+ if(q.contrast?.[0]===index&&q.contrast[1].length){
+   const pos=new Chess(last.before);
+   other.append(button(mainLabel,()=>select(last),'branch-base'),make('strong','branch-label',missLabel));
+   for(const u of q.contrast[1]){
+     const m=move(pos,u);
+     cell(other,m,branch.length,'branch-move');
+     branch.push(m)
+   }
+   panel.append(other)
+ }
+ let selected=last,variation=false;
+ function select(m,keepPath=false){
+   if(!holder.isConnected)return;
+   selected=m;
+   if(!keepPath)variation=branch.includes(m);
+   const isBranch=branch.includes(m),model=m===last;
+   const b=new Chess(m?.after||q.fen);
+   ground.set({fen:b.fen(),lastMove:m?[m.from,m.to]:[],turnColor:b.turn()==='w'?'white':'black',check:b.isCheck(),movable:{dests:new Map()}});
+   const shapes=model?[...targets]:(q.group==='one'?pawnDiagram(b)?.targets||[]:[]).map(orig=>({orig,brush:'blue'}));
+   if(m)shapes.push({orig:m.from,dest:m.to,brush:isBranch?(m===branch[0]?'red':'blue'):'green'});
+   ground.setAutoShapes(shapes);
+   for(const {el,m:step} of [{el:base,m:null},...entries]){
+     if(step===m)el.setAttribute('aria-current','step');
+     else el.removeAttribute('aria-current')
+   }
+   original.hidden=!model;
+   if(diagram)diagram.hidden=!model;
+   note.hidden=model;
+   if(!model){
+     const result=b.isCheckmate()?StudyCoach.t('mate'):b.isDraw()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):turnText(b.turn());
+     note.textContent=(isBranch?branch[0].san+' · '+missLabel:mainLabel)+' · '+result;
+     if(!b.isGameOver()&&m&&(m.captured||b.isCheck()||m.promotion)){
+       const detail=StudyCoach.details(m).text;
+       if(detail)note.append(make('span','branch-detail',detail))
+     }
+   }
+ }
+ function navigate(e){
+   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+   e.preventDefault();e.stopPropagation();
+   const list=variation?history.slice(0,-1).concat(branch):history;
+   const at=list.indexOf(selected);
+   const target=e.key==='Home'?-1:e.key==='End'?list.length-1:Math.min(list.length-1,Math.max(-1,at+(e.key==='ArrowLeft'?-1:1)));
+   select(list[target]||null,true);
+   (target<0?base:entries.find(x=>x.m===selected).el).focus({preventScroll:true})
+ }
+ main.onkeydown=other.onkeydown=navigate;
+ requestAnimationFrame(()=>{if(main.isConnected&&selected===last)main.scrollTop=main.scrollHeight})
 }
 function train(){
  const d=data(),s=replay||d.session,q=transform(EndgameData.find(x=>x.id===s.id),s.k^1),steps=attemptSteps(q,s);
@@ -1011,13 +1062,6 @@ function train(){
    if(!intro){
      const key=history.at(-1);
      ground.setAutoShapes([...targets,{orig:key.from,dest:key.to,brush:'green'}]);
-     const prior=history.at(-2);
-     if(prior){
-       const n=Number(q.fen.split(' ')[5])+Math.floor((s.ply-1+(q.fen.split(' ')[1]==='b'?1:0))/2);
-       panel.append(make('p','eg-opponent',n+(prior.color==='b'?'... ':'. ')+prior.san))
-     }
-     const number=Number(q.fen.split(' ')[5])+Math.floor((s.ply+(q.fen.split(' ')[1]==='b'?1:0))/2);
-     panel.append(make('strong','eg-san',number+(key.color==='b'?'... ':'. ')+key.san));
    }
    const lesson=theory(q,s.ply,s.k^1,b);
    if(diagram&&!lesson.includes(diagramNote(diagram)))panel.append(make('p','eg-squares',diagramNote(diagram)));
@@ -1027,7 +1071,7 @@ function train(){
      cursor=null;update()
    },'button eg-advance');
    if(intro)compareTurns(q,s,holder,panel);
-   else compareAtBoard(q,s.ply,holder,panel);
+   else compareAtBoard(q,s.ply,holder,panel,history,targets);
    left.append(advance);
    return
  }
@@ -1100,7 +1144,7 @@ function train(){
  },'button button-empty eg-hint');
  mountClock(s,left,holder,panel,help)
  }
- function seek(i){cursor=!s.done&&i===s.ply?null:i;render()}
+ function seek(i){viewedLines.delete(s);cursor=!s.done&&i===s.ply?null:i;render()}
  const nav=make('div','eg-bar');
  if(at)nav.append(go('上一步|上一步|Previous|Předchozí tah|Edellinen siirto|Предыдущий ход|Poprzedni ruch|Voriger Zug|前の手',()=>seek(at-1)));
  if(at<s.ply||s.done&&at<steps.length)nav.append(go('下一步|下一步|Next move|Další tah|Seuraava siirto|Следующий ход|Następny ruch|Nächster Zug|次の手',()=>seek(at+1)));
@@ -1132,22 +1176,50 @@ function train(){
    if(n)controls.append(button(label({kind:'review'})+' · '+n,beginPractical,'button eg-next-line eg-practical'));
    else controls.append(button(Studio.home(),showHub,'button eg-next-line eg-home'))
  }
- if(missed(q)&&s.kind!=='test')controls.prepend(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
+ if(missed(q)&&s.kind!=='test')controls.prepend(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{viewedLines.delete(s);delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
  if(missed(q))panel.append(repeat);else controls.prepend(repeat)
+ }
+ // Keep side variations out of the learned line and its spaced-repetition state.
+ function compareButton(fen,lines,which,ply,m,first){
+   const el=renderNotation(button('',inspect,'button button-empty eg-variation-step'),m,first);
+   const id=JSON.stringify([fen,lines[which].moves,which,ply]);
+   function inspect(){
+     if(!holder.isConnected)return;
+     viewedLines.set(s,id);
+     for(const e of panel.querySelectorAll('.eg-variation-step'))e.removeAttribute('aria-current');
+     for(const e of panel.querySelectorAll('.eg-inspect-controls'))e.remove();
+     for(const e of panel.querySelectorAll('.eg-theory,.eg-line,.eg-read-nav'))e.hidden=true;
+     nav.hidden=true;
+     el.setAttribute('aria-current','step');
+     const board=new Chess(m.after);
+     ground.set({fen:m.after,turnColor:board.turn()==='w'?'white':'black',lastMove:[m.from,m.to],check:board.isCheck()});
+     ground.setAutoShapes([{orig:m.from,dest:m.to,brush:lines[which].label==='playedLine'&&ply===1?'red':'blue'}]);
+     const controls=make('div','eg-inspect-controls');
+     const status=board.isCheckmate()?StudyCoach.t('mate'):board.isDraw()?tr('和棋|和棋|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け'):turnText(board.turn());
+     controls.append(make('p','',status));
+     const row=make('div','eg-bar');
+     row.append(button(tr('返回主线|返回主線|Back to main line|Zpět na hlavní variantu|Palaa päälinjalle|К основной линии|Wróć do wariantu głównego|Zur Hauptvariante|本譜に戻る'),()=>{viewedLines.delete(s);render()},'button button-empty eg-back-line'),
+       button(t('analyze'),()=>{
+         analysis={fen,orientation:q.side,standalone:true,returnMode:'endgames',lines,ply,selected:which,engineOn:false};
+         mode='analysis';render()
+       },'button button-empty eg-branch-analysis'));
+     controls.append(row);
+     el.parentElement.after(controls)
+   }
+   if(viewedLines.get(s)===id)requestAnimationFrame(()=>{
+     if(holder.isConnected&&viewedLines.get(s)===id)inspect()
+   });
+   return el
  }
  if(s.done&&s.misses?.length){
    const log=make('section','eg-compare eg-misses');
    log.append(make('strong','',tr('我的错步|我的錯步|My mistakes|Moje chyby|Omat virheet|Мои ошибки|Moje błędy|Meine Fehler|自分のミス')));
    for(const {fen,played,expected:correct} of s.misses){
      const root=new Chess(fen),row=make('div','eg-bar');
-     const number=fen.split(' ')[5]+(root.turn()==='w'?'. ':'... ');
      const lines=[{label:'playedLine',moves:[played]},{label:'sourceLine',moves:[correct]}];
      for(const [index,line] of lines.entries()){
        if(index)row.append(' → ');
-       row.append(button(number+move(new Chess(fen),line.moves[0]).san,()=>{
-         analysis={fen,orientation:q.side,standalone:true,returnMode:'endgames',lines,ply:1,selected:index};
-         mode='analysis';render()
-       },'button button-empty'))
+       row.append(compareButton(fen,lines,index,1,move(new Chess(fen),line.moves[0]),0))
      }
      log.append(row)
    }
@@ -1163,15 +1235,13 @@ function train(){
     ['保住胜势|保住勝勢|Winning|Výhra|Voitto|Выигрыш|Wygrana|Gewinn|勝ち','错失胜势|錯失勝勢|Win missed|Ztráta výhry|Voitto karkaa|Упущенная победа|Utrata wygranej|Gewinn verpasst|勝ちを逃す']:
     ['守和|守和|Draw|Remíza|Tasapeli|Ничья|Remis|Remis|引き分け','败着|敗著|Losing|Prohra|Tappio|Проигрыш|Przegrana|Verlust|負け'];
   const branches=[good,wrong];
+  const lines=branches.map((moves,n)=>({label:n?'playedLine':'sourceLine',moves,caption:tr(labels[n])}));
   branches.forEach((moves,i)=>{
    const demo=new Chess(root.fen()),row=make('div','eg-bar');
    row.append(make('span','',tr(labels[i])));
    moves.forEach((m,j)=>{
     const step=move(demo,m);
-    row.append(button(step.san,()=>{
-     analysis={fen:root.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:branches.map((moves,n)=>({label:n?'playedLine':'sourceLine',moves,caption:tr(labels[n])})),ply:j+1,selected:i};
-     mode='analysis';render()
-    },'button button-empty'))
+    row.append(compareButton(root.fen(),lines,i,j+1,step,j))
    });
    box.append(row)
   });
