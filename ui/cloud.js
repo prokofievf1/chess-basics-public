@@ -15,6 +15,22 @@ window.ChessCloud=(()=>{
    const delta=(a[field]||0)-(b[field]||0);
    return delta?delta>0?a:b:json(a)>json(b)?a:b;
  }
+ function mergeReviewRecord(base,a,b){
+   // A correction removes a known mistake. Another device may still have the
+   // original list while adding a different mistake to this position.
+   const old=new Set(base?.errors||[]),left=new Set(a.errors||[]),right=new Set(b.errors||[]);
+   const errors=[...new Set([...left,...right])].filter(i=>!old.has(i)||left.has(i)&&right.has(i)).sort((x,y)=>x-y);
+   const latest=newer(a,b,'reviewed');
+   if(!a.moves||!b.moves)return {...latest,errors};
+   const moves={};
+   for(const i of new Set([...Object.keys(a.moves),...Object.keys(b.moves)])){
+     const prior=base?.moves?.[i],x=a.moves[i],y=b.moves[i];
+     const chosen=!x?y:!y?x:same(prior,x)?y:same(prior,y)?x:latest.moves[i];
+     if(chosen)moves[i]=chosen
+   }
+   const first=Object.values(moves).filter(x=>Number.isFinite(x.due)).sort((x,y)=>x.due-y.due)[0];
+   return first?{...latest,errors,moves,due:first.due,stage:first.stage}:{...latest,errors}
+ }
  function mergeEndgames(base,a,b){
    const slot=s=>s.id+'-'+s.kind;
    const slots=d=>{
@@ -42,8 +58,7 @@ window.ChessCloud=(()=>{
    if(path==='course.endgames'&&a&&b)return mergeEndgames(base,a,b);
    if(path==='course.endgames.session'||path.startsWith('course.endgames.paused.'))return newer(a,b,'updated');
    if(/^egFields\.records\.[^.]+$/.test(path)&&a&&b){
-     const errors=[...new Set([...(a.errors||[]),...(b.errors||[])])].sort((x,y)=>x-y);
-     return {...newer(a,b,'reviewed'),errors};
+     return mergeReviewRecord(base,a,b);
    }
    if(path.startsWith('course.best.')&&typeof a==='number'&&typeof b==='number')return Math.max(a,b);
    if(path.startsWith('history.')&&a&&b&&a.updated&&b.updated)return a.updated>b.updated?a:b;

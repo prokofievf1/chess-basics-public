@@ -112,6 +112,27 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
  assert.equal(final.session.ply,6);assert.equal(final.records.q2.stage,2);
  assert.equal(final.records.q2.due,500);assert.equal(final.records.q2.errors.join(','),'0,2');
  console.log('PASS independent endgame sessions, concurrent reviews, account isolation');
+ // Independent per-move changes should survive either upload order.
+ for(const reverse of [true,false]){
+   const account='retry-'+reverse,initial=await device(account);
+   initial.state.endgames={records:{study:{errors:[0,2],reviewed:10,due:20,stage:0,moves:{0:{due:20,stage:0},2:{due:30,stage:0}}}}};
+   initial.save();assert(await initial.cloud.sync());
+   const a=await device(account),b=await device(account);
+   const one=a.state.endgames.records.study,two=b.state.endgames.records.study;
+   one.errors=[2];one.reviewed=100;one.moves[0]={stage:1,due:500};one.due=30;
+   two.errors=[0,4];two.reviewed=110;two.moves[2]={stage:1,due:600};two.due=20;
+   a.state.endgames.session={id:'study',kind:'review',updated:100,ply:2,correction:{round:2,index:0},corrections:[{ply:2}]};
+   b.state.endgames.session={id:'study',kind:'review',updated:110,ply:4,correction:{round:3,index:0},corrections:[{ply:4,branch:{first:'b2b3',index:2}}]};
+   a.save();b.save();
+   for(const item of reverse?[a,b]:[b,a])assert(await item.cloud.sync());
+   const result=(await device(account)).state.endgames,record=result.records.study;
+   assert.equal(record.errors.join(','),'4');
+   assert.equal(record.due,500);assert.equal(record.stage,1);
+   assert.equal(record.moves[2].due,600);
+   assert.equal(result.session.correction.round,3);
+   assert.equal(result.session.corrections[0].branch.first,'b2b3')
+ }
+ console.log('PASS concurrent corrections, per-move due times and resumed sideline in both orders');
  // Simulate one unreadable WebView record without touching other module data.
  const damaged=new IDBFactory(),prototype=require('fake-indexeddb').IDBObjectStore.prototype;
  const get=prototype.get;
