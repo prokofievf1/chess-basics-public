@@ -944,7 +944,8 @@ function render(){
     controls.append(button(t('reset'),reset,'button button-empty'));
     const hintButton=button(t('hint'),hint,'button button-empty');
     hintButton.id='hint';
-    hintButton.disabled=!!wrongMove;
+    // The temporary wrong-move animation is over when a puzzle is restored.
+    hintButton.disabled=!!wrongMove&&!styledPuzzle();
     if(styledPuzzle()&&!solved){
       const help=make('div','view_solution');
       help.id='puzzle-help';
