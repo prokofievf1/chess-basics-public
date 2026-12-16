@@ -502,9 +502,11 @@ const Openings=(()=>{
    try{recent=JSON.parse(localStorage.getItem(id))}catch{}
    if(recent?.updated>(b[field]?.updated||0)){
      const k=recent.snapshot?.key;
-     if(!/^\d+\.\d+$/.test(k)||!cat.lines.some(x=>x.key===k))return;
-     if(recent.record&&!(b.progress?.[k]?.last>=recent.updated))(b.progress??={})[k]=recent.record;
-     b[field]={updated:recent.updated,snapshot:recent.snapshot}
+     // A newer timestamp alone cannot establish that this journal belongs to this line.
+     if(/^\d+\.\d+$/.test(k)&&reviewing===(recent.snapshot.kind==='review')&&validCheckpoint(b,cat,recent)){
+       if(recent.record&&!(b.progress?.[k]?.last>=recent.updated))(b.progress??={})[k]=recent.record;
+       b[field]={updated:recent.updated,snapshot:recent.snapshot}
+     }
    }
    return validCheckpoint(b,cat,b[field])
  }
@@ -514,6 +516,8 @@ const Openings=(()=>{
    const x=item||cat.lines.find(y=>y.key===a.key),r=b.progress?.[a.key];
    if(!x||x.key!==a.key||r?.paused||r?.last>checkpoint.updated||x.fen!==a.fen||
      !Array.isArray(a.line)||x.line.join(' ')!==a.line.join(' ')||!Array.isArray(a.q)||!Array.isArray(a.initial)||
+     ![a.firstPass,a.streak].every(pairs=>Array.isArray(pairs)&&pairs.every(pair=>Array.isArray(pair)&&pair.length===2))||
+     ![a.pending,a.errors].every(values=>Array.isArray(values)&&values.every(p=>a.initial.includes(p)))||
      !a.initial.every(p=>x.all.includes(p))||!a.q.every(p=>a.initial.includes(p))||
      !Number.isInteger(a.q[a.idx])||a.p!==a.q[a.idx]+Number(!!a.correct))return;
    return {item:x,cursor:a}
@@ -1421,8 +1425,14 @@ const Openings=(()=>{
      }))
    }
    const eligible=list.filter(y=>steps(y).length),studied=eligible.filter(y=>state(y).due).length;
+   const sourceCount=shelfGroup?null:book.chapters.reduce((n,c)=>n+Number(!c.article),0);
+   const practiceLabel=Studio.L('可练路线','可練路線','Practice lines','Cvičné varianty','Harjoitusmuunnelmat','Варианты для тренировки','Warianty do ćwiczeń','Übungsvarianten','練習ライン');
+   const totals=label(practiceLabel+'   '+studied+' / '+eligible.length);
+   if(sourceCount!==null&&sourceCount!==eligible.length){
+     totals.append(make('span','ac-source-count',' · PGN '+sourceCount+' '+T('条主线','條主線','main lines')));
+   }
    controls.classList.add('ac-actions');
-   wrap.append(div('ac-summary',div('ac-brand',cover(book.side),div('ac-course',shelfGroup?title(book.name):select,label(lineText+'   '+studied+' / '+eligible.length),meter(studied,eligible.length))),controls));
+   wrap.append(div('ac-summary',div('ac-brand',cover(book.side),div('ac-course',shelfGroup?title(book.name):select,totals,meter(studied,eligible.length))),controls));
    const planner=make('details','ac-plan');
    planner.append(make('summary','',StudyCoach.t('plan')));
    const forecast=div('ac-forecast'),status=div('ac-forecast');

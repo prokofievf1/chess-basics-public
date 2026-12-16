@@ -28,8 +28,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const rail=page.locator('.ac-rail'),lines=rail.locator('.ac-link');
   await next('e2e4');await check(/走法 2\/2/);
   await lines.nth(1).click();await next('d2d4');await check(/走法 2\/2/);
-  await page.locator('#home').click();await page.reload();
+  await page.clock.fastForward(2500); // Allow the normal per-line save before simulating a stale journal.
+  await page.locator('#home').click();
+  // A stale journal can refer to a different position after replacing a book.
+  await page.evaluate(()=>{
+    const key=Object.keys(localStorage).find(k=>k.startsWith('opening-resume-v1:'));
+    const journal=JSON.parse(localStorage.getItem(key));
+    journal.updated+=1000;
+    journal.snapshot.line=['e4','e5','Nf3'];
+    journal.record={paused:true};
+    localStorage.setItem(key,JSON.stringify(journal));
+  });
+  await page.reload();
   await page.locator('.hub-opening .eg-learn').click();await check(/走法 2\/2/);
+  assert.match(await page.locator('.ac-location').innerText(),/2 \/ 2/);
   await lines.first().click();await check(/走法 2\/2/);
   await next('g1f3');await check(/✓ 完成/);
   await btn('返回课程');await btn('学习新路线 · 1');await check(/走法 2\/2/);
