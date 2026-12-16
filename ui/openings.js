@@ -642,6 +642,13 @@ const Openings=(()=>{
        const fields=[file,side,group,area,branches,encoding,chapter,...indexes,submit];
        fields.forEach(x=>x.disabled=true);abort.hidden=meter.hidden=false;details.hidden=true;
        meter.max=inputs.length;meter.value=0;
+       // Keep navigation from discarding a worker result just before commit.
+       const busy=make('dialog','ac-import-progress');
+       const stop=()=>{if(!abort.hidden)controller.abort()};
+       busy.setAttribute('aria-label',submit.textContent);
+       busy.addEventListener('cancel',e=>{e.preventDefault();stop()});
+       busy.append(title(submit.textContent),status,meter,abort);
+       wrap.append(busy);busy.showModal();
        function describeIssue(issue){
          const [,prefix='',reason]=/^(#\d+ · )?([\s\S]*)$/.exec(issue);
          if(reason==='PGN')return prefix+L('没有可读的棋谱','沒有可讀的棋譜','No readable game','Nečitelná partie','Ei luettavaa peliä','Нет читаемой партии','Nie można odczytać partii','Keine lesbare Partie','読み取れる棋譜がありません');
@@ -705,6 +712,9 @@ const Openings=(()=>{
          status.textContent=coachText('saveWarning')+' · '+e.message;
        }finally{
          observer.disconnect();
+         if(busy.open)busy.close();
+         if(submit.isConnected)submit.after(status,meter,abort);
+         busy.remove();
          if(signal.aborted)status.textContent=T('已取消导入','已取消匯入','Import cancelled');
          fields.forEach(x=>x.disabled=false);abort.hidden=meter.hidden=true;
        }

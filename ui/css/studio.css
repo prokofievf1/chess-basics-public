@@ -280,6 +280,11 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .ac-file::file-selector-button{border:0;background:var(--surface);color:var(--blue);border-radius:8px;padding:10px 16px;margin-right:12px;cursor:pointer}
 .academy .ac-import textarea{height:clamp(80px,15vh,170px);font:14px/1.5 Consolas,monospace}
 .academy .ac-import>button{width:100%}
+.ac-import-progress{width:min(440px,90vw);border:1px solid var(--directory-line);border-radius:12px;padding:20px;box-sizing:border-box;background:var(--surface);color:inherit}
+.ac-import-progress::backdrop{background:rgb(10 22 40 / .48)}
+.ac-import-progress h3{margin:0}
+.ac-import-progress progress{display:block;width:100%;margin:16px 0}
+.ac-import-progress button{min-height:44px}
 .academy .ac-corrections .obrow{gap:6px;justify-content:flex-start}
 .academy .ac-corrections .ac-wrong-san{color:inherit;font-weight:500;opacity:.85}
 .academy .ac-corrections button.ac-wrong-san{text-decoration:underline;text-underline-offset:3px}
