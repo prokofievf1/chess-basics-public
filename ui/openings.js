@@ -130,7 +130,8 @@ const Openings=(()=>{
          fresh('1. e4','w',[['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4'],['e4','c5','Nf3','d6','d4','cxd4','Nxd4'],['e4','e6','d4','d5','Nc3'],['e4','c6','d4','d5','Nc3']]),
          fresh('1… e5 / d5','b',[['e4','e5','Nf3','Nc6','Bc4','Bc5'],['e4','e5','Nf3','Nc6','Bb5','a6'],['d4','d5','c4','e6','Nc3','Nf6'],['Nf3','d5'],['c4','e5']])]};
        if(!value)data.books.forEach((b,i)=>b.cloudId="starter-"+i);
-       book=data.books[data.active]||data.books[0];resolve();if(startSync||mode==='opening')autoSync();
+       const favorite=data.books.find(b=>b.chapters?.length&&saved.lastOpeningCourse===journalId(b));
+       book=favorite||data.books[data.active]||data.books[0];resolve();if(startSync||mode==='opening')autoSync();
      }
      if(window.ChessCloud?.active){init(ChessCloud.books());return}
      function fallback(){let v;try{v=JSON.parse(localStorage.getItem(key))}catch{}init(v)}
@@ -614,7 +615,7 @@ const Openings=(()=>{
          if(signal.aborted)return;
          const next={...data,active:data.books.length,books:data.books.concat(added)};
          await commitImport(next);
-         data=next;book=added[0];flipped=false;
+         data=next;book=added[0];saveChoice(book);flipped=false;
          if(!submit.isConnected)return;
          const report=T('已导入','已匯入','Imported')+' '+added.length+' / '+inputs.length+' · '+added.reduce((n,b)=>n+b.chapters.length,0)+' '+T('条主线','條主線','main lines');
          home();
@@ -1097,7 +1098,7 @@ const Openings=(()=>{
    }
    const select=make('select');
    books.forEach((b,i)=>select.add(new Option((b.side==='w'?'○ ':'● ')+(books.length>1?(i+1)+' · ':'')+b.name,i)));
-   select.value=books.indexOf(book);select.onchange=()=>{book=books[+select.value];data.active=data.books.indexOf(book);save();home()};
+   select.value=books.indexOf(book);select.onchange=()=>{book=books[+select.value];saveChoice(book);home()};
    const upload=btn('＋ '+T('导入课程','匯入課程','Import course'),()=>{adding=true;show()},!cat);
    if(!cat){
      wrap.classList.add('ac-empty');
@@ -1851,14 +1852,18 @@ const Openings=(()=>{
    hubAction=typeof action==='string'?action:'';
    shelfGroup=term='';adding=action==='import';lesson=null;go([],6);if(book)autoSync()
  }
+ function saveChoice(selected){
+   data.active=data.books.indexOf(selected);
+   saved.lastOpeningCourse=journalId(selected);remember()
+ }
  async function hub(box,description){
    const add=button(tr('导入课程','匯入課程','Import course'),()=>open('import'),'ac-home-import');
-   box.append(add);
    if(!data)await load(false);
    if(!box.isConnected||mode!=='hub')return;
    takePractice();
-   const selected=book?.chapters?.length?book:data.books.find(b=>b.chapters?.length);
-   if(!selected)return;
+   const books=data.books.filter(b=>b.chapters?.length);
+   const selected=books.includes(book)?book:books[0];
+   if(!selected){box.replaceChildren(add);return}
    const cat=catalog(selected),resume=restoreCheckpoint(selected,cat);
    const practice=cat.lines.filter(x=>(selected.allMoves?x.all:x.moves).length&&!selected.progress?.[x.key]?.paused);
    const count=practice.filter(x=>!selected.progress?.[x.key]?.due).length;
@@ -1870,6 +1875,20 @@ const Openings=(()=>{
    learn.disabled=!count&&!resume;
    const review=button('',()=>openMode(reviewResume?'resume-review':'review'),'eg-review');
    box.replaceChildren(learn,review);
+   if(books.length>1){
+     const picker=make('select','ac-home-books');
+     picker.setAttribute('aria-label',tr('我的课程','我的課程','My courses'));
+     for(const [index,b] of books.entries()){
+       const name=b.name.trim();
+       const compact=name.length>34?name.slice(0,14).trimEnd()+'… '+name.slice(-17).trimStart():name;
+       const option=new Option((b.side==='b'?'● ':'○ ')+(index+1)+' · '+compact,index);
+       option.title=name;picker.add(option)
+     }
+     picker.value=String(books.indexOf(selected));picker.title=selected.name;
+     picker.onchange=()=>{book=books[picker.selectedIndex];saveChoice(book);hub(box,description)};
+     box.prepend(picker);
+     description.textContent=(selected.side==='b'?black():white())+' · '+(practice.length-count)+' / '+practice.length;
+   }
    function refresh(){
      if(!box.isConnected||mode!=='hub')return;
      const now=Date.now(),ready=dueDates.filter(t=>t<=now).length;
