@@ -320,6 +320,14 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 #course .ac-layout .ac-seek.reader-nav{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;text-align:center}
 #course .ac-layout .ac-seek button{height:44px;width:44px;padding:0;font-size:19px;text-align:center}
 #course .ac-layout .training-meter{padding-inline:10px}
+#course .ac-timed .ac-meter{flex:1;min-width:0;accent-color:#349759}
+#course .ac-last-seconds .ac-meter{accent-color:#df7620}
+#course .ac-timed .ac-seconds{min-width:3ch;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+#course .ac-timed button.ac-pause{min-width:38px;height:38px;padding:0;line-height:1;font-size:17px}
+#course .ac-frozen{position:relative}
+#course .ac-frozen :is(piece,square,svg,cg-auto-pieces){visibility:hidden!important}
+#course .ac-frozen button.ac-play{display:grid;place-items:center;position:absolute;inset:0;z-index:25;background:#14244288;color:white;font-size:48px;line-height:1;border:0;border-radius:0;width:100%;height:100%;padding:0;text-shadow:0 2px 6px #0006}
+#course .ac-frozen button.ac-play::before{content:'';position:absolute;inset:0;margin:auto;width:80px;height:80px;border:4px solid #fff;border-radius:50%;box-shadow:0 2px 5px #0002}
 .ac-recap{display:grid;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--directory-line);margin-bottom:12px}
 .ac-recap .ac-finish,.ac-corrections{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ac-recap .ac-finish{justify-content:space-between;font-size:17px;font-weight:700;color:var(--accent)}

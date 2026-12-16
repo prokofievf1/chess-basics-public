@@ -476,7 +476,7 @@ const Openings=(()=>{
    if(dirtyLesson&&(dirtyLesson.book!==book||dirtyLesson.route!==s.item.key))flushLesson();
    dirtyLesson={book,route:s.item.key};
    const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro}=s;
-   const snapshot={attempts:s.attempts,mate:s.mate,demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
+   const snapshot={elapsed:s.elapsed,attempts:s.attempts,mate:s.mate,demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
      line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
      firstPass:[...s.firstPass],streak:[...s.streak]};
@@ -876,7 +876,7 @@ const Openings=(()=>{
        }
      }
      function answer(m){
-       if(!holder.isConnected||s!==lesson||!active)return;
+       if(!holder.isConnected||s!==lesson||!active||holder.classList.contains('ac-frozen'))return;
        const record=failed=>{
          if(s.kind==='probe')return;
          const r=progress(x),v=((r.stats??={})[s.p]??={tries:0,wrong:0});
@@ -1186,12 +1186,13 @@ const Openings=(()=>{
        note(s.p);
        toolbar.append(btn(T('隐藏提示','隱藏提示','Hide guidance'),()=>{s.guide=false;show()}))
      }else if(s.tip===2){
+       if(s.elapsed)body.append(make('strong','oberr',OpeningOptions.word('elapsed')));
        const demo=new Chess(b.fen()),m=demo.move(expected),detail=StudyCoach.details(m);
        ground.set({fen:demo.fen(),lastMove:[m.from,m.to],turnColor:demo.turn()==='w'?'white':'black',check:demo.isCheck()});
        ground.setAutoShapes(detail.arrows);
        body.append(title(moveText(expected,s.p,x.fen,true)),make('p','ply-info',detail.text));
        note(s.p+1);
-       toolbar.append(btn(StudyCoach.t('tryAgain'),()=>{s.tip=0;s.feedback='';if(s.kind!=='review')s.pending.delete(s.p);show()},true))
+       toolbar.append(btn(StudyCoach.t('tryAgain'),()=>{s.elapsed=false;s.tip=0;s.feedback='';if(s.kind!=='review')s.pending.delete(s.p);show()},true))
      }else if(s.correct){
        const detail=alternative?{text:OpeningOptions.word('mate')+' · PGN · '+x.line[s.p-1],arrows:[]}:x.notes[s.p]?{arrows:[]}:StudyCoach.details(last);
        body.append(title('✓ '+last.san));
@@ -1206,6 +1207,11 @@ const Openings=(()=>{
      }
      else{
        body.prepend(div('ac-turn '+colour,make('i'),label(book.side==='w'?T('白方走','白方走','White to move'):T('黑方走','黑方走','Black to move'))));
+       if(prefs.seconds&&['review','mistakes','extra'].includes(s.kind))
+         OpeningOptions.countdown(holder,stage,toolbar,prefs.seconds,()=>{
+           if(s!==lesson||!holder.isConnected)return;
+           markForReplay();s.tip=2;s.feedback='';s.elapsed=true;show()
+         });
        if(s.feedback)body.append(make('p',s.alternate?'obsub ac-other-line':'oberr',s.feedback));
        toolbar.append(btn(s.tip?StudyCoach.t('revealMove'):t('hint'),()=>{markForReplay();s.tip=Math.min(2,s.tip+1);show()}));
 
