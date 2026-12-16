@@ -1370,9 +1370,6 @@ const Openings=(()=>{
    if(!shelfGroup)header.insertBefore(upload,header.lastChild);
    const list=cat.groups.get(shelfGroup)||cat.lines;
    const controls=row();
-   const learned=list.filter(x=>steps(x).length&&state(x).due&&!state(x).paused).sort((a,b)=>state(a).due-state(b).due);
-   const hard=list.filter(x=>misses(x).length&&!state(x).paused);
-   const freshLines=queue(list,false),ready=queue(list,true);
    const requested=hubAction;hubAction='';
    for(const resume of resumes)if(list.includes(resume.item)){
      const {item,cursor:a}=resume;
@@ -1388,8 +1385,13 @@ const Openings=(()=>{
      const resumeAction=btn(t('resume')+(a.kind==='review'?' · '+daily:'')+' · '+(a.idx+1)+' / '+a.q.length,resumeLine,true);
      resumeAction.classList.add('ac-resume');controls.append(resumeAction)
    }
-   if(requested==='learn'&&freshLines.length)return train(list,false);
-   if(requested==='review'&&ready.length)return train(list,true);
+   // Handle a home shortcut before sorting earlier results or building library controls.
+   const freshLines=queue(list,false);
+   if(requested==='learn'&&freshLines.length)return begin(freshLines[0],'learn',freshLines.slice(1));
+   const ready=queue(list,true);
+   if(requested==='review'&&ready.length)return begin(ready[0],'review',ready.slice(1));
+   const learned=list.filter(x=>steps(x).length&&state(x).due&&!state(x).paused).sort((a,b)=>state(a).due-state(b).due);
+   const hard=list.filter(x=>misses(x).length&&!state(x).paused);
    const learnAction=btn(freshLines.length&&freshLines.every(y=>y.article)?read:learn+' · '+freshLines.filter(x=>!x.article).length,()=>train(list,false),!ready.length&&!!freshLines.length);
    learnAction.disabled=!freshLines.length;
    controls.append(learnAction);

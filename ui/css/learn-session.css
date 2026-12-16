@@ -310,7 +310,14 @@
  #course .ac-open .ac-rail,#course .ac-layout.ac-open .ac-menu-shade{left:0;top:0;bottom:0;height:100%}
  #course .ac-layout.ac-open .ac-menu-shade{right:0}
  #course .ac-guidance-bar>.ac-meter{bottom:100%;left:0;right:0}
- #course .task-side:before{margin-right:6px}
+ #course .task-side:before,#course .ac-turn i,#course .ac-demo-move i,#course .ac-demo-move span{margin-right:7px}
+ #course .ac-actions button,#course .ac-filters button{margin:2px}
+ #course .ac-cover{height:64px;margin-right:10px}
+ #course .ac-rail .ac-cover{height:40px}
+ #course .ac-welcome .ac-cover{width:128px;height:128px;margin:12px}
+ #course .ac-cover img{max-height:100%;object-fit:contain}
+ #course .ac-summary{flex-wrap:wrap}
+ #course .ac-bar details{margin-left:6px}
  #course .basic-tools>*{margin:3px 10px 3px 0}
  #course .eg-overview>*{margin:2px 6px}
  #course .eg-overview{flex-wrap:wrap}
