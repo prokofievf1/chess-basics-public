@@ -157,3 +157,9 @@
 
 #course .set-heading h1{text-wrap:balance;font-weight:600}
 #course .score-breakdown .set-line{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 15px/1.5 Consolas,monospace;text-transform:none}
+
+#course .review-siblings,#course .review-grades{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;margin:0 0 12px;gap:4px;padding:0 6px;border-radius:6px;background:var(--wash)}
+#course .review-siblings button{font-size:24px;padding:4px 12px;min-width:48px;min-height:40px}
+#course .review-grades div{flex:1;text-align:center;padding:8px 0}
+#course .review-grades dt{font-size:13px;color:var(--directory-muted);overflow-wrap:anywhere}
+#course .review-grades dd{margin:0;font-size:16px;font-weight:600}

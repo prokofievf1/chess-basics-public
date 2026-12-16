@@ -39,6 +39,10 @@ assert.equal(await p.locator('.score-breakdown .set-line').first().textContent()
 await p.screenshot({path:'../eg-tools/view12summary'+width+'.png'});
 await p.locator('.score-breakdown button').first().click();
 await p.waitForFunction(()=>mode==='record');
+await p.locator('.review-siblings button').last().click();
+assert.equal(await act('reviewEntry.index'),1);
+await p.locator('.review-siblings button').first().click();
+assert.equal(await act('reviewEntry.index'),0);
 await p.locator('.course-heading button').last().click();
 await p.click('.set-retry');
 await p.waitForFunction(()=>mode==='mistakes');

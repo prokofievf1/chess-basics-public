@@ -2,7 +2,7 @@
 
 let libraryFrom='menu';
 let returningReviewPath;
-let historyPage=0;
+let historyPage=0,historySelection=[],historyCursor=-1;
 const historyPageSize=60;
 const historyPageLabels=[
   ['上一页','上一頁','Previous page','Předchozí stránka','Edellinen sivu','Предыдущая страница','Poprzednia strona','Vorherige Seite','前のページ'],
@@ -22,7 +22,7 @@ function recordForScore(id,index,score,question=rounds(id)?.[index]){
 }
 
 function recordQuestion(score,mistake){
-  const record=recordForScore(key,number,score,item);
+  const record=recordForScore(key,number,undefined,item);
   if(!Array.isArray(record.mistakes))record.mistakes=[];
   if(mistake?.uci){
     mistake.ply=takenLine.length;
@@ -34,6 +34,10 @@ function recordQuestion(score,mistake){
     record.mistakes=record.mistakes.slice(-5).concat(mistake);
   }
   if(Number.isInteger(score)){
+    // Earlier installations retained only the last grade, without the original attempt.
+    if(!Number.isInteger(record.score))record.firstScore=score;
+    record.gradedCount=(record.gradedCount??Number(Number.isInteger(record.score)))+1;
+    record.bestScore=Math.max(record.bestScore??record.score??0,score);
     record.score=score;
     record.played=[...takenLine];
     record.finalFen=board.fen();
@@ -63,6 +67,11 @@ function openRecordedQuestion(record,from){
     solution:Array.isArray(record.solution)?record.solution:undefined,
     mistakes:Array.isArray(record.mistakes)?record.mistakes.filter(mistake=>typeof mistake?.fen==='string'):[],
   };
+  if(from==='library')historyCursor=historySelection.indexOf(record);
+  else{
+    historySelection=rounds(key).flatMap((q,index)=>Number.isInteger(scores[index])?[recordForScore(key,index,scores[index],q)]:[]);
+    historyCursor=historySelection.findIndex(r=>r.id===record.id&&r.index===record.index)
+  }
   reviewFrom=from;
   mode='record';
   render();
@@ -124,6 +133,7 @@ function renderReviewLibrary(){
   const list=make('ul','course-contents review-entries');
   const entries=records.filter(record=>
     reviewFilter==='all'||(reviewFilter==='wrong'?needsReview(record):record.score>0));
+  historySelection=entries;
   const pageCount=Math.max(1,Math.ceil(entries.length/historyPageSize));
   historyPage=Math.min(historyPage,pageCount-1);
   for(const record of entries.slice(historyPage*historyPageSize,(historyPage+1)*historyPageSize)){
@@ -147,6 +157,36 @@ function renderReviewLibrary(){
   }
 }
 
+function addReviewSummary(panel){
+  const r=reviewEntry;
+  if(historySelection.length>1&&historyCursor>=0){
+    const navigation=make('nav','review-siblings');
+    for(const delta of [-1,1]){
+      const target=historyCursor+delta;
+      const b=button(delta<0?'‹':'›',()=>{
+        if(reviewFrom==='library')historyPage=Math.floor(target/historyPageSize);
+        openRecordedQuestion(historySelection[target],reviewFrom)
+      },'button button-empty');
+      b.disabled=!historySelection[target];
+      b.setAttribute('aria-label',delta<0?basicLabel('previous'):basicLabel('forward'));
+      if(delta===1)navigation.append(make('span','',(historyCursor+1)+' / '+historySelection.length));
+      navigation.append(b)
+    }
+    panel.append(navigation)
+  }
+  if(!(r.gradedCount>1))return;
+  const L=Studio.L;
+  const grades=make('dl','review-grades');
+  const first=L('首次','首次','First','Poprvé','Ensimmäinen','Впервые','Pierwszy','Erster Versuch','初回');
+  const last=L('最近','最近','Latest','Poslední','Viimeisin','Последний','Ostatni','Zuletzt','直近');
+  const best=L('最高','最高','Best','Nejlepší','Paras','Лучший','Najlepszy','Bestwert','最高');
+  for(const [label,grade] of [[first,r.firstScore],[last,r.score],[best,r.bestScore]]){
+    if(!Number.isInteger(grade))continue;
+    const entry=make('div');
+    entry.append(make('dt','',label),make('dd','',grade+'/10'));grades.append(entry)
+  }
+  panel.append(grades)
+}
 function renderRecordedQuestion(){
   const {id,question,played,finalFen,mistakes}=reviewEntry;
   const heading=make('div','course-heading');
@@ -155,6 +195,7 @@ function renderRecordedQuestion(){
   const holder=make('div','course-board-holder');
   const panel=make('section','course-panel');
   panel.append(make('h2','',reviewQuestionLabel(reviewEntry)));
+  addReviewSummary(panel);
   if(Array.isArray(question.line)&&!question.drill){
     app.className='course-screen';
     layout.append(holder,panel);

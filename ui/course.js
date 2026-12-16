@@ -883,7 +883,7 @@ function render(){
   toolbar();
   if(renderedPanelKey?.startsWith('list:'))directoryScroll.set(renderedPanelKey,app.scrollTop);
   const panelKey=mode==='volume'?'list:volume:'+Courses.level(page):mode==='basics'?'list:basics':mode==='menu'?'list:lesson:'+page:
-    mode==='library'?'list:history:'+reviewFilter:[mode,key,number].join(':');
+    mode==='library'?'list:history:'+reviewFilter+':'+historyPage:mode==='record'?'record:'+reviewEntry.id+':'+reviewEntry.index:[mode,key,number].join(':');
   const panelScroll=panelKey===renderedPanelKey?app.querySelector('.course-panel')?.scrollTop??0:0;
   renderedPanelKey=panelKey;
   app.replaceChildren();
