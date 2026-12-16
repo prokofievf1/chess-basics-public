@@ -49,6 +49,7 @@ window.ChessCloud=(()=>{
  function merge(base,a,b,path=''){
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
+   if((path==='course.location'||/^course\.seminarPractice\.[^.]+$/.test(path))&&a&&b)return newer(a,b,'updated');
    if(/^course\.(?:seminarMoves|modelLessons)\.[^.]+$/.test(path)&&a&&b)return newer(a,b,'last');
    if(/^course\.matchReviews\.[^.]+\.(items\.[^.]+|scan|round)$/.test(path)&&a&&b){
      const latest=newer(a,b,'updated');
@@ -132,7 +133,7 @@ window.ChessCloud=(()=>{
        if(k==='books'&&value?.books?.length&& !value.books[value.active])value.active=0;
        if(ready&&!same(c.value,value)){
          if(k==='course'&&value?.endgames&&!same(c.value?.endgames,value.endgames))incomingEndgames=true;
-         if(k==='course'&&value?.seminarMoves&&!same(c.value?.seminarMoves,value.seminarMoves))incomingSeminars=true;
+         if(k==='course'&&studyFields.some(f=>value?.[f]&&!same(c.value?.[f],value[f])))incomingSeminars=true;
          if(k==='course'&&value?.mistakeCards&&!same(c.value?.mistakeCards,value.mistakeCards))incomingCards=true;
          if(k==='course'&&value?.matchReviews&&!same(c.value?.matchReviews,value.matchReviews))incomingMatches=true;
          if(k!=='course'||!same({...c.value,endgames:null,seminarMoves:null,matchReviews:null},{...value,endgames:null,seminarMoves:null,matchReviews:null}))changed=true;
@@ -168,15 +169,21 @@ window.ChessCloud=(()=>{
    if(same(state.matchReviews,next))return false;
    state.matchReviews=copy(next);return true
  }
+ const studyFields=['seminarMoves','seminarPractice','modelLessons'];
  function takeSeminars(state){
-   const current=cache.course?.value?.seminarMoves;
+   const current=cache.course?.value;
    if(!ready||!uid||!incomingSeminars||!current)return false;
-   check();
-   incomingSeminars=false;
-   const next=merge(shown.course?.seminarMoves,state.seminarMoves||{},current,'course.seminarMoves');
-   shown.course??={};shown.course.seminarMoves=copy(current);
-   if(same(state.seminarMoves,next))return false;
-   state.seminarMoves=copy(next);return true
+   check();incomingSeminars=false;
+   shown.course??={};
+   let redraw=false;
+   const fields=current.location?.screen==='model'?[...studyFields,'location']:studyFields;
+   for(const f of fields){
+     if(!current[f])continue;
+     const next=merge(shown.course[f],state[f],current[f],'course.'+f);
+     shown.course[f]=copy(current[f]);
+     if(next&&!same(state[f],next)){state[f]=copy(next);redraw=true}
+   }
+   return redraw
  }
  function takeEndgames(state){
    const current=cache.course?.value?.endgames;

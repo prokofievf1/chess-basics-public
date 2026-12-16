@@ -34,4 +34,22 @@ await b.waitForSelector('.study-clean');await sync(b);await sync(a);
 assert(await a.locator('.recall-help').count());
 await a.evaluate(()=>menu(12));assert(!(await a.locator('.basic-study').first().innerText()).includes('↻'));assert(!errors.length);
 console.log('PASS desktop hint to mobile retry to desktop cleared, no mid-exercise reset')
+await b.evaluate(()=>showHub());
+await a.evaluate(()=>previewLesson('plan_pCenter~1'));
+await a.click('.model-enter');await a.locator('.eg-finish-actions button').first().click();
+await a.locator('.eg-finish-actions button').first().click();
+await sync(a);await sync(b);
+assert.equal(await b.evaluate(()=>saved.modelLessons.pCenter_0.help),1);
+await b.locator('.hub-course .eg-learn').first().click();
+assert.equal(await b.evaluate(()=>mode),'model');
+const first=await b.locator('#course-board cg-board').boundingBox();
+for(const file of [7,3])await b.mouse.click(first.x+(file+.5)*first.width/8,first.y+7.5*first.height/8);
+await b.waitForFunction(()=>saved.modelLessons.pCenter_0.stage==='right');
+await sync(b);await sync(a);
+assert.equal(await a.evaluate(()=>saved.modelLessons.pCenter_0.stage),'ask');
+await a.click('#home');await a.locator('.hub-course .eg-learn').first().click();
+assert.equal(await a.evaluate(()=>saved.modelLessons.pCenter_0.stage),'right');
+assert.equal(await a.evaluate(()=>mode),'model');
+assert.deepEqual(errors,[]);
+console.log('PASS model hint and decision over two clients at a navigation boundary')
 }finally{await browser.close()}})()

@@ -835,7 +835,7 @@ function renderHub(){
   }
 }
 function seminarDirectory(){
-  return mode==='hub'||mode==='basics'||mode==='menu'
+  return ['hub','basics','menu','volume','end-shelf'].includes(mode)
 }
 function endgameDirectory(){
   return mode==='hub'||mode==='end-shelf'||mode==='endgames'&&!Endgames.inTraining();
@@ -849,7 +849,7 @@ if(window.ChessCloud?.active){
   });
   window.addEventListener('seminar-sync',()=>{
     if(!window.__courseReady||!seminarDirectory())return;
-    if(ChessCloud.takeSeminars(saved)&&mode==='menu'){
+    if(ChessCloud.takeSeminars(saved)){
       const scroll=app.scrollTop;
       render();app.scrollTop=scroll
     }
