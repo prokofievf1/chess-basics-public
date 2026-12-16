@@ -204,8 +204,10 @@ export function end(s: State, e: cg.MouchEvent): void {
   }
   board.unsetPremove(s);
   board.unsetPredrop(s);
-  // touchend has no position; so use the last touchmove position instead
-  const eventPos = util.eventPosition(e) || cur.pos;
+  // WebView can deliver touchend before the first drag animation frame.
+  const released = e.type === 'touchend' && !e.touches?.length && e.changedTouches?.length === 1 ? e.changedTouches[0] : null;
+  const eventPos: cg.NumberPair = released ? [released.clientX, released.clientY] : util.eventPosition(e) || cur.pos;
+  if (released && !cur.started && util.distanceSq(eventPos, cur.origPos) >= Math.pow(s.draggable.distance, 2)) cur.started = true;
   const dest = board.getKeyAtDomPos(eventPos, board.whitePov(s), s.dom.bounds());
   if (dest && cur.started && cur.orig !== dest) {
     if (cur.newPiece) board.dropNewPiece(s, cur.orig, dest, cur.force);
