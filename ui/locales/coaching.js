@@ -147,147 +147,147 @@ const localizedCoaching = {
   },
   "fi": {
     "labels": {
-      "scan": "Tunnista vastustajan uhka ja luettele ehdokasliikkeet.",
-      "forcing": "Tarkista kaikki tarkastukset, sieppaukset ja suorat uhat. Valitse kaksi lupaavaa liikettä ennen laskemista.",
-      "replies": "Vaihda jokaisen liikkeen jälkeen puolta päässäsi ja etsi voimakkain vastaus. Lopuksi laske saatu tai menetetty materiaali ja tarkista molemmat kuninkaat.",
-      "candidates": "Vertaa Nxb5:tä Nd5+:aan. Yksi voittaa pelinappulan. Toinen pakottaa Blackin vastaamaan shekkiin ja antaa ritarin ottaa kuningattaren seuraavaksi. Etsi vastaus, joka pelastaa sekä kuninkaan että kuningattaren.",
-      "countercheck": "Musta voi ottaa e4-nappulan tai antaa tornishekin ensin. Vertaa rivejä ja huomaa milloin White voi antaa shekin e7:stä.",
-      "candidateTitle": "Vertaa shekkiä ja sieppausta",
-      "counterTitle": "Mikä muuttuu, jos käännät siirtojärjestyksen?",
-      "basicEndgames": "Peruspäätepelit"
+      "scan": "Mitä vastustaja uhkaa? Mitkä omat siirrot tulevat kyseeseen?",
+      "forcing": "Tutki ensin shakit, lyönnit ja suorat uhkaukset. Valitse kaksi lupaavaa siirtoa tarkempaan laskentaan.",
+      "replies": "Etsi jokaisen siirron jälkeen vastustajan vahvin vastaus. Vertaa lopuksi materiaalia ja molempien kuninkaiden turvallisuutta.",
+      "candidates": "Nxb5 voittaa sotilaan. Nd5+ hyökkää sekä kuninkaan että daamin kimppuun. Voiko musta torjua shakin ja pelastaa daamin yhdellä siirrolla?",
+      "countercheck": "Musta voi lyödä e4-sotilaan tai shakata ensin tornilla. Milloin valkean torni voi vastata vastashakilla ruudusta e7?",
+      "candidateTitle": "Shakki vai lyönti?",
+      "counterTitle": "Mitä siirtojärjestys muuttaa?",
+      "basicEndgames": "Loppupelin perusteet"
     },
     "topics": {
       "squareLoose": [
-        "Jäljitä rivit, tiedostot ja diagonaalit takaisin kohteesta. Tarkista sitten ritarit, pelinappulat ja kuningas. Kiinnitetty pala ei ehkä pysty vangitsemaan takaisin.",
-        "Nimeä näennäinen puolustaja ja tarkista, onko sen takaisinotto todella laillista."
+        "Tutki kohderuudusta lähtevät linjat, rivit ja lävistäjät. Tarkista myös ratsut, sotilaat ja kuningas.",
+        "Voiko puolustaja todella lyödä takaisin vai onko se kiinnitetty?"
       ],
       "freeCapture": [
-        "Etsi puolustamaton nappula ja etsi sitten vastakkainen tarkastus tai sieppaa muualta.",
-        "Laske yksi vastaus kauemmaksi. Paljastiko teoksen ottaminen arvokkaamman?"
+        "Etsi suojaamaton nappula, jota jo uhkaat. Tarkista oman kuninkaasi turvallisuus.",
+        "Onko vastustajalla lyönnin jälkeen shakki tai vahvempi uhkaus?"
       ],
       "counting": [
-        "Laske vain lailliset hyökkääjät ja puolustajat. Harkitse aloittamista vähiten arvokkaimmasta hyökkääjästä ja laske uudelleen jokaisen sieppauksen jälkeen.",
-        "Listaa jokainen kaapattu pala ja tarkista avautuneiden rivien varalta tai välitarkistus. Päämäärät eivät yksin ratkaise vaihtoa."
+        "Laske hyökkääjät ja puolustajat. Käy sitten läpi lailliset lyönnit kummankin puolen vuorolla.",
+        "Avautuuko lyönnin jälkeen uusi linja kohteeseen?"
       ],
       "developMixed": [
-        "Sulje pois kehitys, joka pudottaa palan. Vertaa keskusohjausta, liikkuvuutta ja sitä, auttaako siirto sinua linnassa.",
-        "Vertaa keskusneliötä reunaneliöön. Laske hyödyllisiä kohteita ja testaa välittömiä sieppauksia tai hyökkäyksiä."
+        "Etsi turvallinen ruutu, josta ratsu tai lähetti vaikuttaa keskustaan.",
+        "Kummalla nappulalla on siirron jälkeen enemmän liikkumatilaa?"
       ],
       "fork": [
-        "Etsi kaksi kohdetta, joihin yksi pala voisi hyökätä. Jos joku on kuningas, etsi ensin tarkistushaarukka.",
-        "Voiko vastustaja napata haarukkanappulaa tai puolustaa molempia kohteita yhdellä liikkeellä?"
+        "Voiko yksi nappula uhata kahta kohdetta? Jos toinen on kuningas, vastustajan on ensin torjuttava shakki.",
+        "Voiko vastustaja lyödä hyökkääjän tai pelastaa molemmat kohteet yhdellä siirrolla?"
       ],
       "pin": [
-        "Etsi kaksi kappaletta riviltä. Jos kuningas on ensimmäisen takana, sen nappulan siirtäminen voi olla laitonta.",
-        "Jos takanappula ei ole kuningas, testaa mitä tapahtuu, jos vastustaja siirtää etunappulaa joka tapauksessa."
+        "Mikä nappula on hyökkäyksen kohteen takana? Jäisikö oma kuningas shakkiin, jos kohde siirtyisi?",
+        "Voiko kiinnitetty nappula siirtyä linjaa pitkin tai lyödä hyökkääjän?"
       ],
       "skewer": [
-        "Jäljitä tornin, piispan ja kuningatarlinjat. Etsi arvokas etukappale, joka voidaan pakottaa pois ja paljastaa sen takana olevan kappaleen.",
-        "Ennen takakappaleen lunastamista testaa lohkot, hyökkääjän sieppaukset ja vastatarkistukset."
+        "Etsi samalta linjalta kaksi kohdetta. Uhkaa etummaista ja pakota se väistymään.",
+        "Kuka suojaa taaempaa nappulaa väistön jälkeen?"
       ],
       "xray": [
-        "Katso linjan ensimmäisen nappulan takaa piilotettujen hyökkäysten tai puolustuksen varalta.",
-        "Rakenna linja uudelleen ensimmäisen vaihdon jälkeen. Mikä pala voi nyt hyökätä tai vallata takaisin?"
+        "Kuvittele, että linjan tukkiva nappula poistuu. Mitä sen takana oleva nappula uhkaa tai suojaa?",
+        "Kuka pääsee lyömään viimeisenä?"
       ],
       "discovery": [
-        "Etsi ystävällinen pala, joka estää tornisi, piispan tai kuningattaresi. Kysy, minkä toisen uhan esto voi aiheuttaa liikkumalla.",
-        "Tunnista liikkuva pala ja juuri avattu hyökkäys. Etsi vastaus, joka käsittelee molempia uhkia."
+        "Mikä oma nappula tukkii tornin, lähetin tai daamin linjan? Voiko se väistyä uhaten samalla toista kohdetta?",
+        "Voiko vastustaja torjua molemmat uhkaukset?"
       ],
       "discoveredCheck": [
-        "Huomaa pala estää sen takaa. Kun se siirtyy sivuun, vastustajan on vastattava shekkuun.",
-        "Käytä tätä pakotettua vastausta aineellisen hyödyn testaamiseen. Vahvista lohkot ja kaappaukset sekä kuninkaan liikkeet yhtä sekkiä vastaan."
+        "Avaa hyökkäyslinja kuninkaaseen. Väistyvä nappula voi samalla uhata toista kohdetta.",
+        "Voiko vastustaja torjua shakin niin, että toinenkin kohde pelastuu?"
       ],
       "doubleCheck": [
-        "Etsi siirto, joka paljastaa shekin ja antaa shekin liikkuvan nappulan kanssa samanaikaisesti.",
-        "Vain kuninkaan liikkeet voivat vastata kaksoissekkuun. Sisällytä kuninkaan vangitseminen mahdollisten pakenemismahdollisuuksien joukkoon."
+        "Kaksi nappulaa shakkaa yhtä aikaa. Kuninkaan on siirryttävä.",
+        "Voiko kuningas lyödä jommankumman hyökkääjän turvallisesti?"
       ],
       "removeGuard": [
-        "Tunnista aiottu kohde ja sen puolustaja. Vertaa puolustajan vangitsemista, jahtaamista tai katkaisemista.",
-        "Tarkista, että palkinto voidaan todella nostaa jälkikäteen. Sisällytä vastustajan takaisinotto."
+        "Mikä nappula estää lyönnin tai matin? Voitko poistaa puolustajan?",
+        "Voiko jokin muu nappula ottaa puolustajan tehtävän?"
       ],
       "overload": [
-        "Etsi yksi pala, joka vartioi kahta maalia tai vartioi sekä palaa että paritusneliötä. Hyökkää ensin yksi vastuu.",
-        "Toista puolustajan paras vastaus. Osoita toista työtä, jota se ei voi enää tehdä."
+        "Etsi puolustaja, joka suojaa kahta kohdetta. Pakota se valitsemaan niiden välillä.",
+        "Kumpi kohde jää suojaamatta ensimmäisen uhkauksen jälkeen?"
       ],
       "defendPiece": [
-        "Vertaa vetäytymistä, puolustajan lisäämistä, vaihtoa ja vastahyökkäystä. Sulje pois liikkeet, jotka menettävät nappulan välittömästi.",
-        "Voidaanko uusi puolustaja kiinnittää tai houkutella pois? Jos hyökkäät vastahyökkäykseen, voiko vastustaja ottaa nappulasi?"
+        "Vertaa vetäytymistä, suojaamista, vaihtoa ja vastahyökkäystä.",
+        "Onko nappula turvassa myös vastustajan vahvimman vastauksen jälkeen?"
       ],
       "defendKing": [
-        "Etsi vahvin shekki nyt tai seuraavalla siirrolla. Harkitse kuninkaan liikkeitä, hyökkääjän ottamista ja linjan estämistä.",
-        "Puolustettuasi pääuhan, tarkista, uusiiko toinen tarkistus hyökkäyksen."
+        "Selvitä vaarallisin shakki. Voitko väistää, lyödä hyökkääjän tai siirtää nappulan väliin?",
+        "Onko vastustajalla yhä mattiuhka?"
       ],
       "decoy": [
-        "Päätä, minkä vastakkaisen palan haluat mihin ruutuun. Etsi kaappaus tai tarkista, joka pakottaa sen sinne.",
-        "Entä jos vastustaja hylkää syötin? Laske uudelleen vahvinta saatavilla olevaa puolustusta vastaan."
+        "Mihin ruutuun vastustajan nappula pitäisi houkutella? Etsi siihen pakottava siirto.",
+        "Onko vastustajan pakko ottaa uhri vastaan?"
       ],
       "interference": [
-        "Etsi linja, joka kantaa avainpuolustuksen. Testaa, voitko asettaa nappulan puolustajan ja kohteen väliin.",
-        "Tarkista, voidaanko estävä osa kaapata ja salliiko se toisen uhan."
+        "Mikä linja yhdistää puolustajan ja kohteen? Aseta nappula väliin.",
+        "Mikä kohde menettää suojansa, jos vastustaja lyö väliin tulleen nappulan?"
       ],
       "trap": [
-        "Ennen kuin hyökkäät, luettele kohteen turvalliset ruudut. Etsi hyökkäys, joka myös katkaisee sen pakenemisen.",
-        "Testaa jokainen mahdollinen pako ja kauppa. Laillinen kohde ei välttämättä ole turvallinen."
+        "Käy läpi uhatun nappulan pakoruudut. Voitko sulkea viimeisenkin turvallisen reitin?",
+        "Onko vastustajalla pelastavaa välisiirtoa?"
       ],
       "zwischen": [
-        "Pysähdy ennen ilmeistä takaisinottoa. Etsi ensin shekki, paritusuhka tai arvokkaamman kappaleen vangitseminen.",
-        "Voitko silti tehdä alkuperäisen talteen jälkikäteen? Jos ei, vertaa lopullista materiaalia."
+        "Tarkista ennen takaisinlyöntiä, voitko shakata tai uhata jotakin arvokkaampaa.",
+        "Miten pakotettu vastaus vaikuttaa alkuperäiseen vaihtoon?"
       ],
       "promotionTactics": [
-        "Laske ylennysliikkeet ja etsi ennakot sekillä. Vertaa kuningatarta muihin tarjousvaihtoehtoihin.",
-        "Aiheuttaako kuningatar umpikujan vai jääkö hän kiinni? Antaisiko ritari shekin vai loisiko haarukan? Laske todellinen vastaus."
+        "Laske siirrot korotukseen. Tarkista, voiko vastustaja shakata tai korottaa ensin.",
+        "Antaako ratsuksi korotus shakin? Voiko torniksi korotus välttää patin?"
       ],
       "drawTactics": [
-        "Pahimmassa tapauksessa etsi jatkuvaa tarkistusta, toistoa tai umpikujaa. Tunnista, mikä piirtomekanismi voi toimia täällä.",
-        "Testaa, voiko vastustaja poiketa, estää shekin tai jättää laillisen liikkeen ennen kuin lunastat tasapelin."
+        "Etsi ikuista shakkia, pattia tai vaihtoa tasapeliloppupeliin.",
+        "Voiko vastustaja välttää siirtojen toiston ja silti voittaa?"
       ],
       "mateOne": [
-        "Listaa jokainen tarkistus. Testaa jokaisen kohdalla pakoruutuja, tarkastusnappulan kaappauksia ja lohkoja.",
-        "Nimeä suljetut pakoruudut ja niitä peittävät palaset. Yksi oikeudellinen vastaus riittää sulkemaan pois kumppanin."
+        "Kokeile kaikkia shakkeja. Voiko kuningas väistää, voiko hyökkääjän lyödä tai voiko väliin siirtää nappulan?",
+        "Mikä pakoruutu on vielä avoinna?"
       ],
       "mateTwo": [
-        "Etsi ensimmäinen liike, joka katkaisee pakenemisen tai pakottaa puolustautumaan. Valmistele paritusliike jokaista laillista vastausta vastaan.",
-        "Lue rivi siirtoasi, heidän siirtoaan, kaveriasi. Testaa puolustuksia, jotka eivät toimi."
+        "Etsi aloitussiirto, jonka jälkeen jokaiseen vastaukseen löytyy yhden siirron matti.",
+        "Miten teet matin yllättävimmän puolustuksen jälkeen?"
       ],
       "mateNets": [
-        "Kartoita kuninkaan pakoruudut ja niitä peittävät palaset. Puolustajan omat pelinappulat voivat myös laittaa kuninkaan sisään.",
-        "Nimeä tarkistuskappale ja pakoruudun suojukset. Tarkista, että lopullinen asema on perämies eikä umpikuja."
+        "Mitkä nappulat sulkevat pakoruudut? Mikä voi antaa viimeisen shakin?",
+        "Voiko vastustaja lyödä shakkaavan nappulan?"
       ],
       "endWinPiece": [
-        "Supistetussa materiaalissa siirto voi muuttaa ylennyskilpailua. Tarkista kaappaukset ja tarkastukset ja laske sitten jokaisen ohitetun sotilaan liikkeet.",
-        "Arvioi asema vaihdon jälkeen. Riittääkö lisämateriaali tai nopeampi promootio voittoon?"
+        "Avoimella laudalla torni tai lähetti voi vaihtaa nopeasti kohdetta. Etsi suojaamattomia nappuloita molemmilta sivustoilta.",
+        "Laske materiaali viimeisen lyönnin jälkeen."
       ],
       "mixed": [
-        "Tunnista vastustajan uhka, luettele kaksi ehdokasta ja laske vahvimman vastauksen perusteella.",
-        "Etsi ensimmäinen vastaus, jonka olet unohtanut. Palaa tähän asentoon ja vertaa, mihin ehdokas liikkuu."
+        "Mitä vastustaja uhkaa? Tutki shakit, lyönnit ja suorat uhkaukset.",
+        "Mikä vastaus kumoaisi ensimmäisen ideasi?"
       ],
       "ladderMate": [
-        "Käytä yhtä tornia estämään arvo, kun taas toinen antaa shekin. Vaihtele heidän roolejaan pienentääksesi kuninkaan tilaa.",
-        "Jos kuningas lähestyy tornia, säilytä etäisyys. Ennen kuin siirrät tornia, varmista, että toinen edelleen katkaisee pakon."
+        "Toinen torni sulkee paluutien ja toinen shakkaa. Vaihda tornien tehtäviä, kunnes kuningas on reunalla.",
+        "Siirrä uhattu torni tarvittaessa laudan toiselle laidalle."
       ],
       "queenMate": [
-        "Nyrkkeile kuninkaan kanssa kuningattaren kanssa ja tuo sitten oma kuningassi lähemmäksi. Valmista perämies, kun vastustajakuningas on reunalla.",
-        "Kun olet kutistanut laatikon, tarkista, että puolustajalla on edelleen laillinen liike, jos se ei ole kurissa."
+        "Rajaa kuninkaan liikkumatilaa daamilla. Tuo oma kuningas tueksi, kun vastustajalla on vielä siirtovaraa.",
+        "Jääkö vastustajalle laillinen siirto ennen mattia?"
       ],
       "rookMate": [
-        "Leikkaa lauta tornin kanssa ja käytä kuninkaasi avainneliöiden peittämiseen. Pienennä käytettävissä olevaa tilaa ja yhdistä reunaan.",
-        "Siirrä torni kauas, jos sitä ajetaan takaa. Varmista, että kuninkaasi peittää paritusviivan takana olevat pakoruudut."
+        "Katkaise tornilla kuninkaan paluutie. Tuo oma kuningas lähelle ja aja vastustaja reunaan.",
+        "Onko torni turvassa? Pakottaako shakki kuninkaan perääntymään?"
       ],
       "bishopsMate": [
-        "Hallitse viereisiä diagonaaleja piispojen kanssa ja peitä aukot kuninkaillasi. Aja puolustaja kohti kulmaa.",
-        "Ennen kuin siirrät piispan, varmista, ettet avaa laatikkoa uudelleen tai jätä kuningasta umpikujaan."
+        "Lähetit hallitsevat erivärisiä ruutuja. Sulje viereiset lävistäjät ja auta omalla kuninkaalla.",
+        "Minkä lävistäjän voit vaihtaa päästämättä kuningasta takaisin keskustaan?"
       ],
       "kingPawn": [
-        "Tarkista kuninkaiden etäisyys sotilas- ja ylennysruudusta. Yritä miehittää avainruudut kuninkaiden kanssa ennen työntämistä.",
-        "Vertaa samaa asentoa toiseen suuntaan liikkuaksesi. Vastustus ja umpikuja voivat riippua tästä yhdestä temposta."
+        "Vertaa kuninkaiden reittejä sotilaan luo ja korotusruutuun. Valtaa ensin avainruudut.",
+        "Kummalla on oppositio? Muuttuuko tulos, jos siirtovuoro vaihtuu?"
       ],
       "check1": [
-        "Etsi laillinen siirto, joka shakkaa heti. Tutki avoimet linjat sekä ratsun ja sotilaan shakit.",
-        "Tunnista shakkaava nappula ja vastustajan mahdolliset vastaukset."
+        "Tutki avoimet linjat ja lävistäjät kuningasta kohti. Muista myös ratsujen ja sotilaiden shakit.",
+        "Mikä nappula antaa shakin ja miten vastustaja voi vastata?"
       ],
       "check2": [
-        "Etsi turvallinen valmistelusiirto seuraavan vuoron shakille. Voiko vastustaja lyödä tai tukkia linjan?",
-        "Tarkista, että toinen siirto shakkaa, ja tutki myös muut puolustukset."
+        "Valmistele shakki turvallisesti. Voiko vastustaja lyödä hyökkääjän tai katkaista linjan?",
+        "Löytyykö toisella siirrolla shakki jokaiseen vastaukseen?"
       ]
     }
   },
