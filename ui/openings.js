@@ -411,6 +411,14 @@ const Openings=(()=>{
    })
  }
 
+ // Only retain parsed comment links for the currently open route.
+ let annotatedRoute;
+ function inlineMoves(route,text,ply){
+   if(annotatedRoute?.route!==route)annotatedRoute={route,cache:new Map()};
+   const cache=annotatedRoute.cache;
+   if(!cache.has(ply))cache.set(ply,C.noteMoves(text,route.line,route.fen,ply));
+   return cache.get(ply)
+ }
  const catalogCache=new WeakMap();
  function catalog(b){
    const cached=catalogCache.get(b);
@@ -747,6 +755,39 @@ const Openings=(()=>{
        shapes.push({orig:target.from,dest:s.guide||s.tip>1?target.to:undefined,brush:'green'});
        ground.setAutoShapes(shapes)
      }
+     function annotatedText(text,ply){
+       const para=make('p','study-note');
+       const links=reading||preview?inlineMoves(x,text,ply):[];
+       if(!links.length){para.textContent=text;return para}
+       const anchors=[];
+       let offset=0;
+       function explore(i){
+         clearTimeout(s.demoTimer);
+         const at=links[i];
+         ground.set({fen:at.fen,lastMove:at.last,turnColor:at.fen.split(' ')[1]==='w'?'white':'black',check:at.check});
+         ground.setAutoShapes([]);
+         for(const a of body.querySelectorAll('.ac-inline[aria-current]'))a.removeAttribute('aria-current');
+         const selected=anchors[i];selected.setAttribute('aria-current','step');
+         const rect=selected.getBoundingClientRect(),bounds=body.getBoundingClientRect();
+         if(rect.top<bounds.top||rect.bottom>bounds.bottom)body.scrollTop+=rect.top-bounds.top-body.clientHeight*.35;
+         const prior=btn('‹',()=>explore(i-1)),after=btn('›',()=>explore(i+1));
+         prior.disabled=i===0;after.disabled=i===links.length-1;
+         prior.setAttribute('aria-label',basicLabel('previous'));after.setAttribute('aria-label',basicLabel('forward'));
+         const back=btn(StudyCoach.t('back'),()=>{
+           const scroll=body.scrollTop;show();
+           const updated=app.querySelector('.ac-panel .obbody');if(updated)updated.scrollTop=scroll
+         },true);
+         const nav=div('reader-nav ac-inline-nav',prior,after,label(at.label),back);
+         stage.querySelector('.reader-nav')?.replaceWith(nav)
+       }
+       for(const [i,entry] of links.entries()){
+         const link=btn(entry.label,()=>explore(i));
+         link.className='ac-inline';anchors.push(link);
+         para.append(text.slice(offset,entry.start),link);offset=entry.end
+       }
+       para.append(text.slice(offset));
+       return para
+     }
      const note=(p,container=body)=>{
        const text=(x.notes[p]||'').replace(/\[\/course\/[0-9/]+\]/g,'').replace(/\[%(cal|csl)\s+([^\]]+)\]/gi,(_,type,marks)=>{
          for(const mark of marks.split(',')){
@@ -756,7 +797,7 @@ const Openings=(()=>{
          return ''
        }).replace(/\[%\w+[^\]]*\]/g,'').trim();
        if(shapes.length&&(!reading||s.p===p))ground.setAutoShapes(shapes);
-       if(text)container.append(make('p','study-note',text))
+       if(text)container.append(annotatedText(text,p))
      };
 
      if(reading){

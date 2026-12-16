@@ -8,6 +8,13 @@ const nested=C.variationIndex({line:games[0].main,notes:{2:'main only'},variatio
 assert.deepEqual(nested.children,[[2],[],[1]]);
 assert.equal(nested.notes[1][2],'Sicilian');
 assert.equal(nested.notes[0][2],'main only');
+const baseLine=['e4','e5','Nf3'];
+const links=C.noteMoves('After 2.Nf3: a) 2...d6 b) 2...Nc6 3.Nc3 g6 c) 2...Nf6 3.Nc3 Bb4. Control d4. Ignore 2...Ke7# and 4.Qh5.',baseLine,null,3);
+assert.deepEqual(links.map(x=>x.move),['Nf3','d6','Nc6','Nc3','g6','Nf6','Nc3','Bb4']);
+assert.equal(links.at(-1).fen,C.board([...baseLine,'Nf6','Nc3','Bb4']).fen());
+assert.equal(C.noteMoves('18...Ke7',[],'4k3/8/8/8/8/8/8/4K3 b - - 0 18',0)[0].move,'Ke7');
+assert.equal(C.noteMoves('2...Nc6 3.Nc3 g6',baseLine,null,3).length,3);
+assert.equal(C.noteMoves('e4 d5, 1...Qh4, 33.Nf3, 5...O-O',[],null,0).length,0);
 const tree=C.graph(games.flatMap(g=>g.lines));
 const {notes}=games[0];
 assert.equal(notes[C.pos(C.board(['e4','c5']))],'Sicilian');
@@ -139,7 +146,7 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
 }
 {
  const src=require('node:fs').readFileSync(__dirname+'/ui/openings.js','utf8');
- const catalog=require('node:vm').runInNewContext(src.slice(src.indexOf(' const catalogCache'),src.indexOf(' let shelfGroup'))+'\ncatalog');
+ const catalog=require('node:vm').runInNewContext(src.slice(src.indexOf(' const catalogCache'),src.indexOf(' let shelfGroup'))+'\ncatalog',{C});
  const a={title:'A · First',line:['d4','Nf6','c4','e6'],notes:{1:'Intro'},variations:[{line:['d4','d5','c4'],notes:{2:'Queen'},start:1}]};
  const b={title:'B · Second',line:['d4','d5','c4','c6','Nf3'],notes:{}};
  const course={chapters:[a,b],side:'w'};
@@ -167,7 +174,7 @@ console.log('PGN branch isolation, null placeholders, damaged tails and daily qu
  assert.deepEqual(c.variations[0].line,['e5']);
  assert.equal(C.board(c.line.slice(0,1),c.fen).turn(),'w');
  const source=require('node:fs').readFileSync(__dirname+'/ui/openings.js','utf8');
- const catalog=require('node:vm').runInNewContext(source.slice(source.indexOf(' const catalogCache'),source.indexOf(' let shelfGroup'))+'\ncatalog');
+ const catalog=require('node:vm').runInNewContext(source.slice(source.indexOf(' const catalogCache'),source.indexOf(' let shelfGroup'))+'\ncatalog',{C});
  assert.deepEqual(Array.from(catalog(book).lines,x=>x.moves.join(',')),['0','0']);
  const mixed=await C.importBook('[Event "Broken"]\n\n1.Qh9 *\n\n'+text,options);
  assert.equal(mixed.book.chapters.length,1);assert.equal(mixed.warnings.length,1);

@@ -244,6 +244,38 @@ function OpeningCore(Chess){
     indexes.set(chapter,result);
     return result
   }
-  return {board,pos,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
+  // Numbered SAN in a PGN comment is clickable only if the move is legal
+  // on this path. Never treat a square mentioned in prose as a bare move.
+  function noteMoves(text,line,fen,at){
+    if(!/\d+\.|…/.test(text))return [];
+    const base=fen?new Chess(fen):new Chess();
+    const offset=2*(base.moveNumber()-1)+Number(base.turn()==='b');
+    const pattern=/(?:(\d{1,3})\s*(\.{3}|…|\.)\s*|(\.{3}|…)\s*)?(O-O(?:-O)?|0-0(?:-0)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|(?:[a-h]x)?[a-h][1-8](?:=?[QRBN])?)([+#]?)([!?]{0,2})(?![\w-])/g;
+    const entries=[];
+    let candidates=0;
+    let branch=null,last=-1,position;
+    for(const match of text.matchAll(pattern)){
+      if(++candidates>160)break;
+      if(match.index&&/[\w.]/.test(text[match.index-1]))continue;
+      const [raw,num,dots,ellipsis,move,check]=match;
+      const continued=branch&&/^\s*$/.test(text.slice(last,match.index));
+      const index=num?2*(Number(num)-1)+Number(dots!=='.')-offset:
+        ellipsis?(at-((offset+at)%2)+1):continued?branch.length:-1;
+      if(index<0||index>=500)continue;
+      if(!continued||index!==branch.length){
+        if(index>line.length||index>at+1)continue;
+        branch=line.slice(0,index);
+        position=board(branch,fen)
+      }
+      const token=move.replace(/0/g,'O');
+      const actual=position.moves().find(m=>m.replace(/[+#]$/,'')===token&&(!check||m.endsWith(check)));
+      if(!actual){branch=null;continue}
+      const played=position.move(actual);branch.push(actual);
+      last=match.index+raw.length;
+      entries.push({start:match.index,end:last,label:raw,move:actual,fen:position.fen(),last:[played.from,played.to],check:position.isCheck()})
+    }
+    return entries
+  }
+  return {board,pos,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

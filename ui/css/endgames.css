@@ -340,3 +340,8 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 .ac-demo-own strong{border-radius:4px;padding:2px 6px;background:var(--wash);color:var(--accent)}
 #course .ac-foot button.ac-replay{flex:0 0 46px;font-size:21px;text-align:center;padding:0}
 #course .ac-foot button.ac-recall{flex:0 1 auto;width:auto;min-width:100px;margin-left:auto;text-align:center}
+#course .ac-panel .study-note button.ac-inline{display:inline;padding:0 2px;color:var(--blue);background:none;vertical-align:baseline;line-height:inherit;font:inherit;font-weight:600;white-space:nowrap;min-height:0;border:0;text-transform:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+#course .ac-panel .study-note button.ac-inline[aria-current]{background:#2469ce;color:#fff}
+#course .ac-inline-nav button{min-width:40px;height:40px;padding:0 8px;white-space:normal;line-height:1.15;text-align:center}
+#course .ac-inline-nav button:last-child{margin-left:auto;max-width:52%;font-size:13px}
+#course .ac-inline-nav span{font-weight:600;white-space:nowrap}
