@@ -174,6 +174,9 @@ const GameStudy=(()=>{
          }
        }
        if(!branch&&current===at+2)article.append(label(w('reply'),StrategyCourse.effect(q,2)),threats(pos));
+       if(branch&&branch.base===at+1&&current===at+2&&StrategyCourse.insight(q,1)){
+         article.append(label(w('line'),StrategyCourse.insight(q,1)))
+       }
        if(branch||current<at||current>at+2){
          const note=StudyCoach.details(last);
          if(note.text)article.append(make('p','reader-purpose',note.text))

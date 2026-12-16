@@ -27,7 +27,9 @@ for(const [id,width] of [['plan_eKing~1',1265],['plan_eKing~3',390],['plan_pCent
  assert.equal(await score.count(),at+2);
  assert.equal(await act('ground.getFen()'),position);
  const choice=s=>p.locator('.reader-candidate').filter({hasText:new RegExp('^'+s.replace('+','\\+')+'$')}).click({timeout:3000});
+ if(id==='plan_eKing~1')assert.match(await p.locator('.reader-text').innerText(),/blockade/);
  await choice(alternative.san);
+ if(id==='plan_eKing~1')assert.match(await p.locator('.reader-text').innerText(),/one tempo/);
  assert.equal(await act('ground.getFen()'),alternative.after.split(' ')[0]);
  await p.locator('.reader-tools button').last().click();
  assert.equal(await act('ground.getFen()'),position);
