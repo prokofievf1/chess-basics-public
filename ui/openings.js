@@ -715,7 +715,7 @@ const Openings=(()=>{
            if(count<2)s.pending.add(ply)
          }
        }
-       s.tip=0;s.feedback='';s.idx++;
+       s.tip=0;s.feedback='';s.alternate=false;s.idx++;
        if(s.idx>=s.q.length){
          if(s.round<s.total){s.idx=0;s.round++}
          else if(s.pending.size){s.q=[...s.pending];s.pending.clear();s.idx=0;s.retry=true}
@@ -753,7 +753,11 @@ const Openings=(()=>{
        };
        if(m!==expected){
          s.guide=false;
-         if(book.tree[C.pos(b)]?.[m])s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
+         const related=book.chapters[x.index]?.variations||[];
+         s.alternate=!!book.tree[C.pos(b)]?.[m]||related.some(v=>
+           v.line[s.p]===m&&!/^\s*\?/.test(v.notes?.[s.p+1]||'')&&
+           v.line.slice(0,s.p).every((move,i)=>move===x.line[i]));
+         if(s.alternate)s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
          else{record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.tip=1}
          show();return
        }
@@ -1004,7 +1008,7 @@ const Openings=(()=>{
      }
      else{
        body.prepend(div('ac-turn '+colour,make('i'),label(book.side==='w'?T('白方走','白方走','White to move'):T('黑方走','黑方走','Black to move'))));
-       if(s.feedback)body.append(make('p','oberr',s.feedback));
+       if(s.feedback)body.append(make('p',s.alternate?'obsub ac-other-line':'oberr',s.feedback));
        toolbar.append(btn(s.tip?StudyCoach.t('revealMove'):t('hint'),()=>{markForReplay();s.tip=Math.min(2,s.tip+1);show()}));
 
      }
