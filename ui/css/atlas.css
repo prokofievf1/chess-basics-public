@@ -70,12 +70,12 @@ html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:u
 @media(max-width:750px){.game-reader .reader-tools{position:sticky;top:0}#course .game-reader .button{font-size:13px;padding:5px 7px}.game-reader .reader-notation{max-height:52px}}
 
 
-@media(max-width:750px){
+@media(max-width:750px),(max-height:520px){
   #course .game-reader .reader-tools{flex-wrap:wrap;top:0;gap:3px}
   #course .game-reader .reader-tools button{flex:1;min-width:36px;min-height:38px;padding:4px 6px}
-  #course .game-reader .reader-tools button[data-icon]{font-size:0}
-  #course .game-reader .reader-tools button[data-icon]::before{content:attr(data-icon);font:600 19px/1 system-ui}
-  #course .game-reader .reader-tools button[data-icon]:nth-child(-n+2)::before{font-size:25px}
+  #course .game-reader .reader-tools button[data-reader-icon]{font-size:0}
+  #course .game-reader .reader-tools button[data-reader-icon]::before{content:attr(data-reader-icon);font:600 19px/1 system-ui}
+  #course .game-reader .reader-tools button[data-reader-icon]:nth-child(-n+2)::before{font-size:25px}
   #course .game-reader .reader-notation{max-height:70px}
 }
 
@@ -86,3 +86,14 @@ html[data-page-theme=forest] #course.lp-space .lp-hero:before{background-image:u
 
 #course .game-reader .reader-candidates .reader-candidate{font:600 16px/1.35 Consolas,monospace;text-transform:none;min-width:60px;border:1px solid var(--directory-line);border-radius:6px;color:var(--accent)}
 #course .game-reader .reader-candidates .reader-candidate:hover{background:var(--wash)}
+
+@media(max-height:650px){
+ #course .line-reader{padding:7px 10px}
+ #course .line-reader .reader-notation{max-height:41px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:5px}
+ #course .line-reader .reader-notation button{flex:none}
+ #course .line-reader .reader-tools{padding-block:0;margin-bottom:4px}
+ #course .line-reader .reader-text>strong{font-size:.88rem}
+ #course .line-reader .reader-text h3{display:inline;font-size:1rem;margin-right:6px}
+ #course .line-reader .reader-text h3+p{display:inline}
+ #course .line-reader .reader-text h3::before{content:'';display:block;margin-top:5px}
+}

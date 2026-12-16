@@ -119,7 +119,7 @@ const GameStudy=(()=>{
      const nav=(txt,fn,disabled=false)=>{
        const a=action(txt,fn),icons=['‹','›',auto?'Ⅱ':'▶','◎',branch?'↩':'↤'];
        a.disabled=disabled;a.title=txt;a.setAttribute('aria-label',txt);
-       a.dataset.icon=icons[controls.childElementCount];controls.append(a)
+       a.dataset.readerIcon=icons[controls.childElementCount];controls.append(a)
      };
      nav('‹ '+basicLabel('previous'),()=>show(current-1,branch),current===base());
      nav(basicLabel('forward')+' ›',()=>show(current+1,branch),current===end());
@@ -207,7 +207,17 @@ const GameStudy=(()=>{
          article.append(more)
        }
      }
-     if(current!==at||shown||branch){panel.scrollTop+=box.getBoundingClientRect().top-panel.getBoundingClientRect().top-6; if(active)line.scrollTop+=active.getBoundingClientRect().top-line.getBoundingClientRect().top-10}
+     if(current!==at||shown||branch){
+       const focus=()=>{
+         if(!box.isConnected||active&&!active.isConnected)return;
+         panel.scrollTop+=box.getBoundingClientRect().top-panel.getBoundingClientRect().top-6;
+         if(active){
+           line.scrollTop+=active.getBoundingClientRect().top-line.getBoundingClientRect().top-10;
+           line.scrollLeft+=active.getBoundingClientRect().left-line.getBoundingClientRect().left-(line.clientWidth-active.offsetWidth)/2
+         }
+       };
+       focus();requestAnimationFrame(focus)
+     }
    }
    function tick(){
      if(!auto||!box.isConnected)return;

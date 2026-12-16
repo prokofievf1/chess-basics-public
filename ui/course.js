@@ -256,7 +256,7 @@ function fitBoard(){
   if(!layout)return;
   const {height,width}=layout.getBoundingClientRect();
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
-  const compactTactic=stacked&&(mode==='endgames'&&app.classList.contains('learn-workspace')||item?.line&&!item.drill&&['play','solution','studyStep','repeat'].includes(mode));
+  const compactTactic=stacked&&(mode==='lineRead'||mode==='endgames'&&app.classList.contains('learn-workspace')||item?.line&&!item.drill&&['play','solution','studyStep','repeat'].includes(mode));
   const reserve=compactTactic?Math.min(205,height*.37):mode==='lichess-training'&&stacked?Math.min(148,height*.32):Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
   const reader=layout.classList.contains('reader-grid');
   const size=app.classList.contains('learn-workspace')?(stacked?Math.min(width,height-reserve-52):Math.min(height-54,width*.54)):reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);

@@ -216,7 +216,8 @@ const Courses=(()=>{
        if(i===j)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')
      }
      const active=notation.children[i];
-     notation.scrollTop+=active.getBoundingClientRect().top-notation.getBoundingClientRect().top-12
+     notation.scrollTop+=active.getBoundingClientRect().top-notation.getBoundingClientRect().top-12;
+     notation.scrollLeft+=active.getBoundingClientRect().left-notation.getBoundingClientRect().left-(notation.clientWidth-active.offsetWidth)/2
    }
    show(readIndex===number?Math.min(puzzlePly,history.length):0)
  }
