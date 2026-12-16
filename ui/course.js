@@ -367,8 +367,18 @@ function menu(next=page){
 // first exercise as the preview, which would reveal the answer before recall.
 const quizFirst=id=>StrategyCourse.exam.has(id)||
   Courses.level(pageFor(id))===1&&(typeof PatternLessons==='undefined'||!PatternLessons.samples[themeFor(id)]);
+function reopenScorebook(id){
+  if(!completed(id)||saved.attempts[id])return false;
+  const rows=rounds(id);
+  const grades=rows.map((question,index)=>saved.reviewLog?.[reviewKey(id,index,question)]?.score);
+  // Older curricula may have aggregate points only. Don't infer individual grades.
+  if(!grades.length||!grades.every(Number.isInteger))return false;
+  page=pageFor(id);key=id;number=0;scores=grades;carried=0;
+  previouslyDone=new Set();pendingCheckpoints={};
+  mode='result';render();return true;
+}
 function topic(id){
-  if(resume(id))return;
+  if(resume(id)||reopenScorebook(id))return;
   page=pageFor(id);
   key=id; number=0; scores=[]; caseIndex=0; mode='rules';
   if(quizFirst(id)||StrategyCourse.sets[id]?.[0]?.part>0){start();return}
