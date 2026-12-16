@@ -461,6 +461,7 @@ function restoreLanding(){
 function firstRole(example){return example.moves?.find(m=>m.length===5)?.[4]||'q';}
 function questionText(example){
   if(example.goal==='patternMate')return Studio.L('找到强制将杀。','找到強制將殺。','Find the forced mate.');
+  if(example.strategy&&StrategyCourse.independent(example))return StrategyCourse.prediction();
   if(example.strategy)return StrategyCourse.format(example,'ask');
   if(example.targets)return routeInstruction[language]+' '+example.targets.join(' · ');
   if(example.goal==='blackPawn'&&language<3)return ['找出黑方王翼象前面的兵的起始格。','找出黑方王翼象前面的兵的起始格。','Find the starting square of the pawn in front of Black’s kingside bishop.'][language];
@@ -611,7 +612,7 @@ function basicsDirectory(overview){
  summary.append(make('strong','',percent(ids)+'%'),meter,make('span','',meter.value+' / '+ids.length+' '+t('complete')),make('span','',overview?ids.reduce((n,id)=>n+questions[id].length,0)+[' 题',' 題',' exercises',' úloh',' tehtävää',' упр.',' ćw.',' Aufgaben',' 問'][language]:t('lessonCount',ids.reduce((n,id)=>n+questions[id].length,0))));
  
  list.append(summary);
- const active=ids.includes(saved.location?.key)&&saved.attempts[saved.location.key]?saved.location.key:ids.find(id=>saved.attempts[id]);
+ const active=ids.includes(saved.location?.key)&&(saved.location?.screen==='model'||saved.attempts[saved.location.key])?saved.location.key:ids.find(id=>saved.attempts[id]);
  const nextId=active||ids.find(id=>!completed(id));
  const records=reviewEntries().filter(r=>ids.includes(r.id));
  const wrong=records.filter(needsReview);
@@ -1150,7 +1151,7 @@ function hint(){
     hintNote.textContent=hintVisible?coachingNote(key,false)??coachText('forcing'):'';
     return;
   }
-  if(item.strategy){status(t('moveHint'));paint(undefined,undefined,[item.moves[0].slice(0,2)]);return}
+  if(item.strategy){if(StrategyCourse.clue(item))return;status(t('moveHint'));paint(undefined,undefined,[item.moves[0].slice(0,2)]);return}
   if(item.targets){
     const step=shortestRoute(item,collector,[...remaining])[0];
     status(step?step.slice(0,2)+' → '+step.slice(2):t('routeHint'));

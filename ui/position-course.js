@@ -177,6 +177,24 @@ eLever_27:[
    const g=details(q);
    return (q.mirror?text(['改编自','改編自','Adapted from'])+' ':'')+g.game
  }
+ function independent(q){return !!q.strategy&&(q.mixed||q.part===7)}
+ function prediction(){
+   return text(['实战中走了哪一步？','實戰中走了哪一步？','What move was played in the game?','Jaký tah se hrál v partii?','Mikä siirto pelissä tehtiin?','Какой ход был сделан в партии?','Co zagrano w partii?','Welcher Zug wurde in der Partie gespielt?','実戦で指された手は？'])
+ }
+ function clue(q){
+   const choices=app.querySelector('.plan-options');
+   if(!independent(q)||!choices)return false;
+   if(choices.dataset.clue==='0'){
+     choices.dataset.clue='1';
+     $('task-prompt').textContent=format(q,'ask');
+     return true
+   }
+   if(choices.dataset.clue==='1'){
+     choices.dataset.clue='2';choices.hidden=false;choices.previousElementSibling.hidden=false;
+     return true
+   }
+   return false
+ }
  function showCandidate(panel,q){
    const g=details(q),pos=new Chess(q.fen);
    panel.classList.add('plan-play');
@@ -189,14 +207,17 @@ eLever_27:[
      choice.dataset.choice=u;choice.disabled=!!wrongMove||solved;candidates.append(choice)
    }
    panel.append(make('p','plan-source',caption(q)),make('small','plan-instruction',text(['比较候选着，找出符合计划的实战着法。','比較候選著，找出符合計畫的實戰著法。','Compare the candidates. Find the game move that fits the plan.'])),candidates)
+   if(independent(q)){
+     candidates.dataset.clue='0';candidates.hidden=true;candidates.previousElementSibling.hidden=true
+   }
  }
  function attempt(u){
    const btn=app.querySelector('[data-choice="'+u+'"]');
-   if(!btn){
+   if(!btn&&!independent(item)){
      paint();status(text(['这是合法着法。请在列出的候选着中比较，未扣分。','這是合法著法。請在列出的候選著中比較，未扣分。','Legal move. Compare the listed candidates. No penalty.']));return
    }
    if(item.moves[0]!==u){
-     rejectMove(u,text(['实战另有选择。','實戰另有選擇。','A different move was played. '])+format(item,'ask'));
+     rejectMove(u,text(['实战另有选择。','實戰另有選擇。','A different move was played. '])+(independent(item)?prediction():format(item,'ask')));
      for(const el of app.querySelectorAll('[data-choice]'))el.disabled=true;
      return
    }
@@ -227,6 +248,7 @@ eLever_27:[
      const el=button((white?num+'.':i===0?num+'…':'')+m.san,()=>step(i+1),'button button-empty');
      el.setAttribute('aria-pressed',String(i===0));line.append(el)
    });
+   options.previousElementSibling.hidden=false;
    options.previousElementSibling.textContent=text(['实战续着','實戰續著','Game continuation']);
    options.replaceWith(line);
    panel.insertBefore($('feedback'),line.previousElementSibling);
@@ -311,5 +333,5 @@ eLever_27:[
    }
    ground.setAutoShapes(shapes)
  }
- return {insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
+ return {independent,prediction,clue,insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
 })();
