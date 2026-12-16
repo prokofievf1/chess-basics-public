@@ -38,6 +38,7 @@ for(let round=1;round<=3;round++){
  await play();await p.waitForFunction(i=>saved.endgames.session.done||saved.endgames.session.round!==i,round,{timeout:3500})
 }
 const record=()=>act("saved.endgames.records[saved.endgames.session.id]");
+assert.doesNotMatch(await p.locator('.eg-theory').innerText(),/a1 → a1/);
 const before=await record();assert.equal(before.errors.length,1);
 if(fromLibrary){await act('Mistakes.begin(1)');
 
@@ -62,7 +63,21 @@ const snap=()=>act('JSON.stringify([saved.mistakeCards,saved.endgames])');
 const stored=await snap();
 await p.getByRole('button',{name:'Repeat',exact:true}).click();
 await p.click('.eg-hint');assert.equal(await snap(),stored);
-console.log('PASS isolated repeat and no duplicate card');
+await p.click('.eg-return-result');
+assert.equal(await snap(),stored);
+for(const [width,height] of [[320,568],[390,844],[1265,658]]){
+ await p.setViewportSize({width,height});
+ for(let i=0;i<9;i++){
+   await act("language="+i+";render()");
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const status=await act("[...app.querySelectorAll('.eg-finish-actions button')].map(e=>[e.getBoundingClientRect().bottom,e.scrollHeight-e.clientHeight])");
+   assert.equal(status.length,2);
+   for(const [bottom,overflow] of status)assert.ok(bottom<=height+1&&overflow<=2,JSON.stringify([i,width,bottom,overflow]))
+ }
+}
+await p.click('.eg-next-line');
+assert.notEqual((await session()).id,first);
+console.log('PASS repeat return, no duplicate, next line, 9 locales');
 await act("saved.endgames={records:{}};saved.mistakeCards={};language=2;showHub()");
 }
 }

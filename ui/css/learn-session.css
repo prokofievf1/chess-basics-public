@@ -183,3 +183,7 @@
 #course .turn-study .turn-base{width:100%;text-align:left;padding-block:9px}
 #course .turn-study .turn-step{font-size:15px;min-height:36px;align-items:center}
 #course .turn-study .learn-branch [aria-current] *{color:white;opacity:1}
+
+#course .eg-finish-actions button{padding:4px 8px;line-height:1.15;min-height:38px;flex:1}
+#course .eg-finish-actions :is(.eg-next-line,.eg-twin){background:#235bbd;color:white}
+@media(max-height:650px),(max-width:380px){#course .study-result-tools.eg-finish-actions button.button{font-size:12px;padding:3px;line-height:1.15;min-height:40px}}

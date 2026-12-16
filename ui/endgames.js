@@ -129,6 +129,8 @@ function pawnPlan(q){
  tr('先走到对方王正前方。兵推进时带将，守王便能回到升变格。若对方王贴上来护兵，检查守方是否还有合法走法。|先走到對方王正前方。兵推進時帶將，守王便能回到升變格。若對方王貼上來護兵，檢查守方是否還有合法走法。|Face the enemy king. The pawn advance now gives check, letting you return to the promotion square. If the king comes up to protect the pawn, check for stalemate.|Postavte se proti králi. Pěšec postoupí se šachem, takže se můžete vrátit na pole proměny. Po přiblížení krále zkontrolujte pat.|Asetu vastapäätä kuningasta. Sotilaan shakki antaa paluutien korotusruutuun. Tarkista patti, jos kuningas tulee suojaamaan sotilasta.|Встаньте напротив короля. Пешка пойдёт с шахом, и вы вернётесь на поле превращения. При подходе короля проверьте пат.|Stań naprzeciw króla. Pion da szacha i pozwoli wrócić na pole przemiany. Po podejściu króla sprawdź pata.|Stelle dich dem König gegenüber. Der Bauer gibt Schach und erlaubt die Rückkehr aufs Umwandlungsfeld. Prüfe bei Annäherung des Königs auf Patt.|相手のキングと向かい合います。ポーンのチェックに対して昇格マスへ戻れます。キングがポーンを守りに来たらステイルメイトを確認しましょう。')+' '+guard.square+' → '+shoulder+' → '+promotion
  }else if(squareRace){
  text=tr('先忽略其他棋子的阻挡。兵到升变格至少需要 {s} 步，守王从 {k} 到 {p} 最少走 {d} 步。守方先走时多一次追赶机会。最后检查攻王是否封住最短路线。|先忽略其他棋子的阻擋。兵到升變格至少需要 {s} 步，守王從 {k} 到 {p} 最少走 {d} 步。守方先走時多一次追趕機會。最後檢查攻王是否封住最短路線。|Ignoring obstacles, the pawn needs {s} moves to promote. The king needs {d} from {k} to {p}. Give the defender an extra move if on turn. Check whether the attacking king blocks the shortest path.|Bez překážek potřebuje pěšec {s} tahů a král z {k} na {p} nejméně {d}. Obránce na tahu má tah navíc. Zkontrolujte překážky na trase.|Sotilas tarvitsee vähintään {s} siirtoa, kuningas ruudusta {k} ruutuun {p} vähintään {d}. Puolustaja saa lisäsiirron aloittaessaan. Tarkista reitin esteet.|Без препятствий пешке нужно {s} ходов, королю от {k} до {p} — {d}. Если ход защиты, добавьте ей темп. Проверьте, не перекрыт ли путь.|Bez przeszkód pion potrzebuje {s} ruchów, król z {k} do {p} co najmniej {d}. Jeśli obrońca zaczyna, ma dodatkowy ruch. Sprawdź, czy droga jest wolna.|Ohne Hindernisse braucht der Bauer {s} Züge, der König von {k} nach {p} mindestens {d}. Zieht der Verteidiger zuerst, hat er ein Tempo mehr. Ist der Weg frei?|障害物がなければ昇格まで最短{s}手、キングは{k}から{p}まで最短{d}手です。守る側が先なら一手多く使えます。相手のキングが道をふさがないか確認します。').replace('{s}',steps).replace('{d}',distance).replace('{k}',guard.square).replace('{p}',promotion)
+ }else if(edge&&guard.square===promotion){
+ text=tr('守王已占住升变角。攻王无法从棋盘外侧绕过去。兵若封死最后的退路而没有将军，结果就是逼和。|守王已佔住升變角。攻王無法從棋盤外側繞過去。兵若封死最後的退路而沒有將軍，結果就是逼和。|The defending king holds the promotion corner. The attacking king cannot pass on the outside. If the pawn closes the last exit without giving check, it is stalemate.|Bránící král drží roh proměny. Útočící král ho nemůže obejít zvenčí. Zablokuje-li pěšec poslední únik bez šachu, je pat.|Puolustava kuningas pitää korotuskulman. Hyökkäävä kuningas ei pääse kiertämään laudan ulkopuolelta. Jos sotilas sulkee viimeisen pakoruudun ilman shakkia, syntyy patti.|Король занял угол превращения. Атакующий король не обойдёт его со стороны края доски. Если пешка закроет последний выход без шаха, получится пат.|Król broni pola przemiany w rogu. Atakujący król nie ominie go od strony krawędzi. Gdy pion zamknie ostatnią drogę ucieczki bez szacha, powstanie pat.|Der verteidigende König besetzt die Umwandlungsecke. Der Angreifer kann ihn außen nicht umgehen. Nimmt der Bauer das letzte Fluchtfeld ohne Schach, ist es Patt.|守りのキングが昇格マスの隅を押さえています。攻めのキングは盤の外側から回り込めません。ポーンがチェックせずに最後の逃げ道を塞ぐとステイルメイトです。')
  }else if(edge){
  text=tr('边兵外侧没有格子，攻王不能从两侧绕行。先看守王能否占住升变角，再检查攻王会不会被困在兵前。|邊兵外側沒有格子，攻王不能從兩側繞行。先看守王能否佔住升變角，再檢查攻王會不會被困在兵前。|There is no file outside a rook pawn. Can the defender reach the corner? Can the attacking king escape from in front of its pawn?|Za krajním pěšcem chybí boční prostor. Dostane se obránce do rohu? Může král ustoupit z cesty pěšci?|Reunasotilaan ulkopuolella ei ole tilaa. Ehtiikö puolustaja kulmaan? Pääseekö oma kuningas pois sotilaan tieltä?|Крайнюю пешку нельзя обойти с двух сторон. Успеет ли король в угол? Не застрянет ли другой король перед пешкой?|Skrajnego piona nie da się obejść z obu stron. Czy obrońca zdąży do rogu? Czy król wyjdzie sprzed piona?|Beim Randbauern fehlt eine Seite zum Umgehen. Erreicht der Verteidiger die Ecke? Kommt der angreifende König vor dem Bauern heraus?|端のポーンの外側には回り込めません。守るキングは隅に間に合うか、攻めるキングがポーンの前に閉じ込められないかを確認します。')+' '+guard.square+' → '+promotion
  }else{
@@ -504,8 +506,8 @@ function hub(box,practical=[],resumeKey=null){
  }
 }
 const readingLabel='图解|圖解|Illustrated guide|Průvodce|Kuvaopas|Разбор|Objaśnienia|Erklärung|図解';
-function practiseEarly(q){
- replay={id:q.id,kind:'test',done:false,round:3,k:rec(q).lastK??1,ply:q.steps.findIndex(step=>step[1]),queue:[],errors:[]};
+function practiseEarly(q,returnResult=false){
+ replay={id:q.id,kind:'test',returnResult,done:false,round:3,k:rec(q).lastK??1,ply:q.steps.findIndex(step=>step[1]),queue:[],errors:[]};
  playing=true;hint=0;msg='';cursor=null;render()
 }
 function readLine(q){
@@ -1091,10 +1093,17 @@ function train(){
  if(at<s.ply||s.done&&at<steps.length)nav.append(go('下一步|下一步|Next move|Další tah|Seuraava siirto|Следующий ход|Następny ruch|Nächster Zug|次の手',()=>seek(at+1)));
  if(!s.done&&!active)nav.append(button(tr('继续练习|繼續練習|Return to exercise|Zpět ke cvičení|Palaa tehtävään|К упражнению|Wróć do ćwiczenia|Zurück zur Aufgabe|練習に戻る'),()=>seek(null)));
  nav.append(go('分析局面|分析局面|Analyze|Analyzovat|Analysoi|Анализ|Analizuj|Analysieren|分析',()=>{analysis={fen:b.fen(),orientation:q.side,standalone:true,returnMode:'endgames',lines:[],ply:0,selected:0};mode='analysis';render()}));panel.append(nav);
+ if(replay?.kind==='test'&&replay.returnResult&&d.session?.done&&d.session.id===s.id){
+   const back=button(t('result'),resume,'button button-empty eg-return-result');
+   if(s.done)left.append(back);else panel.append(back)
+ }
  if(s.done&&replay?.kind==='test'){
-   panel.append(go('再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',()=>practiseEarly(q)))
+   panel.append(go('再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',()=>practiseEarly(q,replay.returnResult)))
  }
  if(s.done&&!replay){
+ const controls=make('div','study-result-tools eg-finish-actions');
+ left.append(controls);
+ const repeat=go('再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',()=>practiseEarly(q,true));
  if(rec(q).due>Date.now())panel.append(make('p','eg-time',nextTime(rec(q).due)));
  const ids=new Map(catalog().map(x=>[x.id,x]));const rest=s.queue.map(id=>ids.get(id)).filter(x=>eligible(x,s.afterRetry||s.kind));
  const twin=partners.get(q.id);
@@ -1102,11 +1111,11 @@ function train(){
  const swap=button(tr('同一局面，换方先走|同一局面，換方先走|Same board, opposite turn|Stejná pozice, druhý na tahu|Sama asema, toinen aloittaa|Та же позиция, другой ход|Ta sama pozycja, druga strona na ruchu|Gleiche Stellung, anderes Zugrecht|同じ配置で手番を交代'),()=>{
   start([twin,...rest.filter(x=>x.id!==twin.id)],'learn')
  },'button button-empty eg-twin');
- panel.append(swap)
+ if(rest[0]===twin)controls.append(swap);else panel.append(swap)
  }
- if(rest.length&&(rest[0]!==twin||s.kind!=='learn'))panel.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>start(rest,s.afterRetry||s.kind)));
- if(missed(q)&&s.kind!=='test')panel.append(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
- panel.append(go('再练一次|再練一次|Repeat|Zopakovat|Toista|Повторить|Powtórz|Wiederholen|もう一度',()=>practiseEarly(q)))
+ if(rest.length&&(rest[0]!==twin||s.kind!=='learn'))controls.append(button(tr('下一局|下一局|Next position|Další pozice|Seuraava asema|Следующая позиция|Następna pozycja|Nächste Stellung|次の局面'),()=>start(rest,s.afterRetry||s.kind),'button eg-next-line'));
+ if(missed(q)&&s.kind!=='test')controls.prepend(go('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習',()=>{delete s.branch;s.afterRetry=s.kind;s.updated=Date.now();s.kind='errors';delete s.pending;s.done=false;s.ply=rec(q).errors[0];s.errors=[];resume()}));
+ if(missed(q))panel.append(repeat);else controls.prepend(repeat)
  }
  if(s.done&&s.misses?.length){
    const log=make('section','eg-compare eg-misses');
