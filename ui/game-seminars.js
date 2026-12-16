@@ -395,7 +395,7 @@ const GameSeminars=(()=>{
    const pos=cases.indexOf(current);
    const nextStudy=()=>cases[pos+1]?open(cases[pos+1],direct):menu(page);
    const tools=[
-     ['|‹',()=>jump(0),t('startPosition')],['‹',()=>jump(ply-1,branch),basicLabel('previous')],
+     ['|‹',()=>jump(0,branch),t('startPosition')],['‹',()=>jump(ply-1,branch),basicLabel('previous')],
      ['›',()=>jump(ply+1,branch),basicLabel('forward')],['›|',()=>jump(state().length-1,branch),tr(words.full)],
      [t('next'),nextStudy,t('next')]
    ].map(([txt,fn,tip])=>{const el=button(txt,fn,'reader-control');el.title=tip;el.setAttribute('aria-label',tip);nav.append(el);return el});
@@ -413,7 +413,7 @@ const GameSeminars=(()=>{
      assistedStep=true;savePractice()
    }
    function reveal(san){
-     if(shown||ply!==checkpoint)return;
+     if(shown||branch!==-1||ply!==checkpoint)return;
      pick=san;
      if(checkpoint===at&&matingLines[g]?.[san]){
        route=san;main=choiceLine(current,route,actual)
@@ -432,7 +432,7 @@ const GameSeminars=(()=>{
      }
      savePractice();paintPanel()}
    function guess(from,to){
-     if(shown||ply!==checkpoint||mode!=='seminar'||current!==cases[pos])return;
+     if(shown||branch!==-1||ply!==checkpoint||mode!=='seminar'||current!==cases[pos])return;
      const legal=puzzle().moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
      if(legal.length===1)return reveal(legal[0].san);
      const dlg=$('promotion');
@@ -449,25 +449,27 @@ const GameSeminars=(()=>{
    };
    ground=LocalChessground.Chessground(boardBox,{fen:state()[ply].fen,viewOnly:false,premovable:{enabled:false},autoCastle:false,movable:{free:false,events:{after:guess}},orientation:color==='w'?'white':'black',coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:true,duration:185}});
    function jump(index,which=-1){
-     branch=which;ply=Math.min(index,testing?(shown?checkpoint+1:checkpoint):Infinity);
+     branch=which;
+     const limit=testing&&branch===-1?checkpoint+Number(shown):state().length-1;
+     ply=Math.min(Math.max(0,index),limit);
      const {fen,m}=state()[ply],b=new Chess(fen);
      const canPlay=!shown&&ply===checkpoint&&branch===-1;
      const side=b.turn()==='w'?'white':'black';
      ground.set({turnColor:side,movable:{color:canPlay?side:undefined,free:false,dests:canPlay?legalDestinations(b):new Map()},draggable:{enabled:canPlay},selectable:{enabled:canPlay},fen,lastMove:m?[m.from,m.to]:[],check:b.isCheck()?(b.turn()==='w'?'white':'black'):false});
      for(const el of panel.querySelectorAll('[data-step]'))el.setAttribute('aria-current',el.dataset.step===branch+'/'+ply?'step':'false');
      tools[0].disabled=tools[1].disabled=ply===0;
-     const limit=testing?checkpoint+Number(shown):state().length-1;
+
      tools[2].disabled=tools[3].disabled=ply>=limit;
      tools[3].onclick=()=>jump(limit,branch);
-     const detail=shown?StudyCoach.details(m):null;
+     const detail=shown||branch>=0?StudyCoach.details(m):null;
      ground.setAutoShapes(canPlay&&hinted?[{orig:main[checkpoint+1].m.from,brush:'blue'}]:detail?.arrows||[]);
-     if(!shown)for(const e of grid.querySelectorAll('.study-choices button,.recall-help'))e.disabled=ply!==checkpoint;
+     if(!shown)for(const e of grid.querySelectorAll('.study-choices button,.recall-help'))e.disabled=!canPlay;
      const info=panel.querySelector('.ply-info');
      if(info)info.textContent=detail?.text||'';
      const back=panel.querySelector('.branch-return');
      if(back)back.hidden=branch<0;
      const activeStep=panel.querySelector('[aria-current=step]');
-     if(activeStep&&!activeStep.closest('details'))activeStep.scrollIntoView({block:'nearest'});
+     if(activeStep&&(!activeStep.closest('details')||activeStep.closest('.reply-line[open]')))activeStep.scrollIntoView({block:'nearest'});
      const mark=panel.querySelector('.study-full [aria-current=step]');
      if(mark&&mark.closest('details').open)mark.scrollIntoView({block:'nearest'});
      const position=panel.querySelector('.study-position');
@@ -537,7 +539,22 @@ const GameSeminars=(()=>{
      if(!shown){
        if(!direct)panel.append(make('strong','',tr(words[blindReplay?'predict':g<0&&!retrying?'count':!retrying&&checkpoint===at&&options.length?'ask':'predict'])));
        if(pick){
-         const msg=make('p','study-pick',pick+' · '+word('other'));
+         const msg=make('div','study-pick');
+         msg.append(make('p','',pick+' · '+word('other')));
+         // Only the learner's own branch may be inspected during recall.
+         const found=variations.findIndex(v=>v[0].fen===main[checkpoint].fen&&v.length>=3&&v[1].m.san===pick);
+         if(found!==-1){
+           const v=variations[found],box=make('details','lesson-alt reply-line');
+           const label=make('summary','',word('compare')+' · '+pick);
+           const close=()=>{box.open=false;jump(checkpoint)};
+           box.append(label,notation(v,0,v.length-1,found),make('p','ply-info'),button(t('retryMove'),close,'button button-empty'));
+           box.ontoggle=()=>{
+             if(!box.isConnected)return;
+             if(box.open)jump(2,found);
+             else if(branch===found)jump(checkpoint)
+           };
+           msg.append(box)
+         }
          panel.insertBefore(msg,panel.querySelector('.seminar-meta'))
        }
        if(!blindReplay&&!retrying&&checkpoint===at&&options.length){
@@ -546,7 +563,7 @@ const GameSeminars=(()=>{
          panel.append(choices)
        }
        const help=button(hinted?tr(words.show):t('hint'),()=>{
-         if(ply!==checkpoint)return;
+         if(branch!==-1||ply!==checkpoint)return;
          if(hinted)return reveal('');
          hinted=true;markAssisted();paintPanel()
        },'button button-empty recall-help');
