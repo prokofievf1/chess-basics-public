@@ -276,6 +276,32 @@ function OpeningCore(Chess){
     }
     return entries
   }
-  return {board,pos,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
+  // A line is due when its earliest active decision is due. Earlier releases
+  // stored one date for the line, so seed the first review from that date.
+  function decisionDate(record,ply){
+    return record.decisions?.[ply]?.due??record.due
+  }
+  function duePlies(record,plies,now=Date.now()){
+    return plies.filter(p=>decisionDate(record,p)<=now)
+  }
+  function reviewDate(record,plies){
+    if(!record.decisions||!plies.length)return record.due;
+    return Math.min(...plies.map(p=>decisionDate(record,p)))
+  }
+  function schedule(record,active,attempted,errors,now=Date.now()){
+    const hours=[4,24,72,168,336,720,1440,2880];
+    const decisions=record.decisions??={};
+    for(const p of active)if(!decisions[p]&&record.due)decisions[p]={due:record.due,level:record.level??0};
+    for(const p of attempted){
+      const level=errors.has(p)?0:Math.min(hours.length-1,(decisions[p]?.level??-1)+1);
+      decisions[p]={level,due:now+hours[level]*3600000}
+    }
+    const selected=active.length?active:attempted;
+    if(!selected.length)return;
+    record.first??=now;record.last=now;
+    record.due=reviewDate(record,selected);
+    record.level=Math.min(...selected.map(p=>decisions[p]?.level??0))
+  }
+  return {board,pos,duePlies,reviewDate,schedule,noteMoves,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;

@@ -633,11 +633,18 @@ const Openings=(()=>{
    if(!books.includes(book)&&books.length){book=books[0];data.active=data.books.indexOf(book)}
    const cat=books.length?catalog(book):null;
    const resume=lesson?null:restoreCheckpoint(book,cat);
-   const state=x=>book.progress?.[x.key]||{},steps=x=>book.allMoves?x.all:x.moves;
+   const steps=x=>book.allMoves?x.all:x.moves;
+   const state=x=>{
+     const r=book.progress?.[x.key]||{};
+     const due=C.reviewDate(r,steps(x));
+     return due===r.due?r:{...r,due}
+   };
+   const dueSteps=x=>C.duePlies(state(x),steps(x));
+   const pendingSummary=list=>lineText+' · '+list.length+'   /   '+Studio.L('走法','走法','Moves','Tahy','Siirrot','Ходы','Ruchy','Züge','手数')+' · '+list.reduce((n,x)=>n+dueSteps(x).length,0);
    const due=x=>state(x).due<=Date.now()&&!state(x).paused,unseen=x=>!state(x).due&&!state(x).paused&&steps(x).length;
    const queue=(list,reviewing)=>{const q=list.filter(reviewing?due:unseen).filter(x=>steps(x).length);return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
    function begin(x,kind,remaining=[],focus){
-     const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?0:q[0];
+     const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):kind==='review'?dueSteps(x):steps(x),p=kind==='read'?0:q[0];
      if(kind!=='read'&&!q.length)return;
      const intro=kind==='learn'&&book.guidedPreview&&(x.notes?.[0]||'').replace(/\[[^\]]*\]/g,'').trim().length>=100;
      lesson={item:x,kind,remaining,intro,hasIntro:intro,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),firstPass:new Map(),streak:new Map(),tip:0};show()
@@ -742,10 +749,7 @@ const Openings=(()=>{
          else if(s.pending.size){s.q=[...s.pending];s.pending.clear();s.idx=0;s.retry=true}
          else{
            if(s.kind==='learn'||s.kind==='review'){
-             const r=progress(x);
-             r.first??=Date.now();r.level=s.errors.size?0:Math.min(7,(r.level??-1)+1);
-             r.due=Date.now()+[4,24,72,168,336,720,1440,2880][r.level]*3600000;
-             r.last=Date.now()
+             C.schedule(progress(x),steps(x),s.initial,s.errors)
            }
            progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint();saveLesson(book,x.key)
            s.done=true;show();return
@@ -854,8 +858,9 @@ const Openings=(()=>{
            stats.append(div('first-score',make('strong','',Math.round(1000*correct/s.firstPass.size)/10+'%'),label(StudyCoach.t('firstPass')+' · '+correct+' / '+s.firstPass.size)))
          }
          if(s.kind==='review'){
-           const pending=queue(shelfGroup?group:cat.lines,true).length;
-           stats.append(div('ac-remaining',make('strong','',String(pending)),label(daily)))
+           const pending=queue(shelfGroup?group:cat.lines,true);
+           stats.append(div('ac-remaining',make('strong','',String(pending.length)),label(daily)));
+           if(pending.length)recap.append(label(pendingSummary(pending)))
          }
          if(stats.childElementCount)recap.append(stats);
          if(s.errors.size){
@@ -1115,7 +1120,8 @@ const Openings=(()=>{
    planner.append(status,forecast);
    if(eligible.length)wrap.append(planner);
    const nextDue=learned[ready.length];
-   if(nextDue&&!ready.length)wrap.append(make('p','ac-schedule',T('下次复习','下次複習','Next review')+' · '+new Date(state(nextDue).due).toLocaleString()));
+   if(ready.length)wrap.append(make('p','ac-schedule',daily+' · '+pendingSummary(ready)));
+   if(nextDue&&!ready.length)wrap.append(make('p','ac-schedule',T('下次复习','下次複習','Next review')+' · '+new Date(state(nextDue).due).toLocaleString(courseLanguages[language],{dateStyle:'short',timeStyle:'short'})));
    function refreshPlan(){
      const now=Date.now();
      let next=Infinity;
@@ -1228,7 +1234,7 @@ const Openings=(()=>{
            line.classList.add('reader-entry');const sample=x.line.map((m,i)=>moveText(m,i,x.fen,i===0)).join(' ');
            a.append(make('small','',(book.side==='b'?'● ':'○ ')+sample));
            if(misses(x).length&&!r.paused)line.append(btn(difficult+' · '+misses(x).length,()=>begin(x,'mistakes')));
-           if(!r.paused&&steps(x).length)line.append(btn((due(x)?daily:r.due?again:learn)+' · '+steps(x).length,()=>begin(x,due(x)?'review':r.due?'extra':'learn')));
+           if(!r.paused&&steps(x).length)line.append(btn((due(x)?daily:r.due?again:learn)+' · '+(due(x)?dueSteps(x):steps(x)).length,()=>begin(x,due(x)?'review':r.due?'extra':'learn')));
            else if(!steps(x).length)line.append(btn(read,()=>begin(x,'read')));
            if(steps(x).length)line.append(btn(r.paused?T('恢复','恢復','Resume'):T('暂停','暫停','Pause'),()=>{const offset=wrap.scrollTop;progress(x).paused=!r.paused;save();show();const box=app.querySelector('.study-library');if(box)box.scrollTop=offset}))
          }

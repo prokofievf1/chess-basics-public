@@ -15,6 +15,15 @@ assert.equal(links.at(-1).fen,C.board([...baseLine,'Nf6','Nc3','Bb4']).fen());
 assert.equal(C.noteMoves('18...Ke7',[],'4k3/8/8/8/8/8/8/4K3 b - - 0 18',0)[0].move,'Ke7');
 assert.equal(C.noteMoves('2...Nc6 3.Nc3 g6',baseLine,null,3).length,3);
 assert.equal(C.noteMoves('e4 d5, 1...Qh4, 33.Nf3, 5...O-O',[],null,0).length,0);
+{
+ const now=1000,h=3600000,record={level:2,due:now},plies=[0,2,4,6];
+ assert.deepEqual(C.duePlies(record,plies,now),plies);
+ C.schedule(record,plies,plies,new Set([2]),now);
+ assert.equal(record.due,now+4*h);assert.equal(C.reviewDate(record,[0,4]),now+168*h);
+ assert.deepEqual(C.duePlies(record,plies,now+4*h),[2]);
+ C.schedule(record,plies,[2],new Set(),now+4*h);
+ assert.equal(record.due,now+28*h);assert.equal(record.decisions[0].due,now+168*h);
+}
 const tree=C.graph(games.flatMap(g=>g.lines));
 const {notes}=games[0];
 assert.equal(notes[C.pos(C.board(['e4','c5']))],'Sicilian');

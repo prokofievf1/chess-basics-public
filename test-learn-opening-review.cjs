@@ -56,6 +56,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await panel.locator('.annotated-score [aria-current]').innerText(),'1. e4');
   await book.click();await check(/87\.5%/);
   await btn('返回课程');await page.getByRole('button',{name:'复习已学 · 1',exact:true}).waitFor();
-  assert.equal(await page.locator('.ac-resume').count(),0);assert.deepEqual(errors,[]);console.log('Opening review: 8 decisions, two clean recalls, failed second retry resets streak, 87.5%, queue cleared.');
+  assert.equal(await page.locator('.ac-resume').count(),0);await page.clock.fastForward(14400500);
+  await btn('到期复习 · 1');await check(/走法 1\/1/);
+  await next('e2e4');await check(/100%/);
+  await btn('返回课程');
+  await page.clock.fastForward(20*3600000+500);
+  await btn('到期复习 · 1');await check(/走法 1\/7/);
+  await next('g1f3');await check(/走法 2\/7/);
+  assert.deepEqual(errors,[]);console.log('Opening review: 8 decisions, two clean recalls, failed second retry resets streak, 87.5%, queue cleared.');
  }finally{await browser.close()}
 })()
