@@ -130,3 +130,30 @@
  #course :is(.study-tools,.study-result-tools) button{font-size:13px;padding:3px 5px}
  #course .study-elapsed{font-size:13px}
 }
+
+#course.course-result{width:min(100%,760px);max-width:760px;display:flex;flex-direction:column;min-height:0;margin-inline:auto;padding:0;background:var(--surface);border:1px solid var(--directory-line);border-radius:8px;overflow:hidden}
+#course .set-heading,#course .set-grade,#course .set-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#course .set-heading{padding:10px 18px;border-bottom:1px solid var(--directory-line)}
+#course .set-heading h1{font-size:clamp(16px,2vw,21px);line-height:1.3;margin:0}
+#course .set-heading button{flex:none}
+#course .set-summary{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 18px}
+#course .set-grade{flex-wrap:wrap;font-size:15px;gap:5px 16px}
+#course .set-grade .score-total{font-size:26px;margin:0;color:var(--accent)}
+#course .set-actions{margin-block:18px;flex-wrap:wrap}
+#course .set-actions .button{flex:1;background:#235bbd;color:white}
+#course .set-actions .set-retry{background:#087753}
+#course.course-result button{font-size:15px;padding:10px 14px;min-height:42px;text-shadow:none;text-transform:none;white-space:normal;margin:0;line-height:1.3}
+#course .score-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:4px 12px;list-style:none;padding:0;margin:0 0 12px}
+#course .score-breakdown button{display:grid;width:100%;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;background:var(--wash);color:inherit;text-align:left;border:1px solid transparent;box-shadow:none;padding-inline:10px;font-variant-numeric:tabular-nums}
+#course .score-breakdown button:hover{border-color:var(--accent)}
+#course .score-breakdown button span:first-child{color:var(--directory-muted)}
+#course .score-breakdown button[data-mark="10"] strong{color:var(--accent)}
+@media(max-width:520px){
+ #course .set-heading,#course .set-summary{padding:8px 10px}
+ #course .set-actions{flex-direction:column;gap:6px;margin-block:12px}
+ #course .set-actions .button{width:100%}
+ #course .set-grade .score-total{font-size:21px}
+}
+
+#course .set-heading h1{text-wrap:balance;font-weight:600}
+#course .score-breakdown .set-line{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 15px/1.5 Consolas,monospace;text-transform:none}

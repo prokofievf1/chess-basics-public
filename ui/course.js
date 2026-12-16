@@ -723,28 +723,60 @@ function renderMenu(){
 }
 function result(){
   app.className='course-result';
-  app.append(make('h1','',t('finish')),make('h2','',name(key)));
-  const total=totalScore();
-  app.append(make('p','score-total',total+' / '+scoredMaximum()),make('p','',t('best',saved.best[key],saved.bestMax?.[key]??maxScore(key))));
+  const header=make('header','set-heading'),body=make('div','set-summary'),actions=make('div','set-actions');
+  header.append(make('h1','',sectionName(key)),button(t('back'),()=>menu(),'button button-empty'));
+  const graded=scores.filter(Number.isInteger);
+  const correct=graded.filter(s=>s===10).length;
+  const accuracy=Studio.L('独立答对','獨立答對','Solved unaided','Bez nápovědy','Ilman vihjettä','Без подсказки','Bez podpowiedzi','Ohne Hilfe','ヒントなし');
+  const summary=make('div','set-grade');
+  summary.append(make('strong','score-total',totalScore()+' / '+scoredMaximum()),make('span','',t('best',saved.best[key],saved.bestMax?.[key]??maxScore(key))));
+  if(graded.length)summary.append(make('span','',accuracy+' · '+correct+' / '+graded.length));
+  body.append(summary);
+  if(carried)body.append(make('p','',t('carried',carried)));
+  const source=Courses.level(page)===4?1:0;
+  const due=Mistakes.due(source).filter(card=>card.topic===key).length;
+  if(due){
+    const retry=Studio.L('重练本组错题','重練本組錯題','Retry mistakes','Opravit chyby','Kertaa virheet','Повторить ошибки','Powtórz błędy','Fehler wiederholen','間違えた問題を復習');
+    actions.append(button(retry+' · '+due,()=>Mistakes.begin(source,[key],true),'button set-retry'))
+  }
+  const order=Courses.list(Courses.level(page)),at=order.indexOf(page);
+  const sequence=[...order.slice(at+1),...order.slice(0,at)];
+  const current=pages[page],i=current.indexOf(key);
+  const following=[...current.slice(i+1),...current.slice(0,i)].find(id=>!completed(id));
+  const later=sequence.find(p=>pages[p].some(id=>!completed(id)));
+  if(following)actions.append(button(sectionName(following)+' →',()=>topic(following),'button next-set'));
+  else if(later!==undefined)actions.append(button(lessonTitle(later)+' →',()=>Courses.chapterStart(pages[later].find(id=>!completed(id))),'button next-chapter'));
+  else actions.append(button(basicLabel('chapters'),()=>Courses.enter(Courses.level(page)),'button next-chapter'));
+  body.append(actions);
   const table=make('ol','score-breakdown');
   scores.forEach((score,index)=>{
-    if(Number.isInteger(score)){
-      const row=make('li');
-      row.value=index+1;
-      row.append(button(score+' '+t('points')+' · '+t(score===10?'efficient':score===0?'skipped':'corrected'),()=>openRecordedQuestion(recordForScore(key,index,score),'result'),'button button-empty'));
-      row.value=index+1;
-      table.append(row);
+    if(!Number.isInteger(score))return;
+    const row=make('li');
+    const record=recordForScore(key,index,score);
+    const review=button('',()=>openRecordedQuestion(record,'result'),'button button-empty');
+    const label=t(score===10?'efficient':score===0?'skipped':'corrected');
+    const summary=make('strong','',label);
+    if(score>0&&record?.question?.line&&!record.question.drill){
+      const b=new Chess(record.question.fen);
+      const played=record.played?.length?record.played:record.solution??record.question.line;
+      const moves=[];
+      for(const u of played){
+        try {
+          const m=playUci(b,u),n=m.before.split(' ')[5];
+          moves.push((m.color==='w'?n+'.':moves.length?'':n+'...')+m.san)
+        }catch{break}
+      }
+      if(moves.length){
+        summary.textContent=moves.join(' ');summary.className='set-line';
+        review.title=label+' · '+summary.textContent
+      }
     }
+    review.append(make('span','',String(index+1)),summary,make('span','',score+'/10'));
+    review.dataset.mark=score;
+    row.append(review);table.append(row)
   });
-  if(carried)app.append(make('p','',t('carried',carried)));
-  app.append(table,button(t('back'),()=>menu(),'button button-empty'),button(t('review'),()=>requestRestart(key)));
-  const following=pages[page].slice(pages[page].indexOf(key)+1).find(id=>!completed(id));
-  if(following)app.append(button(sectionName(following),()=>topic(following),'button next-set'));
-  else {
-    const order=Courses.list(Courses.level(page)),next=order[order.indexOf(page)+1];
-    if(next!==undefined)app.append(button(lessonTitle(next),()=>Courses.chapterStart(pages[next].find(id=>!completed(id))||pages[next][0]),'button next-chapter'));
-    else app.append(button(basicLabel('chapters'),()=>Courses.enter(Courses.level(page))))
-  }
+  body.append(table,button(t('review'),()=>requestRestart(key),'button button-empty restart-topic'));
+  app.append(header,body)
 }
 const hubLabels=[
  ['新手入门','开局训练','残局训练','战术训练','复习错误','从棋子走法到战术与残局','导入棋谱，分章学习与复习','练习基本杀法和残局技巧','识别战术，计算关键走法','集中重练出错的局面','进入课程','开始训练','即将开放'],

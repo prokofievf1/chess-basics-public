@@ -5,7 +5,7 @@ const Mistakes=(()=>{
  const all=()=>Object.values(saved.mistakeCards||{});
  const due=(i=-1)=>all().filter(c=>(i<0||c.source===i)&&c.streak<5&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
  const wait=[0,4,24,72,168];
- let queue=[],index=0,passed=null,notice='',hint=0,mistakes=[];
+ let toResults=false,queue=[],index=0,passed=null,notice='',hint=0,mistakes=[];
  function put(source,fen,moves,extra={},seed=false){
    if(!fen||!moves?.length&&extra.value===undefined&&!extra.drill)return;
    const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').replaceAll('.','_');
@@ -59,9 +59,11 @@ const Mistakes=(()=>{
    saved.mistakeCards[c.id]={...c,streak,updated,due:streak===5?0:updated+wait[streak]*3600000};remember()
  }
  function reset(){notice='';passed=null;hint=0;mistakes=[]}
- function open(){queue=[];reset();go('mistakes')}
- function begin(i=-1,ids){queue=due(i).filter(c=>!ids||ids.includes(c.topic)).slice(0,10).map(c=>c.id);index=0;reset();go('mistakes')}
+ function open(){toResults=false;queue=[];reset();go('mistakes')}
+ function leave(){if(!toResults)return open();toResults=false;queue=[];reset();go('result')}
+ function begin(i=-1,ids,fromResults=false){toResults=fromResults;queue=due(i).filter(c=>!ids||ids.includes(c.topic)).slice(0,10).map(c=>c.id);index=0;reset();go('mistakes')}
  function view(){
+   if(toResults&&index>=queue.length)return leave();
    if(queue.length&&index<queue.length)return train(saved.mistakeCards[queue[index]]);
    const box=Studio.directory(GameReview.title()),ready=due().length;
    if(queue.length)box.append(make('p','','✓ '+index+' / '+queue.length));
@@ -127,8 +129,8 @@ const Mistakes=(()=>{
    },'button button-empty mist-analysis'))
  }
  function train(c){
-   if(!c||(!passed&&(c.due>Date.now()||c.streak===5)))return open();
-   const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,open);
+   if(!c||(!passed&&(c.due>Date.now()||c.streak===5)))return leave();
+   const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,leave);
    if(passed)return reviewResult(c,q,panel,holder);
    panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move'))));
    const retryText=()=>L('请独立重试','請獨立重試','Try again unaided','Zkuste to bez nápovědy','Yritä uudestaan ilman vihjettä','Попробуйте без подсказки','Spróbuj bez podpowiedzi','Noch einmal ohne Hilfe','ヒントなしでもう一度');
