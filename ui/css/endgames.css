@@ -307,3 +307,5 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 #course .eg-book-switch{display:grid;place-items:center;min-width:40px;height:40px;padding:0;background:transparent;color:var(--directory-muted);border-radius:7px;flex-shrink:0}
 #course .eg-book-switch:hover,#course .eg-book-switch[aria-pressed=true]{color:var(--accent);background:var(--wash);box-shadow:inset 0 0 0 1px var(--directory-line)}
 #course.learn-workspace .course-board-side>.eg-read-next{align-self:flex-end;padding-inline:20px}
+
+#course .rail-more{width:100%;padding:12px 6px;min-height:44px;background:var(--wash);color:var(--accent);border-radius:0;font-size:14px}

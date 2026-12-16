@@ -178,7 +178,8 @@ function pawnPlan(q){
  return {label,text}
 }
 
-const catalog=()=>pairedOrder(EndgameData.filter(q=>groupOrder.includes(q.group))).sort((a,b)=>(Object.keys(focus).indexOf(a.id)+4)%4-(Object.keys(focus).indexOf(b.id)+4)%4);
+let orderedCatalog;
+const catalog=()=>orderedCatalog??=pairedOrder(EndgameData.filter(q=>groupOrder.includes(q.group))).sort((a,b)=>(Object.keys(focus).indexOf(a.id)+4)%4-(Object.keys(focus).indexOf(b.id)+4)%4);
 const bnUnits=[
 ['象的等着与逼和|象的等著與逼和|A bishop tempo to avoid stalemate|Tempo střelcem|Lähetin odotussiirto|Выжидание слоном|Tempo gońcem|Wartezug mit dem Läufer|ビショップの待ち手',
 '直接跳马到 h6 会逼和。先把象移到 e7，留出 g8。等王到了 g8，马再跳 h6 就是将军，随后象在 f6 将杀。|直接跳馬到 h6 會逼和。先走象到 e7，留出 g8。等王到了 g8，馬再跳 h6 就是將軍，隨後象在 f6 將殺。|Nh6 would stalemate. Be7 leaves g8 open. Once the king moves there, Nh6 comes with check and Bf6 mates.|Nh6 je pat. Po Be7 musí král na g8. Pak Nh6+ a Bf6#.|Nh6 johtaisi pattiin. Be7 jättää g8:n vapaaksi. Sitten Nh6+ ja Bf6#.|Nh6 ведёт к пату. После Be7 король идёт на g8. Теперь Nh6+ и Bf6#.|Nh6 daje pata. Be7 zostawia g8. Potem Nh6+ i Bf6#.|Nh6 wäre patt. Be7 lässt g8 frei. Dann folgen Nh6+ und Bf6#.|すぐに Nh6 はステイルメイト。Be7 で g8 を空け、Nh6+ と Bf6# で仕留めます。'],
@@ -218,7 +219,7 @@ function bnNote(q,at,k){
  return tr(bnUnits[unit][1]).replace(/[a-h][1-8]/g,x=>sq(x,k));
 }
 // Use catalogue order, never the filtered list or the current review orientation.
-const positionNumbers=new Map();
+const positionNumbers=new Map(),levels=new WeakMap(),captions=new WeakMap();
 for(const tier of [3,5]){
  const rows=catalog().filter(q=>levelFor(q)===tier);
  let chapter=0;
@@ -400,7 +401,9 @@ function positionTitle(q){
  return tr('局面|局面|Position|Pozice|Asema|Позиция|Pozycja|Stellung|局面')+' '+positionNumbers.get(q.id)
 }
 function caption(q){
- return positionTitle(q)+' — '+subject(q)
+ let labels=captions.get(q);
+ if(!labels){labels=[];captions.set(q,labels)}
+ return labels[language]??=positionTitle(q)+' — '+subject(q)
 }
 function blind(s){
  return !s.done&&(s.study==='solve'||(s.kind==='review'||s.kind==='test')&&preferences().study==='solve')
@@ -473,6 +476,10 @@ function conceptFor(q){
  return ['lucena','philidor','vancura'].includes(tag)&&q.group!=='rookPawn'?null:tag
 }
 function levelFor(q){
+ if(!levels.has(q))levels.set(q,computeLevel(q));
+ return levels.get(q)
+}
+function computeLevel(q){
  const tag=conceptFor(q);
  if(['lucena','philidor','opposition'].includes(tag))return 3;
  if(['vancura','short','mined','centurini','fortress','triangle'].includes(tag)||['BN','rb'].includes(q.group))return 5;
@@ -695,7 +702,7 @@ function inSessionOrder(items,s){
 function reviewQueue(items,now,s){
  const ready=items.filter(q=>!suspended(q)&&rec(q).due<=now);
  const order=preferences().order;
- if(s?.kind==='review')return inSessionOrder(ready,s);
+ if(s?.kind==='review'&&(order==='random'||order==='moves'))return inSessionOrder(ready,s);
  if(order==='random'||order==='moves'){
    const active=[data().session,...Object.values(data().paused||{})].filter(x=>resumable(x)&&x.kind==='review').sort((a,b)=>b.updated-a.updated).find(x=>ready.some(q=>q.id===x.id));
    shuffle(ready);
@@ -1036,7 +1043,7 @@ function lessonRail(q,s){
  const pending=reviewQueue(items,Date.now(),s);
  rail.append(tabs,button(Courses.name(tier),()=>{compactOpen=false;open.level(tier)},'rail-title'),list);
  const view=k=>{
-   list.replaceChildren();list.scrollTop=0;list.classList.toggle('eg-due-list',k==='review');
+   list.onscroll=null;list.replaceChildren();list.scrollTop=0;list.classList.toggle('eg-due-list',k==='review');
    for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.kind===k));
    if(k==='review'){
      const queue=pending.filter(line=>eligible(line,'review'));
@@ -1047,11 +1054,39 @@ function lessonRail(q,s){
        list.append(make('p','rail-empty',Number.isFinite(earliest)?nextTime(earliest):tr('暂无到期复习|暫無到期複習|No reviews due|Žádné opakování|Ei kerrattavaa|Повторений пока нет|Brak powtórek|Keine Wiederholungen fällig|復習はまだありません')));
        return
      }
-     let chapter;
-     for(const line of queue){
+     // Materialise a window around the current position. Both ends can
+     // expand, so a long due list never needs to be truncated.
+     const size=40,offset=queue.findIndex(line=>line.id===q.id);
+     let lo=Math.max(0,Math.min(offset-12,queue.length-size)),hi=Math.min(queue.length,lo+size);
+     const more=direction=>{
+       const el=button((direction<0?'↑ '+Math.max(1,lo-size+1)+'–'+lo:'↓ '+(hi+1)+'–'+Math.min(queue.length,hi+size))+' / '+queue.length,()=>grow(direction),'rail-more');
+       return el
+     };
+     function grow(direction){
+       if(!list.isConnected||(direction<0?!lo:hi===queue.length))return;
+       const old=direction<0?list.querySelector('.rail-item'):null;
+       const top=old?.getBoundingClientRect().top;
+       if(direction<0){
+         list.querySelector('.rail-more:first-child')?.remove();
+         const start=Math.max(0,lo-size),frag=document.createDocumentFragment();
+         if(queue[lo-1].group===queue[lo].group)list.querySelector('.eg-review-chapter')?.remove();
+         const end=lo;lo=start;
+         if(lo)frag.append(more(-1));
+         fill(frag,start,end);
+         list.prepend(frag);
+         if(old)list.scrollTop+=old.getBoundingClientRect().top-top
+       }else{
+         list.querySelector('.rail-more:last-child')?.remove();
+         const start=hi;hi=Math.min(queue.length,hi+size);
+         fill(list,start,hi,queue[start-1].group);
+         if(hi<queue.length)list.append(more(1))
+       }
+     }
+     function fill(parent,first,end,chapter){
+     for(const line of queue.slice(first,end)){
        if(line.group!==chapter){
          chapter=line.group;
-         list.append(make('strong','eg-review-chapter',Courses.chapter(tier,chapter,title(chapter))))
+         parent.append(make('strong','eg-review-chapter',Courses.chapter(tier,chapter,title(chapter))))
        }
        const row=button('',()=>{
          compactOpen=false;
@@ -1066,8 +1101,17 @@ function lessonRail(q,s){
          row.setAttribute('aria-current','step');
          requestAnimationFrame(()=>{if(row.isConnected)list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.42})
        }
-       list.append(row)
+       parent.append(row)
      }
+     }
+     if(lo)list.append(more(-1));
+     fill(list,lo,hi);
+     if(hi<queue.length)list.append(more(1));
+     list.onscroll=()=>{
+       if(!list.isConnected||!list.clientHeight)return;
+       if(lo&&list.scrollTop<35)grow(-1);
+       else if(hi<queue.length&&list.scrollTop+list.clientHeight>=list.scrollHeight-60)grow(1)
+     };
      return
    }
    fillLearn()
