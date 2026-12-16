@@ -482,10 +482,15 @@ const Openings=(()=>{
      firstPass:[...s.firstPass],streak:[...s.streak]};
    const reviewing=kind==='review',field=reviewing?'openingReview':'openingSession';
    book[field]={updated:Date.now(),snapshot};
+   // Keep the per-line cursor when the active sidebar choice changes.
+   const record=(book.progress??={})[s.item.key]??={};
+   record[reviewing?'reviewCursor':'learnCursor']=book[field];
    try{localStorage.setItem(journalId(book)+(reviewing?':review':''),JSON.stringify({...book[field],record:book.progress?.[s.item.key]}))}catch{}
    clearTimeout(lessonSave);lessonSave=setTimeout(flushLesson,1800)
  }
- function endCheckpoint(reviewing){
+ function endCheckpoint(reviewing,x){
+   const record=book.progress?.[x.key];
+   if(record)delete record[reviewing?'reviewCursor':'learnCursor'];
    clearTimeout(lessonSave);
    book[reviewing?'openingReview':'openingSession']={updated:Date.now()};
    try{localStorage.removeItem(journalId(book)+(reviewing?':review':''))}catch{}
@@ -501,10 +506,13 @@ const Openings=(()=>{
      if(recent.record&&!(b.progress?.[k]?.last>=recent.updated))(b.progress??={})[k]=recent.record;
      b[field]={updated:recent.updated,snapshot:recent.snapshot}
    }
-   const a=b[field]?.snapshot;
+   return validCheckpoint(b,cat,b[field])
+ }
+ function validCheckpoint(b,cat,checkpoint,item){
+   const a=checkpoint?.snapshot;
    if(!a||a.side!==b.side||!['learn','extra','review','mistakes'].includes(a.kind))return;
-   const x=cat.lines.find(y=>y.key===a.key),r=b.progress?.[a.key];
-   if(!x||r?.paused||r?.last>b[field].updated||x.fen!==a.fen||
+   const x=item||cat.lines.find(y=>y.key===a.key),r=b.progress?.[a.key];
+   if(!x||x.key!==a.key||r?.paused||r?.last>checkpoint.updated||x.fen!==a.fen||
      !Array.isArray(a.line)||x.line.join(' ')!==a.line.join(' ')||!Array.isArray(a.q)||!Array.isArray(a.initial)||
      !a.initial.every(p=>x.all.includes(p))||!a.q.every(p=>a.initial.includes(p))||
      !Number.isInteger(a.q[a.idx])||a.p!==a.q[a.idx]+Number(!!a.correct))return;
@@ -719,7 +727,16 @@ const Openings=(()=>{
    const due=x=>state(x).due<=Date.now()&&!state(x).paused,unseen=x=>!state(x).due&&!state(x).paused&&steps(x).length;
    const unread=x=>x.article&&!state(x).readAt&&!state(x).paused;
    const queue=(list,reviewing)=>{const q=list.filter(x=>reviewing?due(x)&&steps(x).length:unseen(x)||unread(x));return reviewing?q.sort((a,b)=>book.learnOrder?(state(a).first||state(a).last)-(state(b).first||state(b).last):state(a).due-state(b).due):q};
+   function resumeRoute(item,a,remaining){
+     lesson={...a,item,remaining,firstPass:new Map(a.firstPass),errors:new Set(a.errors),
+       pending:new Set(a.pending),streak:new Map(a.streak)};
+     show()
+   }
    function begin(x,kind,remaining=[],focus){
+     if(kind==='learn'||kind==='review'||kind==='extra'||kind==='mistakes'){
+       const cursor=state(x)[kind==='review'?'reviewCursor':'learnCursor'];
+       if(cursor?.snapshot?.kind===kind&&validCheckpoint(book,cat,cursor,x))return resumeRoute(x,cursor.snapshot,remaining)
+     }
      if(x.article){
        lesson={item:x,kind:'read',p:0,remaining,articleStudy:kind==='learn'};show();return
      }
@@ -776,7 +793,7 @@ const Openings=(()=>{
        updateMenu();fitBoard()
      });
      function updateMenu(){
-       const expanded=outline??!(s.kind==='review'||s.kind==='mistakes'||s.kind==='extra');
+       const expanded=outline??(group.length>1||!['review','mistakes','extra'].includes(s.kind));
        layout.classList.toggle('ac-fold',!expanded);
        grid.inert=!wide.matches&&layout.classList.contains('ac-open');
        if(grid.inert)rail.querySelector('.ac-menu-close')?.focus({preventScroll:true});
@@ -805,7 +822,7 @@ const Openings=(()=>{
        group.slice(start,start+60).forEach((y,j)=>{
          const link=btn('',()=>jump(y)),r=state(y);
          link.className='ac-link';link.title=routeName(y,start+j);
-         link.append(make('small','',String(start+j+1).padStart(2,'0')),label(link.title),label(r.paused?'Ⅱ':due(y)?'↻':r.due||r.readAt?'✓':'○'));
+         link.append(make('small','',String(start+j+1).padStart(2,'0')),label(link.title),label(r.paused?'Ⅱ':r.learnCursor||r.reviewCursor?'▶':due(y)?'↻':r.due||r.readAt?'✓':'○'));
          if(x.key===y.key){activeLink=link;link.setAttribute('aria-current','step')}
          menu.append(link)
        });
@@ -860,7 +877,7 @@ const Openings=(()=>{
            if(s.kind==='learn'||s.kind==='review'){
              C.schedule(progress(x),steps(x),s.initial,s.errors)
            }
-           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint(s.kind==='review');saveLesson(book,x.key)
+           progress(x).errors=[...new Set([...misses(x).filter(i=>!s.initial.includes(i)),...s.pending])];endCheckpoint(s.kind==='review',x);saveLesson(book,x.key)
            s.done=true;show();return
          }
        }
@@ -892,7 +909,7 @@ const Openings=(()=>{
            v.line[s.p]===m&&!/^\s*\?/.test(v.notes?.[s.p+1]||'')&&
            v.line.slice(0,s.p).every((move,i)=>move===x.line[i]));
          if(s.alternate)s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
-         else{(s.attempts??={})[s.p]??=m;record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.failures=(s.failures||0)+1;s.tip=prefs.retry>=0&&s.failures>prefs.retry?2:1}
+         else{(s.attempts??={})[s.p]??=m;record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.failures=(s.failures||0)+1;s.tip=prefs.retry>=0&&s.failures>prefs.retry?2:s.tip}
          show();return
        }
        s.mate=m===expected?null:{ply:s.p,san:m};
@@ -1207,6 +1224,7 @@ const Openings=(()=>{
      }
      else{
        body.prepend(div('ac-turn '+colour,make('i'),label(book.side==='w'?T('白方走','白方走','White to move'):T('黑方走','黑方走','Black to move'))));
+       if(s.kind!=='probe')underBoard();
        if(prefs.seconds&&['review','mistakes','extra'].includes(s.kind))
          OpeningOptions.countdown(holder,stage,toolbar,prefs.seconds,()=>{
            if(s!==lesson||!holder.isConnected)return;
@@ -1246,9 +1264,7 @@ const Openings=(()=>{
          a.kind==='extra'?scope.filter(y=>state(y).due&&!state(y).paused&&steps(y).length).sort((a,b)=>state(a).due-state(b).due):
          queue(scope,a.kind==='review');
        shelfGroup=a.chapter?item.name:'';
-       lesson={...a,item,remaining:pool.filter(y=>y!==item),firstPass:new Map(a.firstPass),errors:new Set(a.errors),
-         pending:new Set(a.pending),streak:new Map(a.streak)};
-       show()
+       resumeRoute(item,a,pool.filter(y=>y!==item))
      };
      if(requested===(a.kind==='review'?'resume-review':'resume'))return resumeLine();
      const resumeAction=btn(t('resume')+(a.kind==='review'?' · '+daily:'')+' · '+(a.idx+1)+' / '+a.q.length,resumeLine,true);

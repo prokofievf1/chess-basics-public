@@ -45,6 +45,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.locator('.ac-toggle').click();assert(!await page.locator('.ac-rail').isVisible());
   await book.click();await check(/Ne7/);await book.click();assert(!/Ne7/.test(await panel.innerText()));
   await play('d2d4');await check(/再试一次/);
+  assert.equal(await page.locator('.cg-shapes circle').count(),0);
+  assert(await page.locator('.reader-stage .ac-foot').getByText('看提示').isVisible());
   for(const m of moves)await next(m);
   await check(/错招重练 1\/2/);
   await next('e2e4');await reopen();await check(/错招重练 2\/2/);
