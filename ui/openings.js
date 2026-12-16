@@ -380,7 +380,7 @@ const Openings=(()=>{
        worker?.terminate();worker=null;
        try{
          const source=file?await C.readPGN(file,settings.encoding):text;
-         finish(null,await C.importBook(source,{...settings,batch:2},(i,n)=>{
+         finish(null,settings.preview?C.previewBook(source,settings):await C.importBook(source,{...settings,batch:2},(i,n)=>{
            if(signal.aborted||settled)throw Error('cancelled');
            wait();progress(i,n)
          }))
@@ -562,6 +562,49 @@ const Openings=(()=>{
      const encoding=make('select'),encodingName=Studio.L('文件编码','檔案編碼','File encoding','Kódování souboru','Merkistökoodaus','Кодировка файла','Kodowanie pliku','Dateikodierung','文字コード');
      encoding.setAttribute('aria-label',encodingName);
      for(const k of ['auto','utf-8','windows-1252','windows-1251','gb18030','big5','shift_jis'])encoding.add(new Option(k==='auto'?T('自动','自動','Auto'):k.toUpperCase(),k));
+     const L=Studio.L;
+     const from=L('起始记录','起始記錄','First record','První záznam','Ensimmäinen tietue','Первая запись','Pierwszy zapis','Erster Eintrag','開始番号');
+     const to=L('结束记录','結束記錄','Last record','Poslední záznam','Viimeinen tietue','Последняя запись','Ostatni zapis','Letzter Eintrag','終了番号');
+     const all=L('全部章节','全部章節','All chapters','Všechny kapitoly','Kaikki luvut','Все главы','Wszystkie rozdziały','Alle Kapitel','すべての章');
+     const limits=div('ac-range'),chapter=make('select','ac-sections'),indexes=[from,to].map(name=>{
+       const input=make('input'),holder=make('label','',name);
+       input.type='number';input.inputMode='numeric';input.min='1';input.step='1';
+       holder.append(input);limits.append(holder);return input
+     });
+     chapter.setAttribute('aria-label',all);
+     let preview,info;
+     function resetIndex(){
+       preview?.abort();info=null;chapter.hidden=true;chapter.replaceChildren();
+       limits.hidden=true;
+       for(const el of indexes){el.value='';el.removeAttribute('max')}
+     }
+     function choose(){
+       limits.hidden=chapter.selectedIndex>0;
+       indexes.forEach(el=>el.value='')
+     }
+     chapter.onchange=choose;
+     async function inspect(){
+       resetIndex();
+       if(file.files.length>1||(!file.files.length&&!area.value.trim()))return;
+       preview=new AbortController();
+       const {signal}=preview;
+       try{
+         const result=await parseFile(file.files[0],area.value,{preview:true,field:group.value,encoding:encoding.value},()=>{},signal);
+         if(signal.aborted||!file.isConnected||!result.total)return;
+         info=result;chapter.hidden=false;
+         chapter.add(new Option(all+' · '+info.total,''));
+         const fragment=document.createDocumentFragment();
+         if(info.groups.length>1&&info.groups.length<=2000)
+           info.groups.forEach(([name,n],i)=>fragment.append(new Option((name||'—')+' · '+n,String(i))));
+         chapter.append(fragment);
+         limits.hidden=info.total===1;
+         indexes.forEach((el,i)=>{el.max=info.total;el.placeholder=i?info.total:1})
+       }catch{/* Leave the regular importer available for errors and retries. */}
+     }
+     file.onchange=group.onchange=encoding.onchange=inspect;
+     area.oninput=()=>{if(!file.files.length)resetIndex()};
+     area.onchange=()=>{if(!file.files.length)inspect()};
+     resetIndex();
      const meter=make('progress','ac-meter'),details=make('details'),log=make('pre');
      const summary=make('summary');details.append(summary,log);
      const abort=btn(T('取消','取消','Cancel'),()=>controller?.abort());
@@ -572,11 +615,18 @@ const Openings=(()=>{
        if(submit.disabled)return;
        const selected=[...file.files],colour=side.value,field=group.value,include=branches.checked;
        if(!selected.length&&!area.value.trim()){status.textContent=T('请选择棋谱','請選擇棋譜','Choose a PGN');return}
+       preview?.abort();
+       const groupName=info?.groups[chapter.value]?.[0];
+       const [first,last]=indexes.map(el=>el.value?Number(el.value):undefined);
+       if(info&&(!indexes.every(el=>el.checkValidity())||(first??1)>(last??info.total))){
+         status.textContent=from+' ≤ '+to+' · 1–'+info.total;return
+       }
+       const range=groupName!=null?' · '+(groupName||'—'):first||last?' · '+(first||1)+'–'+(last||info.total):'';
        controller=new AbortController();
        const {signal}=controller,inputs=selected.length?selected:[null],added=[],warnings=[],failed=[];
        const observer=new MutationObserver(()=>{if(!submit.isConnected)controller.abort()});
        observer.observe(app,{childList:true});
-       const fields=[file,side,group,area,branches,encoding,submit];
+       const fields=[file,side,group,area,branches,encoding,chapter,...indexes,submit];
        fields.forEach(x=>x.disabled=true);abort.hidden=meter.hidden=false;details.hidden=true;
        meter.max=inputs.length;meter.value=0;
        const showReport=()=>{
@@ -590,12 +640,12 @@ const Openings=(()=>{
            const name=f?.name||'PGN',prefix=(index+1)+' / '+inputs.length+' · '+name;
            status.textContent=prefix;meter.value=index;
            try{
-             const result=await parseFile(f,f?'':area.value,{filename:f?.name.replace(/\.pgn$/i,''),side:colour,field,include,batch:8,encoding:encoding.value},(i,n,ticks)=>{
+             const result=await parseFile(f,f?'':area.value,{filename:f?.name.replace(/\.pgn$/i,''),side:colour,field:groupName!=null?info.field:field,first,last,groupName,include,batch:8,encoding:encoding.value},(i,n,ticks)=>{
                meter.value=index+i/n;
                status.textContent=prefix+' · '+i+' / '+n+(ticks?' · '+T('解析中','解析中','Parsing')+' '+ticks:'');
              },signal);
              if(signal.aborted)return;
-             const b=result.book;b.guidedPreview=true;
+             const b=result.book;b.guidedPreview=true;if(range)b.name+=range;
              const same=x=>x.side===colour&&x.name===b.name&&x.chapters?.length===b.chapters.length&&x.chapters.every((c,i)=>{
                const y=b.chapters[i];
                return c.fen===y.fen&&c.title===y.title&&c.line.join(' ')===y.line.join(' ')&&JSON.stringify([c.notes,c.variations])===JSON.stringify([y.notes,y.variations])
@@ -634,7 +684,7 @@ const Openings=(()=>{
      },true);
      const options=make('details');
      options.append(make('summary','',T('分章与旁线','分章與旁線','Chapters and variations')),row(label(T('分章字段','分章欄位','Group chapters by')),group),row(label(encodingName),encoding),row(branches,label(T('将旁线单独列为练习','將旁線單獨列為練習','Train variations separately'))));
-     wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),file,area,row(label(T('执棋方','執棋方','Play as')),side),options,submit,status,meter,abort,details);return
+     wrap.append(title(T('导入开局课程','匯入開局課程','Import an opening course')),file,area,row(label(T('执棋方','執棋方','Play as')),side),options,chapter,limits,submit,status,meter,abort,details);return
    }
    const books=data.books.filter(x=>x.chapters?.length);
    if(!books.includes(book)&&books.length){book=books[0];data.active=data.books.indexOf(book)}
