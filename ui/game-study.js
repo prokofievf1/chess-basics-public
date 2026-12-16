@@ -88,11 +88,32 @@ const GameStudy=(()=>{
    }
    return [q.fen,0,main.slice(base).map(flip),branches,alternative.map(flip)]
  }
+ function previewSequence(raw){
+   const [start,at,line,vars,engine]=raw;
+   const b=new Chess(start),main=[],alternatives={};
+   let reply=[];
+   const limit=us=>{
+     const x=new Chess(b.fen()),safe=[];
+     for(const u of us){
+       if(ModelLesson.protectedFen(x.fen()))break;
+       safe.push(u);playUci(x,u)
+     }
+     return safe
+   };
+   for(let j=0;j<=line.length;j++){
+     if(j>=at&&ModelLesson.protectedFen(b.fen()))break;
+     if(vars[j])alternatives[j]=vars[j].map(limit).filter(v=>v.length);
+     if(j===at+1)reply=limit(engine);
+     if(j===line.length)break;
+     main.push(line[j]);playUci(b,line[j])
+   }
+   return [start,at,main,alternatives,reply]
+ }
  function mount(panel,q,teaching=false){
    const code=id(q),g=StrategyCourse.details(q),raw=sequence(q);
    if(!raw)return;
    const mirrored=!!q.mirror;
-   const [start,at,main,vars,engine]=raw;
+   const [start,at,main,vars,engine]=teaching&&q.idx<2?previewSequence(raw):raw;
    const [notes,annotations]=!mirrored&&window.localGameNotes?.[code]||[{},{}];
    const box=make('section','game-reader'),line=make('div','reader-notation'),controls=make('div','reader-tools'),article=make('article','reader-text');
    const player=new Chess(start),history=[];
@@ -233,5 +254,159 @@ const GameStudy=(()=>{
    else box.append(action(w('context'),()=>{++playback;open()},true));
 
  }
- return {mount,sequence}
+ return {mount,sequence,previewSequence}
+})();
+
+// Guided decisions use the two unscored games, never a future exercise.
+const ModelLesson=(()=>{
+ const words={
+  title:'实战决策|實戰決策|Game decisions|Rozhodnutí v partii|Pelin valinnat|Решения в партии|Decyzje w partii|Entscheidungen in der Partie|実戦の判断',
+  play:'重走这一步|重走這一步|Play it back|Zopakovat tah|Toista siirto|Повторить ход|Powtórz ruch|Zug nachspielen|指してみる',
+  try:'试着找出实战着法。|試著找出實戰著法。|Find the move played in the game.|Najděte tah z partie.|Etsi pelissä tehty siirto.|Найдите ход из партии.|Znajdź ruch z partii.|Finde den Partiezug.|実戦で指された手を探しましょう。',
+  other:'这步合法。再试试实战的选择。|這步合法。再試試實戰的選擇。|Legal move. Try to find the game move.|Platný tah. Zkuste najít tah z partie.|Laillinen siirto. Etsi pelisiirto.|Допустимый ход. Найдите ход из партии.|Legalny ruch. Spróbuj znaleźć ruch z partii.|Legal. Suche den Partiezug.|合法手です。実戦の手を探してみましょう。',
+  retry:'再练一次|再練一次|Retry|Znovu|Uudelleen|Повторить|Jeszcze raz|Wiederholen|もう一度',
+  done:'已完成|已完成|Complete|Hotovo|Valmis|Готово|Ukończono|Abgeschlossen|完了',
+  solo:'独立完成|獨立完成|Unaided|Bez pomoci|Ilman apua|Без подсказки|Bez pomocy|Ohne Hilfe|自力で正解'
+ };
+ const word=k=>words[k].split('|')[language];
+ const tag=q=>q.strategy+'_'+q.idx;
+ const pos=f=>f.split(' ').slice(0,2).join(' ');
+ let scored,session;
+ function protectedFen(f){
+   scored??=new Set(Object.values(StrategyCourse.sets).flat().map(x=>pos(x.fen)));
+   return scored.has(pos(f))
+ }
+ function build(q){
+   const raw=GameStudy.sequence(q);
+   if(!raw||q.idx>1)return;
+   const [,base,line,branches]=raw,b=new Chess(q.fen),history=[];
+   for(const u of line.slice(base)){
+     if(protectedFen(b.fen()))break;
+     history.push(playUci(b,u))
+   }
+   if(!history.length)return;
+   const points=[0],seen=new Set([pos(q.fen)]);
+   // Leave time for the plan to change. Prefer annotated choices and
+   // irreversible moves to routine recaptures or forced replies.
+   for(let i=2;i<history.length;i+=2){
+     const m=history[i],distance=i-points.at(-1);
+     if(seen.has(pos(m.before))||distance<4&&history.length>4)continue;
+     if(!branches[base+i]?.length&&!m.captured&&!m.san.match(/[+#]/)&&m.piece!=='p'&&distance<8&&i+2<history.length)continue;
+     if(new Chess(m.before).moves().length<2)continue;
+     points.push(i);seen.add(pos(m.before));if(points.length===4)break
+   }
+   return {history,points,base,branches}
+ }
+ function persist(){
+   const {stage,index,missed,help,errors,redo}=session;
+   saved.modelLessons??={};
+   saved.modelLessons[tag(item)]={stage,index,missed:[...missed],help,errors,redo:[...redo],last:Date.now()};
+   saveScreen('model')
+ }
+ function open(q,reset=false){
+   const data=build(q);if(!data)return false;
+   const old=!reset&&saved.modelLessons?.[tag(q)];
+   const valid=old&&data.points[old.index]!=null&&['show','ask','right','done'].includes(old.stage);
+   session={...data,index:valid?old.index:0,stage:valid?old.stage:'show',help:valid?old.help:0,
+     redo:valid?old.redo.filter(i=>data.points[i]!=null):[],missed:valid?old.missed.filter(i=>data.points[i]!=null):[],errors:valid?old.errors:0};
+   mode='model';item=q;persist();render();return true
+ }
+ function resumeLesson(id){
+   if(saved.location?.screen!=='model'||saved.location.key!==id||!StrategyCourse.demos.has(id))return false;
+   const rows=examples(id).slice(0,2);
+   const active=rows.map((q,i)=>[q,i,saved.modelLessons?.[tag(q)]]).filter(x=>x[2]).sort((a,b)=>b[2].last-a[2].last)[0];
+   if(!active)return false;
+   page=pageFor(id);key=id;number=0;caseIndex=active[1];scores=[];
+   return open(active[0])
+ }
+ function entry(controls,q){
+   if(q.idx>1||!GameStudy.sequence(q)||protectedFen(q.fen))return;
+   const state=saved.modelLessons?.[tag(q)];
+   const label=word('title')+(state?.stage==='done'?' ✓':state?' · '+t('resume'):'');
+   controls.prepend(button(label,()=>open(q,state?.stage==='done'),'button model-enter'))
+ }
+ const notation=m=>m.before.split(' ')[5]+(m.color==='b'?'…':'. ')+m.san;
+ function view(heading,grid,left,holder){
+   const s=session,{points,history,index,stage}=s,i=points[index],m=history[i];
+   const quiz=stage==='ask',done=stage==='done';
+   const panel=make('section','course-panel model-panel game-reader line-reader'),nav=make('div','study-result-tools eg-finish-actions');
+   const go=(txt,fn,primary=true)=>nav.append(button(txt,()=>{if(holder.isConnected)fn()},primary?'button':'button button-empty'));
+   const show=()=>{persist();render()};
+   const ask=()=>{s.help=0;s.stage='ask';show()};
+   const miss=()=>{if(!s.missed.includes(index))s.missed.push(index);s.errors++;persist()};
+   const back=()=>previewLesson(key,caseIndex);
+   heading.lastElementChild.onclick=back;
+   const retry=s.redo.length>0;
+   panel.append(make('h2','',word(done?'done':retry?'retry':'title')+' · '+(index+1)+' / '+points.length),
+      make('p','plan-source',StrategyCourse.caption(item)));
+   const feedback=make('p','model-feedback');
+   const color=m.color==='w'?'white':'black';
+   const boardAt=new Chess(quiz?m.before:m.after);
+   const mark=()=>ground.setAutoShapes(s.help?[{orig:m.from,...(s.help>1?{dest:m.to}:{}),brush:'green'}]:[]);
+   function attempt(from,to,promotion){
+     if(!holder.isConnected||!quiz)return;
+     const choices=boardAt.moves({square:from,verbose:true}).filter(x=>x.to===to);
+     if(choices.length>1&&!promotion){
+       const d=$('promotion');
+       d.replaceChildren(make('h2','',t('promotion')),...choices.map(c=>button(t(c.promotion),()=>{d.close();attempt(from,to,c.promotion)})));
+       d.addEventListener('cancel',()=>{if(holder.isConnected)render()},{once:true});d.showModal();return
+     }
+     if(from===m.from&&to===m.to&&promotion===m.promotion){s.stage='right';playMoveSound();show();return}
+     const chosen=choices.find(c=>c.promotion===promotion);
+     miss();feedback.textContent=(chosen?chosen.san+' · ':'')+word('other');
+     ground.set({fen:m.before,turnColor:color,movable:{color,dests:legalDestinations(boardAt)}});
+     ground.selectSquare(null);mark()
+   }
+   if(quiz){
+     panel.append(make('strong','',turnText(m.color)),feedback);
+     feedback.textContent=word('try');
+     go(t('hint'),()=>{s.help=Math.min(2,s.help+1);miss();mark()},false);
+     go(studyLexicon.t('see'),()=>{miss();s.stage='show';show()},false)
+   }else if(done){
+     panel.append(make('strong','',word('solo')+' · '+(points.length-s.missed.length)+' / '+points.length));
+     for(const [j,k] of points.entries()){
+       const step=button((s.missed.includes(j)?'↻ ':'✓ ')+notation(history[k]),()=>{s.redo=[j];s.index=j;ask()},'button button-empty');
+       panel.append(step)
+     }
+     go(word('retry'),()=>open(item,true),false);
+     if(caseIndex===0)go(t('part',2),()=>previewLesson(key,1),false);
+     go(saved.attempts[key]?t('resume'):t('start'),()=>{if(!resume(key))start()})
+   }else{
+     const steps=make('div','reader-notation'),note=make('p','reader-purpose');
+     const describe=j=>{
+       const a=history[j],detail=StudyCoach.details(a);
+       note.textContent=j===0?StrategyCourse.explain(item):detail.text||a.san+' · '+a.from+' → '+a.to;
+       const b=new Chess(a.after);
+       ground.set({fen:a.after,turnColor:b.turn()==='w'?'white':'black',lastMove:[a.from,a.to],check:b.isCheck()});
+       ground.setAutoShapes(detail.arrows||[]);
+       for(const el of steps.children)el.removeAttribute('aria-current');
+       steps.lastElementChild && steps.children[j-first]?.setAttribute('aria-current','step')
+     };
+     const first=index?points[index-1]+1:0;
+     for(let j=first;j<=i;j++)steps.append(button(notation(history[j]),()=>describe(j),'button button-empty'));
+     steps.lastElementChild.setAttribute('aria-current','step');
+     if(stage==='right')steps.lastElementChild.prepend('✓ ');
+     panel.append(steps,note);
+     const original=window.localGameNotes?.[tag(item)]?.[0]?.[s.base+i+1];
+     if(original)panel.append(make('p','source-note',original));
+     if(stage==='show')go(word('play'),ask);
+     else go(basicLabel('forward')+' ›',()=>{
+       if(s.redo.length)s.redo.shift();
+       else if(index+1<points.length){
+         s.index++;s.stage=s.index===points.length-1?'ask':'show';s.help=0;show();return
+       }else s.redo=[...s.missed];
+       if(s.redo.length){s.index=s.redo[0];ask();return}
+       s.stage='done';s.index=points.length-1;show()
+     });
+     requestAnimationFrame(()=>{if(holder.isConnected){describe(i);steps.scrollLeft=steps.scrollWidth;steps.scrollTop=steps.scrollHeight}})
+   }
+   left.append(nav);grid.append(left,panel);app.append(heading,grid);
+   Courses.attachQueue(heading,grid);
+   const last=quiz?history[i-1]:m;
+   ground=LocalChessground.Chessground(holder,{fen:boardAt.fen(),viewOnly:!quiz,orientation:color,turnColor:boardAt.turn()==='w'?'white':'black',
+     coordinates:saved.coordinates!=='hide',check:boardAt.isCheck(),lastMove:last?[last.from,last.to]:[],premovable:{enabled:false},autoCastle:false,
+     drawable:{enabled:false},movable:{free:false,color:quiz?color:undefined,dests:quiz?legalDestinations(boardAt):new Map(),events:{after:(a,b)=>attempt(a,b)}}});
+   if(quiz)mark()
+ }
+ return {entry,view,resumeLesson,build,protectedFen}
 })();

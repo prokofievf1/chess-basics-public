@@ -65,7 +65,7 @@ const Courses=(()=>{
      const learn=button(resumeGame?t('resume'):basicLabel('learn'),()=>{
        if(resumeGame)return resumeGame();
        const last=saved.location?.key;
-       chapterStart(pending.includes(last)&&(saved.attempts[last]||saved.location.screen==='rules')?last:pending.find(id=>saved.attempts[id])||pending[0])
+       chapterStart(pending.includes(last)&&(saved.attempts[last]||['rules','model'].includes(saved.location.screen))?last:pending.find(id=>saved.attempts[id])||pending[0])
      },'eg-learn');
      const review=button(L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+(due.length?' · '+due.length:''),()=>Mistakes.begin(source,ids),'eg-review');
      learn.disabled=!pending.length&&!resumeGame;review.disabled=!due.length;
@@ -74,7 +74,7 @@ const Courses=(()=>{
  function quickStart(end,box){
    if(end){
      const ids=list(4).flatMap(p=>pages[p]),last=saved.location;
-     const practical=ids.includes(last?.key)&&['play','rules'].includes(last.screen)&&!completed(last.key)&&(last.updated||0)>(saved.endgames?.session?.updated||0);
+     const practical=ids.includes(last?.key)&&['play','rules','model'].includes(last.screen)&&!completed(last.key)&&(last.updated||0)>(saved.endgames?.session?.updated||0);
      return Endgames.hub(box,ids,practical?last.key:null)
    }
    lessonButtons(0,[0,1,2].flatMap(i=>list(i).flatMap(p=>pages[p])),box)
@@ -109,7 +109,7 @@ const Courses=(()=>{
    if(!id)return;
    const group=pages[pageFor(id)];
    if(saved.attempts[id]||group.some(k=>completed(k)||saved.attempts[k])||
-     (saved.location?.screen==='rules'&&saved.location.key===id))return topic(id);
+     (['rules','model'].includes(saved.location?.screen)&&saved.location.key===id))return topic(id);
    readChapter(pageFor(id))
  }
  function readChapter(p){

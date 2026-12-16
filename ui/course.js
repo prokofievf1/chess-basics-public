@@ -256,7 +256,7 @@ function fitBoard(){
   if(!layout)return;
   const {height,width}=layout.getBoundingClientRect();
   const stacked=getComputedStyle(layout).getPropertyValue('--stacked').trim()==='1';
-  const compactTactic=stacked&&(mode==='lineRead'||mode==='endgames'&&app.classList.contains('learn-workspace')||item?.line&&!item.drill&&['play','solution','studyStep','repeat'].includes(mode));
+  const compactTactic=stacked&&(mode==='model'||mode==='lineRead'||mode==='endgames'&&app.classList.contains('learn-workspace')||item?.line&&!item.drill&&['play','solution','studyStep','repeat'].includes(mode));
   const reserve=compactTactic?Math.min(205,height*.37):mode==='lichess-training'&&stacked?Math.min(148,height*.32):Math.min(width>=700?320:260,Math.max(Math.min(224,height*.49),height*.35));
   const reader=layout.classList.contains('reader-grid');
   const size=app.classList.contains('learn-workspace')?(stacked?Math.min(width,height-reserve-52):Math.min(height-54,width*.54)):reader?(stacked?Math.min(width,height-reserve-46):Math.min(height-54,width*.55)):stacked ? Math.min(width,height-reserve) : Math.min(height,width*.63);
@@ -370,7 +370,7 @@ function reopenScorebook(id){
   mode='result';render();return true;
 }
 function topic(id){
-  if(resume(id)||reopenScorebook(id))return;
+  if(ModelLesson.resumeLesson(id)||resume(id)||reopenScorebook(id))return;
   page=pageFor(id);
   key=id; number=0; scores=[]; caseIndex=0; mode='rules';
   if(quizFirst(id)||StrategyCourse.sets[id]?.[0]?.part>0){start();return}
@@ -914,6 +914,7 @@ function render(){
   const boardSide=make('section','course-board-side');
   const holder=make('div','course-board-holder');holder.id='course-board';holder.setAttribute('aria-label',t(mode==='rules'?'demoBoard':'board'));
   boardSide.append(holder);
+  if(mode==='model')return ModelLesson.view(heading,layout,boardSide,holder);
   if(mode==='lineRead')return Courses.viewBook(heading,layout,boardSide,holder);
   Courses.openBook(heading);
   if(mode==='studyStep')return PuzzleStudy.view(heading,layout,boardSide,holder);
@@ -1055,7 +1056,7 @@ function render(){
   paint();
   if(item.strategy&&mode==='rules'){
     side.querySelector('.basic-steps')?.remove();controls.firstElementChild.remove();
-    $('task-side').hidden=true;GameStudy.mount(side,item,true);side.append(controls);return
+    $('task-side').hidden=true;GameStudy.mount(side,item,true);ModelLesson.entry(controls,item);side.append(controls);return
   }
   if(solved&&item.strategy){status(StrategyCourse.explain(item));StrategyCourse.solution(item)}
   else if(solved)status(t('right'));

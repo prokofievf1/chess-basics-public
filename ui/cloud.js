@@ -49,7 +49,7 @@ window.ChessCloud=(()=>{
  function merge(base,a,b,path=''){
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
-   if(/^course\.seminarMoves\.[^.]+$/.test(path)&&a&&b)return newer(a,b,'last');
+   if(/^course\.(?:seminarMoves|modelLessons)\.[^.]+$/.test(path)&&a&&b)return newer(a,b,'last');
    if(/^course\.matchReviews\.[^.]+\.(items\.[^.]+|scan|round)$/.test(path)&&a&&b){
      const latest=newer(a,b,'updated');
      return !path.includes('.items.')?latest:{...latest,missed:!!(a.missed||b.missed)}
