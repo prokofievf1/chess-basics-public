@@ -35,7 +35,13 @@ const mask=await p.locator('.study-resume').boundingBox(),rect=await p.locator('
 assert.ok(Math.abs(rect.y-mask.y)<2&&Math.abs(rect.x-mask.x)<2,JSON.stringify([mask,rect]));
 assert.equal(await act('PuzzleStudy.time()'),pausedAt);
 await p.click('.study-resume');
-await p.click('#hint');assert.match(await p.locator('#hint').innerText(),/know/i);
+const lastMove=await act('ground.state.lastMove');
+await p.click('#hint');
+assert.deepEqual(await act('ground.state.lastMove'),lastMove);
+assert.equal(await act('ground.state.selected'),undefined);
+assert.deepEqual(await act('ground.state.drawable.autoShapes.map(s=>s.orig)'),[line[2].slice(0,2)]);
+assert.equal(await p.locator('#course-board .move-dest').count(),0);
+assert.match(await p.locator('#hint').innerText(),/know/i);
 await p.click('#hint');await p.waitForSelector('.study-next');
 assert.equal(await act('ground.state.viewOnly'),true);
 assert.equal(await act("ground.getFen()===getPosition(item.fen,puzzlePath).fen().split(' ')[0]"),true);

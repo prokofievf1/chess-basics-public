@@ -16,9 +16,9 @@ if(!id)throw Error('Missing fixture');
 topic(id);return [key,puzzlePath,board.turn()]
 })()`);
 const [id,line,side]=setup;
-const playStep=async(u,selector='#course-board',selected=false)=>{
+const playStep=async(u,selector='#course-board')=>{
  await p.locator(selector).waitFor({state:'visible'});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const r=await p.locator(selector).boundingBox();
- for(const off of (selected?[2]:[0,2])){
+ for(const off of [0,2]){
    const file=u.charCodeAt(off)-97,rank=8-Number(u[off+1]);
    await p.mouse.click(r.x+((side==='w'?file:7-file)+.5)*r.width/8,r.y+((side==='w'?rank:7-rank)+.5)*r.height/8)
  }
@@ -26,7 +26,7 @@ const playStep=async(u,selector='#course-board',selected=false)=>{
 await playStep(line[0]);await p.waitForFunction(()=>puzzlePly===2&&!busy);
 const expectedFen=await act('board.fen()');
 
-await p.click('#hint');await playStep(line[2],'#course-board',true);
+await p.click('#hint');await playStep(line[2]);
 await p.waitForFunction(()=>mode==='solution');
 const stats=()=>act("Object.values(saved.reviewLog).filter(x=>x.id===key&&x.index===0).map(r=>[r.firstScore,r.score,r.bestScore,r.gradedCount])");
 assert.deepEqual(await stats(),[[6,6,6,1]]);

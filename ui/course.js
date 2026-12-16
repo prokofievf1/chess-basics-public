@@ -1160,8 +1160,9 @@ function hint(){
     $('hint').textContent=PuzzleStudy.unknown();
     $('hint').setAttribute('aria-pressed',String(hintVisible));
     $('hint').classList.toggle('button-empty',!hintVisible);
-    paint(undefined,undefined,hintVisible?[target]:[]);
-    ground.selectSquare(hintVisible?target:null);
+    // Leave the previous move in view. The learner still chooses the piece.
+    ground.selectSquare(null);
+    ground.setAutoShapes([{orig:target,brush:'blue'}]);
     const hintNote=$('coaching-hint');
     hintNote.hidden=!hintVisible;
     hintNote.textContent=hintVisible?coachingNote(key,false)??coachText('forcing'):'';

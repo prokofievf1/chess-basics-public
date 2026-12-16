@@ -524,6 +524,10 @@ function createStudyClock(){
     const resumeText=Studio.L('继续计时','繼續計時','Resume timer','Spustit čas','Jatka ajanottoa','Продолжить отсчёт','Wznów pomiar','Timer fortsetzen','計測再開');
     const strip=make('div','study-tools');
     const clock=make('time','study-elapsed');
+    const track=make('progress','study-route');
+    track.max=questions[key].length;
+    track.value=scores.filter(v=>v>0).length;
+    track.setAttribute('aria-label',t('question',number+1,questions[key].length));
     const mask=button('▶',()=>change(false),'study-resume');
     mask.setAttribute('aria-label',resumeText);
     const pause=button('Ⅱ '+pauseText,()=>change(true),'study-pause');
@@ -540,7 +544,7 @@ function createStudyClock(){
       side.classList.toggle('is-paused',paused);
       tick()
     }
-    strip.append(hintButton,clock,pause);side.append(strip,mask);
+    strip.append(hintButton,track,clock,pause);side.append(strip,mask);
     change(paused)
   }
   return {mount,stop,reset,time,unknown,isPaused:()=>paused}

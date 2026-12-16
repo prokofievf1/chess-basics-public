@@ -18,9 +18,9 @@ if(!id)throw Error('Missing fixture');
 topic(id);return [key,puzzlePath,board.turn()]
 })()`);
 const [id,line,side]=setup;
-const playStep=async(u,selector='#course-board',selected=false)=>{
+const playStep=async(u,selector='#course-board')=>{
  await p.locator(selector).waitFor({state:'visible'});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const r=await p.locator(selector).boundingBox();
- for(const off of (selected?[2]:[0,2])){
+ for(const off of [0,2]){
    const file=u.charCodeAt(off)-97,rank=8-Number(u[off+1]);
    await p.mouse.click(r.x+((side==='w'?file:7-file)+.5)*r.width/8,r.y+((side==='w'?rank:7-rank)+.5)*r.height/8)
  }
@@ -36,7 +36,7 @@ await p.locator('.hub-course .eg-learn').first().click();await p.waitForSelector
 assert.equal(await act('key'),id);assert.equal(await act('board.fen()'),expectedFen);
 assert.equal(await act('puzzlePly'),2);
 await p.click('#hint');assert.equal(await act('hintVisible'),true);
-await playStep(line[2],'#course-board',true);await p.waitForFunction(()=>mode==='solution');
+await playStep(line[2]);await p.waitForFunction(()=>mode==='solution');
 assert.equal(await act('scores[0]'),6);
 await p.click('.puzzle-review-tree .fail');assert.ok(await act("document.querySelector('.puzzle-review-tree .fail').getAttribute('aria-pressed')==='true'"));
 await p.click('.puzzle__solution-nav button:nth-child(2)');

@@ -99,7 +99,11 @@
 #course .rail-questions button:is([aria-current],:hover){background:#235bbd;color:#fff}
 
 #course.learn-workspace .course-board-side{position:relative}
-#course .study-tools{display:flex;align-items:center;width:100%;gap:6px;justify-content:space-between;border-top:3px solid #269967}
+#course .study-tools{display:flex;align-items:center;width:100%;gap:6px;justify-content:space-between}
+#course .study-tools .study-route{min-width:0;flex:1;width:0;height:6px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--directory-line);color:var(--accent)}
+.study-route::-webkit-progress-bar{background:var(--directory-line)}
+.study-route::-webkit-progress-value{background:var(--accent)}
+.study-route::-moz-progress-bar{background:var(--accent)}
 #course .study-tools button{border:0;background:transparent;font:inherit;font-size:14px;min-height:38px;padding:4px 8px;cursor:pointer;text-transform:none;text-shadow:none;color:var(--accent);box-shadow:none}
 #course .study-tools button:hover{background:var(--wash)}
 .study-elapsed{font-variant-numeric:tabular-nums;font-size:14px;color:var(--directory-muted)}
