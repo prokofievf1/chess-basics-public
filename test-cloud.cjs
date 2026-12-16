@@ -25,6 +25,28 @@ async function device(id,indexedDB=new IDBFactory(),fetch=mock){
 }
 (async()=>{
  {
+   const a=await device('samecourse'),b=await device('samecourse');
+   const attempt=(number,scores,updated)=>({number,questionFen:'start'+number,fen:'position'+number,puzzlePath:['step'+number],updated,scores,solved:Number.isInteger(scores[number]),pendingCheckpoints:{},revised:true});
+   const write=(d,r)=>{d.state.attempts={fork:r};d.save()};
+   write(a,attempt(0,[10],10));write(b,attempt(1,[null,6],20));
+   assert(await a.cloud.sync());assert(await b.cloud.sync());
+   const c=await device('samecourse'),d=await device('samecourse');
+   const check=c.state.attempts.fork;
+   assert.equal(check.scores.join(','),'10,6');assert.equal(check.number,1);assert.equal(check.fen,'position1');
+   write(c,attempt(2,[10,6],30));write(d,attempt(3,[10,6],40));
+   assert(await d.cloud.sync());assert(await c.cloud.sync());
+   const e=await device('samecourse'),f=await device('samecourse');
+   const merged=e.state.attempts.fork;
+   assert.equal(merged.number,3);assert.equal(merged.fen,'position3');
+   assert.equal(merged.pendingCheckpoints[2].puzzlePath[0],'step2');
+   assert(!merged.pendingCheckpoints[2].pendingCheckpoints);
+   write(e,{...attempt(0,[],50),run:50});write(f,attempt(2,[10,6,10],60));
+   assert(await e.cloud.sync());assert(await f.cloud.sync());
+   const reset=(await device('samecourse')).state.attempts.fork;
+   assert.equal(reset.run,50);assert.equal(reset.scores.length,0);
+   console.log('PASS simultaneous scores, intact parked lines, explicit restart over stale offline progress')
+ }
+ {
    const a=await device('reviewuser');
    const name='chess:abc';
    a.state.matchReviews={[name]:{items:{'g1:2':{updated:10,missed:true}},finished:{g1:1}}};

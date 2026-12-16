@@ -295,10 +295,28 @@ function saveScreen(screen){
   saved.location={page,screen,key,chapter:pageTitles[page],updated:Date.now()};
   remember();
 }
+// Two devices can finish complementary questions without either seeing the
+// last unanswered question locally. Count completed topics after merging.
+function reconcileCourseScores(){
+  let changed=false;
+  for(const [id,a] of Object.entries(saved.attempts)){
+    if(!a?.solved||!Array.isArray(a.scores)||!questions[id])continue;
+    const rows=rounds(id),prior=new Set(a.previouslyDone||[]);
+    if(!rows.length||a.scores.length>rows.length||rows[a.number]?.fen!==a.questionFen)continue;
+    if(!rows.every((_,i)=>Number.isInteger(a.scores[i])||prior.has(i)))continue;
+    const total=(a.carried||0)+a.scores.reduce((n,x)=>n+(x||0),0);
+    if(Number.isInteger(saved.best[id])&&total<=saved.best[id])continue;
+    saved.best[id]=total;
+    (saved.bestMax||(saved.bestMax={}))[id]=a.carried?maxScore(id):10*a.scores.filter(Number.isInteger).length;
+    changed=true
+  }
+  if(changed)remember()
+}
 function saveAttempt(){
   if(mode!=='play')return;
   const revised=rounds(key)===questions[key];
   saved.attempts[key]={
+    updated:Date.now(),run:saved.attempts[key]?.run||0,
     number,scores:[...scores],studyMs:Math.round(PuzzleStudy.time()),carried,questionFen:item.fen,fen:board.fen({forceEnpassantSquare:true}),
     collector,remaining:[...remaining],steps,assisted,solved,puzzlePath,puzzlePly,wrongMove,revised,
     previouslyDone:[...previouslyDone],pendingCheckpoints,takenLine,
@@ -424,9 +442,9 @@ function topic(id){
   saveScreen('rules');
   prepare(); render();
 }
-function start(){
+function start(restart=false){
   archiveAttemptScores(key);
-  delete saved.attempts[key];
+  saved.attempts[key]={run:restart===true?Date.now():0};
   number=0;scores=[];carried=0;previouslyDone=new Set();pendingCheckpoints={};
   mode='play';prepare();saveAttempt();render();
 }
@@ -442,7 +460,7 @@ function requestRestart(id){
     dialog.close();
     key=id;
     page=pageFor(id);
-    start();
+    start(true);
   });
   controls.append(cancel,confirm);
   dialog.replaceChildren(heading,description,controls);
@@ -482,7 +500,7 @@ function selectPendingQuestion(target){
   const checkpoint=pendingCheckpoints[number];
   delete pendingCheckpoints[number];
   if(checkpoint){
-    saved.attempts[key]={...checkpoint,number,scores,carried,revised:rounds(key)===questions[key],
+    saved.attempts[key]={...checkpoint,run:saved.attempts[key]?.run||0,number,scores,carried,revised:rounds(key)===questions[key],
       previouslyDone:[...previouslyDone],pendingCheckpoints};
     if(resume(key))return;
   }
@@ -905,6 +923,7 @@ if(window.ChessCloud?.active){
   window.addEventListener('seminar-sync',()=>{
     if(!window.__courseReady||!seminarDirectory())return;
     if(ChessCloud.takeSeminars(saved)){
+      reconcileCourseScores();
       const scroll=app.scrollTop;
       render();app.scrollTop=scroll
     }
@@ -922,7 +941,7 @@ function render(){
   PuzzleStudy.stop();
   Endgames.stopClock();
   document.body.classList.toggle('lp-active',mode==='lichess-training');
-  if(window.ChessCloud?.active&&seminarDirectory())ChessCloud.takeSeminars(saved);
+  if(window.ChessCloud?.active&&seminarDirectory()&&ChessCloud.takeSeminars(saved))reconcileCourseScores();
   if(window.ChessCloud?.active&&endgameDirectory())ChessCloud.takeEndgames(saved);
   playback++;
   busy=false;
@@ -1989,6 +2008,7 @@ courseStorage.initialize(saved).then(()=>{
   if(courseLanguages[saved.language])language=saved.language;
   upgradeScores();
   migrateGroups();
+  if(window.ChessCloud?.active)reconcileCourseScores();
   Mistakes.seed();
   restoreLanding();
   window.__courseReady=true;

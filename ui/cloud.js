@@ -15,6 +15,38 @@ window.ChessCloud=(()=>{
    const delta=(a[field]||0)-(b[field]||0);
    return delta?delta>0?a:b:json(a)>json(b)?a:b;
  }
+ // A cursor belongs to one board. Merge grades by question and park the
+ // other device's unfinished board as a unit, never merge its individual fields.
+ function mergeAttempt(base,a,b){
+   if(!a||!b){
+     const survivor=a||b;
+     return (survivor?.run||0)>(base?.run||0)?survivor:undefined
+   }
+   if((a.run||0)!==(b.run||0))return newer(a,b,'run');
+   if(a.revised!==b.revised||!Array.isArray(a.scores)||!Array.isArray(b.scores))return newer(a,b,'updated');
+   const scores=Array.from({length:Math.max(a.scores.length,b.scores.length)},(_,i)=>{
+     const values=[a.scores[i],b.scores[i]].filter(Number.isInteger);
+     return values.length?Math.max(...values):null
+   });
+   const previouslyDone=[...new Set([...(a.previouslyDone||[]),...(b.previouslyDone||[])])].sort((x,y)=>x-y);
+   const finished=i=>Number.isInteger(scores[i])||previouslyDone.includes(+i);
+   let active=newer(a,b,'updated');
+   if(!active.solved&&finished(active.number)){
+     const other=active===a?b:a;
+     if(other.solved||!finished(other.number))active=other
+   }
+   const pendingCheckpoints={};
+   function park(i,entry){
+     if(!entry||Number(i)===active.number||finished(i)||!Number.isInteger(+i))return;
+     const {scores,previouslyDone,pendingCheckpoints:nested,...position}=entry;
+     pendingCheckpoints[i]=newer(pendingCheckpoints[i],position,'updated')
+   }
+   for(const record of [a,b]){
+     for(const [i,entry] of Object.entries(record.pendingCheckpoints||{}))park(i,entry);
+     if(!record.solved)park(record.number,record)
+   }
+   return {...active,scores,previouslyDone,pendingCheckpoints}
+ }
  function mergeReviewRecord(base,a,b){
    // A correction removes a known mistake. Another device may still have the
    // original list while adding a different mistake to this position.
@@ -49,6 +81,7 @@ window.ChessCloud=(()=>{
  function merge(base,a,b,path=''){
    if(same(a,b)||same(base,b))return a;
    if(same(base,a))return b;
+   if(path.startsWith('course.attempts.'))return mergeAttempt(base,a,b);
    if(path.startsWith('library.')&&(path.endsWith('.openingSession')||path.endsWith('.openingReview'))&&a&&b)return newer(a,b,'updated');
    if(/^course\.openingPractice\.[^.]+\.(cursor|reviewCursor|records\.\d+\.\d+)$/.test(path)&&a&&b)return newer(a,b,'updated');
    if((path==='course.location'||/^course\.seminarPractice\.[^.]+$/.test(path))&&a&&b)return newer(a,b,'updated');
@@ -135,6 +168,7 @@ window.ChessCloud=(()=>{
        if(k==='books'&&value?.books?.length&& !value.books[value.active])value.active=0;
        if(ready&&!same(c.value,value)){
          if(k==='books')inboundBooks=true;
+         if(k==='history')incomingSeminars=true;
          if(k==='course'&&value?.openingPractice&&!same(c.value?.openingPractice,value.openingPractice))inboundPractice=true;
          if(k==='course'&&value?.endgames&&!same(c.value?.endgames,value.endgames))incomingEndgames=true;
          if(k==='course'&&studyFields.some(f=>value?.[f]&&!same(c.value?.[f],value[f])))incomingSeminars=true;
@@ -173,13 +207,19 @@ window.ChessCloud=(()=>{
    if(same(state.matchReviews,next))return false;
    state.matchReviews=copy(next);return true
  }
- const studyFields=['seminarMoves','seminarPractice','modelLessons'];
+ const studyFields=['seminarMoves','seminarPractice','modelLessons','attempts','best','bestMax'];
  function takeSeminars(state){
    const current=cache.course?.value;
    if(!ready||!uid||!incomingSeminars||!current)return false;
    check();incomingSeminars=false;
    shown.course??={};
    let redraw=false;
+   const history=cache.history?.value;
+   if(history&&!same(shown.history,history)){
+     const records=merge(shown.history,state.reviewLog||{},history,'history');
+     shown.history=copy(history);
+     if(!same(state.reviewLog,records)){state.reviewLog=copy(records);redraw=true}
+   }
    const fields=current.location?.screen==='model'?[...studyFields,'location']:studyFields;
    for(const f of fields){
      if(!current[f])continue;
