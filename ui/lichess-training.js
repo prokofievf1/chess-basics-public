@@ -189,7 +189,7 @@ const LichessTraining=(()=>{
    }
    const picks=make('div','lp-picks');fields.before(picks);
    picks.append(btn(L('战术主题','戰術主題','Puzzle themes')+' ›',()=>{choosing='themes';redraw()}),btn(L('按开局训练','按開局訓練','By openings')+' ›',()=>{choosing='openings';redraw()}));
-   fields.append(make('strong','',themeNames().get(angle)||angle.replaceAll('_',' ')));
+   fields.append(make('strong','',themeNames().get(angle)||angle.split('_').join(' ')));
    picker(L('难度','難度','Difficulty'),L('最简单 较简单 标准 较难 最难','最簡單 較簡單 標準 較難 最難','Easiest Easier Normal Harder Hardest').split(' '),['easiest','easier','normal','harder','hardest'],level,v=>level=v);
    if(connected()){
      const row=make('label','lp-rated'),check=make('input');check.type='checkbox';check.checked=rated;check.onchange=()=>rated=check.checked;

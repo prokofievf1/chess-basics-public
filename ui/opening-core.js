@@ -159,7 +159,7 @@ function OpeningCore(Chess){
       function end(){
         if(branch&&path.length<=branch.start){
           // A comment-only RAV annotates its fork, even after a null placeholder.
-          const parent=stack.at(-1),text=branch.notes[branch.start];
+          const parent=stack[stack.length-1],text=branch.notes[branch.start];
           if(parent&&text){
             const destination=parent[3]?.notes||comments;
             destination[branch.start]=[destination[branch.start],text].filter(Boolean).join('\n')
@@ -208,7 +208,7 @@ function OpeningCore(Chess){
         const number=word.match(/^(\d+)(\.{3}|\.)/);
         if(recover&&options.articles&&!branch&&number&&path.length){
           const ply=2*(Number(number[1])-1)+Number(number[2]==='...')-offset;
-          if(ply===path.length-1&&word.slice(number[0].length).replace(/[!?]+$/,'')===path.at(-1)){
+          if(ply===path.length-1&&word.slice(number[0].length).replace(/[!?]+$/,'')===path[path.length-1]){
             issues.push(word);continue
           }
         }

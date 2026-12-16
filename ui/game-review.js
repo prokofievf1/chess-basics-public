@@ -13,7 +13,7 @@ const GameReview=(()=>{
  });
  const signedIn=()=>typeof window!=='undefined'&&window.ChessCloud?.active;
  const slot=p=>p.network+':'+p.user;
- const encodeId=id=>'g'+encodeURIComponent(id).replaceAll('.','%2E');
+ const encodeId=id=>'g'+encodeURIComponent(id).split('.').join('%2E');
  const itemId=q=>encodeId(q.id)+':'+q.ply;
  const snapshot=p=>signedIn()?saved.matchReviews?.[slot(p)]:null;
  function reconcile(p,remote){
@@ -171,7 +171,7 @@ const GameReview=(()=>{
        if(!tag('White')||!tag('Black')||tag('Result')==='*')continue;
        const site=tag('Link')||tag('Site');
        const id=/^https:\/\/lichess\.org\/([a-zA-Z0-9]{8})/.exec(site)?.[1];
-       const date=Date.parse((tag('UTCDate')||tag('Date')).replaceAll('.','-'))||0;
+       const date=Date.parse((tag('UTCDate')||tag('Date')).split('.').join('-'))||0;
        const legacy=file.name+'-'+date+'-'+Array.from(pgn).reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
        const url=id||(/^https?:\/\/(www\.)?chess\.com\/game\//i.test(site)?canonical(site):'pgn-'+date+'-'+legacy.split('-').pop()+'-'+pgn.length);
        records.push({url,legacy,rules:'chess',white:{username:tag('White')},black:{username:tag('Black')},end_time:date/1000,pgn})

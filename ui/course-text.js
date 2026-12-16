@@ -126,7 +126,7 @@ const wording = {
   right:['完成。','Solved.'],retry:['这步合法，但没有完成目标。再找一种走法。','Legal move, but it does not meet the goal. Try another move.'],
   illegal:['这步不合法。请检查棋子的走法，以及王是否安全。','That move is illegal. Check how the piece moves and whether your king stays safe.'],
   blockedRoute:['这道路线只移动标出的棋子，并且不吃子、不对另一方将军。','Move only the marked piece. In this route exercise there are no captures or checks.'],
-  routeCount:['还剩 {0} 格，已走 {1} 步。','{0} squares left. {1} moves used.'],
+  routeCount:['还剩 {0} 格，已走 {1} 步。','Squares left: {0} · Moves: {1}'],
   routeHint:['先想好访问目标格的顺序，再选择下一步。','Plan the order of the target squares before you move.'],
   squareHint:['从浅色右下角出发，结合列字母和行数字找格。','Use the file letters and rank numbers, starting from the light square at the lower right.'],
   stateHint:['先看轮走方的王是否受攻，再看是否还有合法走法。','Check whether the side to move is under attack, then look for legal moves.'],

@@ -8,7 +8,7 @@ const Mistakes=(()=>{
  let toHub=false,toResults=false,queue=[],index=0,passed=null,notice='',hint=0,mistakes=[];
  function put(source,fen,moves,extra={},seed=false){
    if(!fen||!moves?.length&&extra.value===undefined&&!extra.drill)return;
-   const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').replaceAll('.','_');
+   const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').split('.').join('_');
    const cards=saved.mistakeCards??={};
    if(seed&&cards[id])return;
    const updated=Date.now();

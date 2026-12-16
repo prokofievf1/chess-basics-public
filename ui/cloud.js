@@ -276,7 +276,7 @@ window.ChessCloud=(()=>{
    const settings=await request('/auth/v1/settings');
    if(!settings.external?.google)return status(t('此项目尚未启用 Google 登录，请先用邮箱登录。','此專案尚未啟用 Google 登入，請先用信箱登入。','Google sign-in is not enabled. Use email for now.'));
    if(!hosted())return status(t('请在网页版使用 Google 登录。','請在網頁版使用 Google 登入。','Use Google sign-in on the website.'));
-   const encode=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+   const encode=a=>btoa(String.fromCharCode(...new Uint8Array(a))).split('+').join('-').split('/').join('_').split('=').join('');
    const verifier=encode(crypto.getRandomValues(new Uint8Array(48)));
    const challenge=encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
    sessionStorage.setItem(googleKey,json({verifier,now:Date.now()}));

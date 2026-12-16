@@ -154,7 +154,7 @@ courseTranslations.de = {
   "wording.retry": "Der Zug ist legal, erreicht aber das Ziel nicht.",
   "wording.illegal": "Der Zug ist nicht erlaubt. Prüfen Sie die Zugweise der Figur und die Sicherheit Ihres Königs.",
   "wording.blockedRoute": "Ziehen Sie nur die markierte Figur, ohne zu schlagen oder Schach zu geben.",
-  "wording.routeCount": "{0} Felder übrig. {1} Züge verwendet.",
+  "wording.routeCount": "Felder übrig: {0} · Züge: {1}",
   "wording.routeHint": "Planen Sie die Reihenfolge der Zielfelder, bevor Sie ziehen.",
   "wording.squareHint": "Lesen Sie zuerst den Buchstaben der Linie, dann die Zahl der Reihe. Unten rechts ist ein helles Feld.",
   "wording.stateHint": "Steht der König der Seite am Zug im Schach? Gibt es einen legalen Zug?",

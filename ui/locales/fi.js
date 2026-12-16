@@ -154,7 +154,7 @@ courseTranslations.fi = {
   "wording.retry": "Siirto on sallittu, mutta tavoite ei vielä täyty. Yritä uudelleen.",
   "wording.illegal": "Tämä siirto ei ole sallittu. Tarkista nappulan siirtotapa ja oman kuninkaan turvallisuus.",
   "wording.blockedRoute": "Siirrä vain merkittyä nappulaa. Älä lyö tai shakkaa.",
-  "wording.routeCount": "{0} ruutua jäljellä. {1} siirtoa käytetty.",
+  "wording.routeCount": "Ruutuja jäljellä: {0} · Siirtoja: {1}",
   "wording.routeHint": "Suunnittele kohderuutujen järjestys ennen ensimmäistä siirtoa.",
   "wording.squareHint": "Lue ensin linjan kirjain ja sitten rivin numero. Oikea alakulma on vaalea.",
   "wording.stateHint": "Onko siirtovuorossa olevan pelaajan kuningas shakissa? Onko yhtään laillista siirtoa?",

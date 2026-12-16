@@ -296,3 +296,27 @@
  #course.learn-basic .puzzle__tools .puzzle-heading strong.complete{margin:0 0 4px;line-height:20px;font-size:13px}
  #course.learn-basic .puzzle__tools>.puzzle__solution-nav{margin-block:4px}
 }
+
+/* Older Android WebViews lack inset, logical margins and :is selectors. */
+@supports not (inset:0){
+ body.course-app #top .course-nav-button[aria-current]{background:#244159;color:#b1ffed}
+ #course.learn-workspace .course-board-side,.course-screen .course-board-holder{margin-left:auto;margin-right:auto;justify-self:center}
+ #course .rail-shade{top:50px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 50px)}
+ #course .learn-rail .rail-title,#course .learn-rail .rail-item{width:100%;padding:12px 14px;text-align:left;white-space:normal;border-bottom:1px solid var(--directory-line)}
+ #course .learn-rail .rail-item span,#course .learn-rail .rail-item strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ #course .learn-rail .rail-item i{margin-left:6px}
+ #course .study-resume:not([hidden]){left:0;top:0}
+ #course .ac-pgn-picker .ac-file{top:0;left:0}
+ #course .ac-open .ac-rail,#course .ac-layout.ac-open .ac-menu-shade{left:0;top:0;bottom:0;height:100%}
+ #course .ac-layout.ac-open .ac-menu-shade{right:0}
+ #course .ac-guidance-bar>.ac-meter{bottom:100%;left:0;right:0}
+ #course .task-side:before{margin-right:6px}
+ #course .basic-tools>*{margin:3px 10px 3px 0}
+ #course .eg-overview>*{margin:2px 6px}
+ #course .eg-overview{flex-wrap:wrap}
+ #course .learn-rail .rail-title{display:block}
+ #course .course-board-side .study-tools button{margin-right:4px}
+ @media(max-width:1030px),(max-width:1200px) and (orientation:portrait){
+  #course.learn-workspace .learn-rail{top:50px;left:0;bottom:0}
+ }
+}

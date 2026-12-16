@@ -364,7 +364,7 @@ function resume(id){
 }
 // Native Back and Escape must dismiss only the frontmost study surface.
 function studyOverlay(){
-  if(app.querySelector('.course-grid[inert]'))return app.querySelector('.learn-toggle[aria-expanded=true]');
+  if(app.querySelector('.course-grid')?.inert)return app.querySelector('.learn-toggle[aria-expanded=true]');
   if(mode==='endgames')return app.querySelector('.eg-book-switch[aria-pressed=true]');
   if(mode==='play'&&solved&&item?.strategy)return app.querySelector('.reader-return');
 }
