@@ -319,6 +319,44 @@ const ModelLesson=(()=>{
    page=pageFor(id);key=id;number=0;caseIndex=active[1];scores=[];
    return open(active[0])
  }
+ function links(id){
+   if(StrategyCourse.sets[id]?.[0]?.part!==0)return [];
+   return examples(id).slice(0,2).map((q,i)=>{
+     const active=mode==='model'&&key===id&&item.idx===i;
+     const prior=saved.modelLessons?.[tag(q)];
+     const row=button('',()=>{
+       if(busy)return;
+       page=pageFor(id);key=id;number=0;caseIndex=i;scores=[];
+       if(!open(q,prior?.stage==='done'))previewLesson(id,i)
+     },'rail-item rail-model');
+     row.title=t('part',i+1)+' · '+StrategyCourse.caption(q);
+     row.append(make('span','',row.title),make('i','',prior?.stage==='done'?'✓':prior?'◐':'○'));
+     if(active)row.setAttribute('aria-current','step');
+     return row
+   })
+ }
+ function bridge(panel,history,start,end,holder,mark){
+   if(end-start<2)return;
+   const box=make('details','model-bridge'),moves=make('div','reader-notation'),note=make('p','reader-purpose');
+   const title=make('summary','',notation(history[start])+' – '+notation(history[end-1]));
+   function preview(j){
+     if(!holder.isConnected)return;
+     const a=history[j],b=new Chess(a.after),color=b.turn()==='w'?'white':'black',live=j===end-1;
+     ground.set({fen:a.after,turnColor:color,lastMove:[a.from,a.to],check:b.isCheck(),
+       draggable:{enabled:live},selectable:{enabled:live},movable:{free:false,color:live?color:undefined,dests:live?legalDestinations(b):new Map()}});
+     ground.selectSquare(null);
+     if(live)mark();else ground.setAutoShapes([]);
+     for(const btn of moves.children)btn.removeAttribute('aria-current');
+     moves.children[j-start].setAttribute('aria-current','step');
+     note.textContent=StudyCoach.details(a).text;
+     box.classList.toggle('rewound',!live)
+   }
+   for(let j=start;j<end;j++)moves.append(button(notation(history[j]),()=>preview(j),'button button-empty'));
+   const back=button('↪ '+turnText(history[end].color),()=>{box.open=false;preview(end-1)},'button');
+   box.append(title,moves,back,note);panel.append(box);
+   box.ontoggle=()=>preview(end-1);
+   return ()=>{if(box.open&&box.classList.contains('rewound')){box.open=false;preview(end-1)}}
+ }
  function entry(controls,q){
    if(q.idx>1||!GameStudy.sequence(q)||protectedFen(q.fen))return;
    const state=saved.modelLessons?.[tag(q)];
@@ -360,7 +398,8 @@ const ModelLesson=(()=>{
    if(quiz){
      panel.append(make('strong','',turnText(m.color)),feedback);
      feedback.textContent=word('try');
-     go(t('hint'),()=>{s.help=Math.min(2,s.help+1);miss();mark()},false);
+     const restore=index?bridge(panel,history,points[index-1],i,holder,mark):null;
+     go(t('hint'),()=>{restore?.();s.help=Math.min(2,s.help+1);miss();mark()},false);
      go(studyLexicon.t('see'),()=>{miss();s.stage='show';show()},false)
    }else if(done){
      panel.append(make('strong','',word('solo')+' · '+(points.length-s.missed.length)+' / '+points.length));
@@ -408,5 +447,5 @@ const ModelLesson=(()=>{
      drawable:{enabled:false},movable:{free:false,color:quiz?color:undefined,dests:quiz?legalDestinations(boardAt):new Map(),events:{after:(a,b)=>attempt(a,b)}}});
    if(quiz)mark()
  }
- return {entry,view,resumeLesson,build,protectedFen}
+ return {entry,links,view,resumeLesson,build,protectedFen}
 })();

@@ -203,3 +203,7 @@
 #course .eg-compare .eg-variation-step[aria-current]{background:#235bbd;color:#fff}
 #course .eg-compare .eg-inspect-controls{padding:10px;border-radius:6px;background:var(--wash);font-size:15px}
 #course .eg-inspect-controls .button{font:inherit;text-transform:none;text-shadow:none}
+#course .learn-rail .rail-model{font-size:.88em;padding-block:9px;min-height:40px}
+#course .model-bridge summary{cursor:pointer;color:var(--accent);font-weight:600;margin:8px 0}
+.model-bridge:not(.rewound)>.button{display:none}
+#course .model-panel{margin:0;overflow-wrap:anywhere}

@@ -291,13 +291,17 @@ const Courses=(()=>{
          for(const id of group){
            const row=button('',()=>{
              if(busy)return;
+             if(mode==='model'&&id===key){if(!resume(key))start();return}
              if(mode!=='chapter'&&id===key){if(media.matches)expand(false);return}
              if(completed(id)&&!quizFirst(id))previewLesson(id);
              else topic(id)
            },'rail-item');
            row.title=sectionName(id);
            row.append(make('span','',row.title),make('i','',completed(id)?'✓':saved.attempts[id]?'◐':'○'));
-           if(mode!=='chapter'&&id===key){current=row;row.setAttribute('aria-current','step')}
+           for(const link of ModelLesson.links(id)){
+             block.append(link);if(link.hasAttribute('aria-current'))current=link
+           }
+           if(!['chapter','model'].includes(mode)&&id===key){current=row;row.setAttribute('aria-current','step')}
            block.append(row)
            if(id===key&&['play','solution','lineRead'].includes(mode)&&readable(item)){
              const selected=mode==='lineRead'?readIndex:number;
