@@ -432,7 +432,7 @@ const Openings=(()=>{
          if(p%2===((c.fen?.split(' ')[1]||'w')===b.side?0:1)){all.push(p);if(isNew)moves.push(p)}
        })};
        if(v)branches.push(assign);else assign();
-       const notes=v?Object.assign(Object.fromEntries(Object.entries(c.notes).filter(([p])=>+p<=part.start)),part.notes):c.notes;
+       const notes=v?C.variationIndex(c).notes[v]:c.notes;
        const item={fen:c.fen,key:index+'.'+v,name,title:(c.caption||rest.join(' · ')||c.title)+(v?' · '+v:''),line:part.line,notes,moves,all,index,v};
        lines.push(item);section.push(item)
      }
@@ -791,19 +791,24 @@ const Openings=(()=>{
          begin(x,'probe',[],s.p);lesson.parent=s;show()
        }));
        const forks=new Map();
-       if(x.v===0&&book.chapters[x.index].variations?.length){
-         const select=make('select'),vs=book.chapters[x.index].variations;
-         select.add(new Option(T('旁线','旁線','Variations'),''));vs.forEach((v,i)=>select.add(new Option((i+1)+'. '+v.line.slice(v.start,v.start+5).join(' '),i)));
-         const visit=v=>{
-           const parent={...s,p:v.start};
-           begin({...x,line:v.line,notes:{...Object.fromEntries(Object.entries(x.notes).filter(([k])=>+k<=v.start)),...v.notes},v:-1,moves:[],all:[]},'read');
-           lesson.parent=parent;lesson.p=Math.min(v.start+1,v.line.length);show()
-         };
-         for(const v of vs){
-           if(!forks.has(v.start))forks.set(v.start,[]);
-           forks.get(v.start).push(btn(v.line.slice(v.start,v.start+4).join(' '),()=>visit(v)))
+       if(book.chapters[x.index].variations?.length){
+         const tree=C.variationIndex(book.chapters[x.index]),choices=tree.children[x.v]||[];
+         const select=make('select');
+         select.add(new Option(T('旁线','旁線','Variations'),''));
+         function visit(i){
+           const v=tree.parts[i],parent={...s,p:v.start,browsing:true};
+           const item={...x,line:v.line,notes:tree.notes[i],v:i,moves:[],all:[]};
+           lesson={item,kind:'read',parent,p:Math.min(v.start+1,v.line.length),remaining:[]};
+           show()
          }
-         select.onchange=()=>{if(select.value!=='')visit(vs[+select.value])};actions.append(select)
+         for(const i of choices){
+           const v=tree.parts[i],moves=v.line.slice(v.start,v.start+4).map((m,n)=>moveText(m,v.start+n,x.fen,n===0)).join(' ');
+           select.add(new Option(moves,i));
+           if(!forks.has(v.start))forks.set(v.start,[]);
+           forks.get(v.start).push(btn(moves,()=>visit(i)))
+         }
+         select.onchange=()=>{if(select.value!=='')visit(+select.value)};
+         if(choices.length)actions.append(select)
        }
        if(s.done){
          if(!next)actions.append(btn(T('返回课程','返回課程','Back to course'),exit));
@@ -811,11 +816,14 @@ const Openings=(()=>{
        }else body.append(actions);
        const moves=div('study-moves annotated-score');body.append(moves);
        note(0,moves);
-       x.line.forEach((m,p)=>{
+       const alternatives=p=>{
          if(forks.has(p)){
            const box=make('details','lesson-alt');
            box.append(make('summary','',StudyCoach.t('compare')+' · '+forks.get(p).length),...forks.get(p));moves.append(box)
          }
+       };
+       x.line.forEach((m,p)=>{
+         alternatives(p);
          const a=btn(moveText(m,p,x.fen),()=>seek(p+1),s.p===p+1);
          moves.append(a);
          if(s.p===p+1){
@@ -824,6 +832,7 @@ const Openings=(()=>{
          }
          note(p+1,moves)
        });
+       alternatives(x.line.length);
        if(s.p>0){
          const find=btn(T('在课程中查找此局面','在課程中尋找此局面','Find position in course'),()=>{
            const results=div('study-rows'),pos=C.pos(b),extra=cat.edges??=new Map();

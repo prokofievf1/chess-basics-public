@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(7500);
   const btn=name=>page.getByRole('button',{name,exact:true}).first().click();
-  const panel=page.locator('.ac-panel'),check=async pattern=>assert.match(await panel.innerText(),pattern);
+  const panel=page.locator('.ac-panel'),check=async pattern=>{await panel.filter({hasText:pattern}).waitFor();assert.match(await panel.innerText(),pattern)};
   await page.clock.install();
   await page.goto(require('node:url').pathToFileURL(__dirname+'/ui/index.html').href);
   await page.waitForFunction(()=>window.__courseReady);

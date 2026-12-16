@@ -213,6 +213,37 @@ function OpeningCore(Chess){
     return {n,due:now+(ok?[1,3,7,14,30,60][Math.min(n-1,5)]*86400000:600000),
       tries:(old?.tries||0)+1,miss:(old?.miss||0)+Number(!ok)};
   }
-  return {board,pos,parse,course,importBook,graph,walk,pgn,grade};
+  // Imported PGNs store full paths in close-bracket order. Resolve each branch
+  // against the actual prefix it leaves, without renumbering saved exercises.
+  const indexes=new WeakMap();
+  function variationIndex(chapter){
+    const variations=chapter.variations||[],cached=indexes.get(chapter);
+    if(cached?.count===variations.length)return cached;
+    const root={children:new Map()},parts=[chapter,...variations],parents=[],children=parts.map(()=>[]),notes=[chapter.notes||{}];
+    const order=parts.map((_,i)=>i).sort((a,b)=>(a?parts[a].start:-1)-(b?parts[b].start:-1));
+    for(const i of order){
+      const part=parts[i],start=i?part.start:0;
+      let node=root;
+      for(let j=0;j<=part.line.length;j++){
+        if(j===start&&i){
+          const parent=node.owner??0;
+          parents[i]=parent;children[parent].push(i);
+          const inherited=Object.fromEntries(Object.entries(notes[parent]).filter(([k])=>+k<=start));
+          for(const [k,text] of Object.entries(part.notes||{}))
+            inherited[k]=[inherited[k],text].filter(Boolean).join('\n');
+          notes[i]=inherited
+        }
+        if(!i||j>start)node.owner??=i;
+        if(j===part.line.length)break;
+        const m=part.line[j];
+        if(!node.children.has(m))node.children.set(m,{children:new Map()});
+        node=node.children.get(m)
+      }
+    }
+    const result={count:variations.length,parts,parents,children,notes};
+    indexes.set(chapter,result);
+    return result
+  }
+  return {board,pos,variationIndex,parse,course,importBook,graph,walk,pgn,grade};
 }
 if(typeof module!=='undefined')module.exports=OpeningCore;
