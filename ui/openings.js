@@ -1125,24 +1125,72 @@ const Openings=(()=>{
        });
        alternatives(x.line.length);
        if(s.p>0){
-         const find=btn(T('在课程中查找此局面','在課程中尋找此局面','Find position in course'),()=>{
-           const results=div('study-rows'),pos=C.pos(b),extra=cat.edges??=new Map();
-           for(const y of cat.lines){
-             let id=y.fen?C.pos(new Chess(y.fen)):root;
-             for(const [j,m] of y.line.entries()){
-               const k=id+' '+m;
-               let to=book.tree[id]?.[m]||extra.get(k);
-               if(!to){const board=new Chess(id+' 0 1');board.move(m);to=C.pos(board);extra.set(k,to)}
-               id=to;
-               if(id===pos){
-                 results.append(row(btn(y.name+' · '+y.title,()=>{begin(y,'read');lesson.p=j+1;show()})));
-                 break
+         const find=btn(T('在课程中查找此局面','在課程中尋找此局面','Find position in course'),async()=>{
+           const results=div('ac-found'),target=C.pos(b),extra=cat.edges??=new Map();
+           const progress=meter(0,book.chapters.length),matches=new Map(),head=label(''),entries=div('study-rows');
+           const back=btn(StudyCoach.t('back'),()=>{results.replaceWith(find);find.focus({preventScroll:true})});
+           results.append(row(head,back),progress,entries);find.replaceWith(results);
+           const offset=body.scrollTop;
+           let clock=performance.now(),count=0;
+           function display(){
+             head.textContent=lineText+' · '+count;
+             entries.replaceChildren();
+             for(const [move,rows] of [...matches].sort((a,b)=>b[1].length-a[1].length)){
+               const section=make('details','lesson-alt');
+               section.append(make('summary','',move+' · '+rows.length));
+               let cursor=0;
+               const more=btn('…',()=>page());
+               function page(){
+                 more.remove();
+                 for(const {item,ply} of rows.slice(cursor,cursor+24)){
+                   section.append(btn(item.name+' · '+item.title,()=>{
+                     lesson={item,kind:'read',p:ply,parent:s,remaining:[]};show()
+                   }))
+                 }
+                 cursor+=24;if(cursor<rows.length)section.append(more)
+               }
+               section.ontoggle=()=>{if(section.open&&!cursor)page()};
+               entries.append(section)
+             }
+             if(matches.size===1)entries.firstChild.open=true;
+             body.scrollTop=Math.max(offset,body.scrollTop+results.getBoundingClientRect().top-body.getBoundingClientRect().top-10)
+           }
+           for(const [index,c] of book.chapters.entries()){
+             if(c.article)continue;
+             const parts=[c,...c.variations||[]],start=c.fen?C.pos(new Chess(c.fen)):root;
+             for(const [v,part] of parts.entries()){
+               let id=start;
+               for(let j=0;j<=part.line.length;j++){
+                 // A position in the shared prefix belongs to the parent line.
+                 if(id===target&&v&&j<part.start)break;
+                 if(id===target){
+                   const move=part.line[j]||'—';
+                   const item={index,v,name:c.group||book.name,title:(c.caption||c.title)+(v?' · '+v:''),key:index+'.'+v,
+                     fen:c.fen,line:part.line,notes:v?C.variationIndex(c).notes[v]:c.notes,all:[],moves:[]};
+                   if(!matches.has(move))matches.set(move,[]);
+                   matches.get(move).push({item,ply:j});count++;break
+                 }
+                 if(j===part.line.length)break;
+                 const m=part.line[j],k=id+' '+m;
+                 let to=book.tree[id]?.[m]||extra.get(k);
+                 if(!to){
+                   const board=new Chess(id+' 0 1');
+                   try{board.move(m)}catch{break}
+                   to=C.pos(board);extra.set(k,to)
+                 }
+                 id=to
+               }
+               if(performance.now()-clock>=20){
+                 head.textContent=lineText+' · '+count;progress.value=index;
+                 await new Promise(resolve=>setTimeout(resolve,0));
+                 if(!results.isConnected||s!==lesson)return;
+                 clock=performance.now()
                }
              }
            }
-           find.replaceWith(results)
+           progress.remove();display()
          });
-         body.append(find)
+         find.classList.add('ac-find');body.append(find)
        }
        return
      }

@@ -308,6 +308,10 @@ body.course-app #appearance-dialog{background:var(--surface);color:var(--directo
 .academy .ac-plan{border-bottom:1px solid var(--directory-line);padding:10px 0;margin:0}
 .academy .ac-plan summary{margin:0;color:var(--blue);font-weight:600}
 .ac-forecast{margin:12px 0}
+#course .ac-found>.obrow{justify-content:space-between}
+#course .ac-found .lesson-alt summary{font-weight:600;cursor:pointer}
+#course .ac-found .lesson-alt button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal}
+#course .ac-found progress{width:100%}
 .ac-interval-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:12px 18px;padding:12px 0}
 .ac-interval-list label{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4px}
 .ac-interval-list :is(input,select){min-width:0;width:100%;box-sizing:border-box}
