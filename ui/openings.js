@@ -476,7 +476,7 @@ const Openings=(()=>{
    if(dirtyLesson&&(dirtyLesson.book!==book||dirtyLesson.route!==s.item.key))flushLesson();
    dirtyLesson={book,route:s.item.key};
    const {kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro}=s;
-   const snapshot={elapsed:s.elapsed,attempts:s.attempts,mate:s.mate,demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
+   const snapshot={feedback:s.feedback,alternate:s.alternate,elapsed:s.elapsed,attempts:s.attempts,mate:s.mate,demoIndex:s.demoIndex,taught:s.taught,failures:s.failures,kind,p,q,initial,round,total,idx,guide,tip,correct,retry,intro,hasIntro,
      key:s.item.key,chapter:!!shelfGroup,queue:s.remaining.length>0,side:book.side,
      line:s.item.line,fen:s.item.fen,errors:[...s.errors],pending:[...s.pending],
      firstPass:[...s.firstPass],streak:[...s.streak]};
@@ -981,8 +981,13 @@ const Openings=(()=>{
          s.alternate=!!cat.taught?.get(id)?.has(m)||related.some(v=>
            v.line[s.p]===m&&!/^\s*\?/.test(v.notes?.[s.p+1]||'')&&
            v.line.slice(0,s.p).every((move,i)=>move===x.line[i]));
-         if(s.alternate)s.feedback=T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.');
-         else{(s.attempts??={})[s.p]??=m;record(true);markForReplay();s.feedback=m+' · '+T('再试一次','再試一次','Try again');s.failures=(s.failures||0)+1;s.tip=prefs.retry>=0&&s.failures>prefs.retry?2:s.tip}
+         s.feedback=m;
+         if(!s.alternate){
+           (s.attempts??={})[s.p]??=m;
+           record(true);markForReplay();
+           s.failures=(s.failures||0)+1;
+           if(prefs.retry>=0&&s.failures>prefs.retry)s.tip=2
+         }
          show();return
        }
        s.mate=m===expected?null:{ply:s.p,san:m};
@@ -1383,7 +1388,12 @@ const Openings=(()=>{
            if(s!==lesson||!holder.isConnected)return;
            markForReplay();s.tip=2;s.feedback='';s.elapsed=true;show()
          });
-       if(s.feedback)body.append(make('p',s.alternate?'obsub ac-other-line':'oberr',s.feedback));
+       if(s.feedback){
+         const message=s.alternate?
+           T('这是其他路线的走法，请回忆本线。','這是其他路線的走法，請回憶本線。','That belongs to another line. Try this line again.'):
+           Studio.L('这条路线选了别的走法，再试一次。','這條路線選了別的走法，再試一次。','The course uses a different move here. Try again.','V této variantě se hraje jiný tah. Zkuste to znovu.','Tässä muunnelmassa pelataan toinen siirto. Yritä uudelleen.','В этом варианте другой ход. Попробуйте ещё раз.','W tym wariancie jest inny ruch. Spróbuj ponownie.','In dieser Variante folgt ein anderer Zug. Versuche es noch einmal.','この手順では別の手を指します。もう一度試しましょう。');
+         body.append(make('p',s.alternate?'obsub ac-other-line':'oberr',s.feedback+' · '+message))
+       }
        toolbar.append(btn(s.tip?StudyCoach.t('revealMove'):t('hint'),()=>{markForReplay();s.tip=Math.min(2,s.tip+1);show()}));
 
      }
