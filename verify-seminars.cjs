@@ -22,8 +22,8 @@ for(const c of cases){
  assert(variations.every(v=>v.length>1&&main.some(m=>m.fen===v[0].fen)));
  branches+=variations.length;
  if(title)assert.equal(title.split('|').length,9);
- assert.equal(prompt.split('|').length,3);
- assert.equal(note.split('|').length,3);
+ assert.equal(prompt.split('|').length,c.decision?9:3);
+ assert.equal(note.split('|').length,c.decision?9:3);
  if(alt)assert.equal(concise[chapter].split('|').length,6);
  for(let i=0;i<9;i++){
    env.language=i;

@@ -143,7 +143,7 @@ const GameSeminars=(()=>{
  }
  cases.sort((a,b)=>a[0]-b[0]);
  const shortTitle=c=>localized('themes.'+c[5]+'.0',courseLocales.themes[c[5]][0]);
- const identity=c=>c[1]<0?tr(words.lab):players[c[1]]+' · '+games[c[1]][0];
+ const identity=c=>c[1]<0?tr(words.lab):players[c[1]]+' · '+games[c[1]][0]+(c[1]===0?' · '+(Math.floor(c[2]/2)+1)+(c[2]%2?'…':'.'):'');
  const cache=new Map();
  function line(fen,moves){
    const b=new Chess(fen),states=[{fen:b.fen()}];
@@ -210,7 +210,59 @@ const GameSeminars=(()=>{
  '怎样让 @ 的兵更接近升变？|怎樣讓 @ 的兵更接近升變？|How can you bring the @ pawn closer to promotion?|Jak přiblížit pěšce @ k proměně?|Miten saat sotilaan @ lähemmäs korotusta?|Как приблизить пешку @ к превращению?|Jak zbliżyć piona @ do promocji?|Wie bringst du den Bauern @ näher an die Umwandlung?|@ のポーンを昇格に近づけるには？'
  ];
  const cues='0b1 4d7 6b7/e7 4b5 0f3 0d5 0d7 2d8 0d3 0f7 0g6 0e5 0e7 0e5 3h1 1e4 3c3 3f8 3c1 1c5 3f3 0g2 5g3 5b5 5h1 2g7 1f3 3g5 1g6 7e4 7g3 7e6 3h3 3h7 2e6 3g2 3h7 3e3 2e7 3f7 2h7 1d8 3f3 1g6 2e2 2d3 2e8 3h3 3g6 2e8 1e7 3e7 3d3 1e1'.split(' ');
- function askAt(i){const [kind,...sq]=cues[i];return tr(questions[kind]).replace('@',sq.join(''))}
+ const cueRows=new Map(cases.map((c,i)=>[c,cues[i]]));
+ const decisionsByGame=[
+ [
+  3,
+  7,
+  "dxe5 Qxd8+ Kxd8 Nxe5",
+  "黑方若立即用兵回吃，白后能否先换后，解除对马的牵制？怎样保住子力？|黑方若立即用兵回吃，白后能否先換后，解除對馬的牽制？怎樣保住子力？|If Black recaptures with the pawn, can White trade queens to unpin the knight? Keep material level.|Po dobrání pěšcem může bílý vyměnit dámy a zrušit vazbu jezdce. Jak udržet materiální rovnováhu?|Jos otat sotilaalla takaisin, voiko valkea vaihtaa daamit ja vapauttaa ratsun kiinnityksestä? Säilytä materiaalitasapaino.|После взятия пешкой белые могут разменять ферзей и развязать коня. Как сохранить материальное равенство?|Po odbiciu pionem białe mogą wymienić hetmany i uwolnić skoczka. Jak zachować równowagę materialną?|Kann Weiß nach dem Schlagen mit dem Bauern die Damen tauschen und den Springer entfesseln? Halte das Material im Gleichgewicht.|ポーンで取り返すと、クイーン交換でナイトのピンが外れます。どうすれば駒損を防げますか。",
+  "4…Bxf3 先换掉能吃 e5 的马。5.Qxf3 后黑兵才回吃。若先吃 e5，白后沿 d 线将军，换后再吃兵。|4…Bxf3 先換掉能吃 e5 的馬。5.Qxf3 後黑兵才回吃。若先吃 e5，白后沿 d 線將軍，換后再吃兵。|4…Bxf3 removes the knight that could take e5. After 5.Qxf3 Black recaptures. Taking on e5 first allows a queen trade with check and costs a pawn.|4…Bxf3 odstraní jezdce, který by vzal na e5. Po 5.Qxf3 černý dobere. Okamžité braní na e5 dovolí výměnu dam se šachem a ztratí pěšce.|4…Bxf3 poistaa e5:tä uhkaavan ratsun. Siirron 5.Qxf3 jälkeen musta ottaa takaisin. Heti e5:een lyöminen sallii daamien vaihdon shakilla ja maksaa sotilaan.|4…Bxf3 устраняет коня, готового взять на e5. После 5.Qxf3 чёрные отыгрывают пешку. Если сразу взять на e5, белые разменяют ферзей с шахом и выиграют пешку.|4…Bxf3 usuwa skoczka atakującego e5. Po 5.Qxf3 czarne odbijają. Natychmiastowe bicie na e5 pozwala wymienić hetmany z szachem i kosztuje piona.|4…Bxf3 beseitigt den Springer, der auf e5 schlagen könnte. Nach 5.Qxf3 nimmt Schwarz zurück. Sofortiges Schlagen auf e5 erlaubt den Damentausch mit Schach und kostet einen Bauern.|4…Bxf3 で e5 を狙うナイトを先に取ります。5.Qxf3 の後にポーンを取り返せます。先に e5 で取ると、チェックでクイーンを交換され、ポーンを失います。"
+ ],
+ [
+  3,
+  10,
+  "Nc3 Nf6",
+  "白后已对准 f7。怎样出动一枚轻子，直接威胁下一步将杀？|白后已對準 f7。怎樣出動一枚輕子，直接威脅下一步將殺？|The queen already eyes f7. Develop a minor piece to threaten mate in one.|Dáma míří na f7. Vyviňte lehkou figuru s hrozbou matu jedním tahem.|Daami tähtää jo f7:ään. Kehitä kevyt upseeri ja uhkaa mattia yhdellä siirrolla.|Ферзь уже смотрит на f7. Развейте лёгкую фигуру с угрозой мата в один ход.|Hetman celuje w f7. Rozwiń lekką figurę z groźbą mata w jednym ruchu.|Die Dame zielt schon auf f7. Entwickle eine Leichtfigur mit Mattdrohung in einem Zug.|クイーンはすでに f7 を狙っています。小駒を展開して次の一手でメイトを狙いましょう。",
+  "6.Bc4 保护后在 f7 的落点。黑方不能忽略 Qxf7#。6.Nc3 也能出子，却给了黑方自由选择的机会。|6.Bc4 保護后在 f7 的落點。黑方不能忽略 Qxf7#。6.Nc3 也能出子，卻給了黑方自由選擇的機會。|6.Bc4 guards the queen’s landing square on f7. Black must address Qxf7#. Developing with 6.Nc3 gives Black a free choice.|6.Bc4 kryje dámě pole f7. Černý musí zabránit Qxf7#. Po 6.Nc3 má volnější výběr.|6.Bc4 suojaa daamin tuloruudun f7. Mustan on torjuttava Qxf7#. Kehityssiirto 6.Nc3 antaa mustalle vapaat kädet.|6.Bc4 защищает поле вторжения ферзя f7. Чёрным надо предотвратить Qxf7#. После 6.Nc3 у них больше свободы.|6.Bc4 chroni pole f7 dla hetmana. Czarne muszą zapobiec Qxf7#. Po 6.Nc3 mają większą swobodę.|6.Bc4 deckt das Feld f7 für die Dame. Schwarz muss Qxf7# verhindern. Nach 6.Nc3 hat Schwarz freie Wahl.|6.Bc4 はクイーンの行き先 f7 を守ります。黒は Qxf7# を防ぐ必要があります。6.Nc3 も展開ですが、黒は自由に指せます。"
+ ],
+ [
+  3,
+  13,
+  "b6 Bxf7+ Kd7 Qe6#",
+  "白后同时瞄准 b7 和 f7。先保住要害，若白后再吃兵，还能到 b4 将军。|白后同時瞄準 b7 和 f7。先保住要害，若白后再吃兵，還能到 b4 將軍。|The queen attacks b7 and f7. Cover the vital pawn and keep a check on b4 in reserve if White takes the other.|Dáma napadá b7 i f7. Kryjte důležitějšího pěšce a připravte šach na b4, pokud bílý vezme druhého.|Daami uhkaa b7:ää ja f7:ää. Suojaa tärkeämpi sotilas ja varaudu shakkaamaan b4:stä, jos valkea ottaa toisen.|Ферзь атакует b7 и f7. Защитите важнейшую пешку и приготовьте шах с b4 на взятие другой.|Hetman atakuje b7 i f7. Osłoń ważniejszego piona i przygotuj szacha z b4, jeśli białe zabiorą drugiego.|Die Dame greift b7 und f7 an. Decke den wichtigeren Bauern und halte ein Schach auf b4 bereit, falls Weiß den anderen nimmt.|クイーンが b7 と f7 を狙っています。大切な方を守り、もう一方を取られたら b4 からチェックできるようにしましょう。",
+  "7…Qe7 让白象无法在 f7 安全将军。若只顾后翼，7…b6 8.Bxf7+ 迫使王离开底线，9.Qe6#。|7…Qe7 讓白象無法在 f7 安全將軍。若只顧后翼，7…b6 8.Bxf7+ 迫使王離開底線，9.Qe6#。|7…Qe7 covers f7. Saving the queenside pawn with 7…b6 lets 8.Bxf7+ drive the king off the back rank for 9.Qe6#.|7…Qe7 kryje f7. Po 7…b6 vyžene 8.Bxf7+ krále ze zadní řady a přijde 9.Qe6#.|7…Qe7 suojaa f7:n. Jos musta pelastaa sotilaan siirrolla 7…b6, 8.Bxf7+ häätää kuninkaan takariviltä ja 9.Qe6# ratkaisee.|7…Qe7 защищает f7. После 7…b6 ход 8.Bxf7+ выгоняет короля с последней горизонтали и следует 9.Qe6#.|7…Qe7 broni f7. Po 7…b6 ruch 8.Bxf7+ wypędza króla z ostatniej linii i następuje 9.Qe6#.|7…Qe7 deckt f7. Nach 7…b6 vertreibt 8.Bxf7+ den König von der Grundreihe und 9.Qe6# beendet die Partie.|7…Qe7 は f7 を守ります。7…b6 でポーンを逃がすと 8.Bxf7+ でキングが最下段から追われ、9.Qe6# です。"
+ ],
+ [
+  10,
+  23,
+  "a6 Bxd7+",
+  "白方长易位后，d7 的马又受到一辆车的攻击。调哪辆车增援？|白方長易位後，d7 的馬又受到一輛車的攻擊。調哪輛車增援？|White castled long and added a rook to the attack on d7. Which rook can you bring to the knight’s aid?|Po velké rošádě útočí na d7 také bílá věž. Která věž může pomoci jezdci?|Valkean pitkän linnoituksen jälkeen myös torni painostaa d7:ää. Kumpi torni voi auttaa ratsua?|После длинной рокировки белых на d7 напала и ладья. Какой ладьёй можно поддержать коня?|Po długiej roszadzie białych skoczka d7 atakuje też wieża. Którą wieżą możesz go wesprzeć?|Nach der langen Rochade greift auch ein weißer Turm d7 an. Welcher Turm kann dem Springer helfen?|白のクイーンサイドキャスリングでルークも d7 を狙いました。どちらのルークでナイトを支えられますか。",
+  "12…Rd8 从背后守住 d7。若用 12…a6 赶象，象反而能在 d7 吃马将军。f8 的象还堵着另一辆车。|12…Rd8 從背後守住 d7。若用 12…a6 趕象，象反而能在 d7 吃馬將軍。f8 的象還堵著另一輛車。|12…Rd8 guards d7 from behind. Trying to chase the bishop with 12…a6 lets it take the knight with check. The bishop on f8 still hems in the other rook.|12…Rd8 kryje d7 zezadu. Po 12…a6 střelec vezme jezdce se šachem. Druhou věž stále blokuje střelec f8.|12…Rd8 suojaa d7:ää takaa. Siirtoon 12…a6 lähetti vastaa lyömällä ratsun shakilla. Lähetti f8 tukkii yhä toisen tornin tien.|12…Rd8 защищает d7 с тыла. На 12…a6 слон заберёт коня с шахом. Слон f8 по-прежнему мешает другой ладье.|12…Rd8 broni d7 od tyłu. Po 12…a6 goniec zbije skoczka z szachem. Goniec f8 wciąż blokuje drugą wieżę.|12…Rd8 deckt d7 von hinten. Auf 12…a6 schlägt der Läufer den Springer mit Schach. Der Läufer f8 sperrt den anderen Turm ein.|12…Rd8 で後ろから d7 を守ります。12…a6 でビショップを追うとチェックでナイトを取られます。もう一方のルークは f8 のビショップに阻まれています。"
+ ],
+ [
+  20,
+  24,
+  "Bxd7+ Rxd7",
+  "白方有两种吃 d7 马的办法。哪种能让 b5 的象继续牵制回吃的棋子？|白方有兩種吃 d7 馬的辦法。哪種能讓 b5 的象繼續牽制回吃的棋子？|Two pieces can take the d7 knight. Which capture keeps the b5 bishop pinning the piece that recaptures?|Dvě figury mohou vzít jezdce d7. Po kterém braní bude střelec b5 dál vázat dobírající figuru?|Kaksi nappulaa voi lyödä d7:n ratsun. Kumman lyönnin jälkeen b5:n lähetti kiinnittää takaisin lyövän nappulan?|Коня d7 можно взять двумя фигурами. При каком взятии слон b5 свяжет фигуру, которая возьмёт в ответ?|Dwie figury mogą zbić skoczka d7. Po którym biciu goniec b5 zwiąże figurę odbijającą?|Zwei Figuren können den Springer d7 schlagen. Wie behält der Läufer b5 die Fesselung der zurückschlagenden Figur bei?|d7 のナイトを取れる駒は二つ。どちらで取れば b5 のビショップは取り返した駒をピンできますか。",
+  "13.Rxd7! Rxd7 后，d7 的黑车挡在象和王之间，不能横走。若先用象吃，白方就失去了制造这道牵制的棋子。|13.Rxd7! Rxd7 後，d7 的黑車擋在象和王之間，不能橫走。若先用象吃，白方就失去了製造這道牽制的棋子。|After 13.Rxd7! Rxd7 the rook stands between bishop and king. It cannot move sideways. Taking with the bishop first gives up the very piece that maintains the pin.|Po 13.Rxd7! Rxd7 stojí věž mezi střelcem a králem. Nesmí uhnout do strany. Vzetím střelcem by bílý ztratil právě figuru, která vazbu vytváří.|Jatkon 13.Rxd7! Rxd7 jälkeen torni jää lähetin ja kuninkaan väliin. Se ei voi siirtyä sivuun. Jos lähetti lyö ensin, kiinnittäjä katoaa.|После 13.Rxd7! Rxd7 ладья стоит между слоном и королём и не может уйти в сторону. Взяв сначала слоном, белые лишились бы связующей фигуры.|Po 13.Rxd7! Rxd7 wieża stoi między gońcem a królem i nie może odejść w bok. Bicie gońcem pozbawia białe figury tworzącej związanie.|Nach 13.Rxd7! Rxd7 steht der Turm zwischen Läufer und König. Seitlich darf er nicht ziehen. Wer zuerst mit dem Läufer schlägt, gibt die fesselnde Figur auf.|13.Rxd7! Rxd7 で黒ルークはビショップとキングの間に残り、横に動けません。先にビショップで取るとピンする駒を失います。"
+ ],
+ [
+  20,
+  26,
+  "Bxd7+ Nxd7",
+  "保留牵制。哪枚白子还在起始格，能立即增加对 d7 的压力？|保留牽制。哪枚白子還在起始格，能立即增加對 d7 的壓力？|Keep the pin. Which white piece is still on its starting square and can immediately add pressure on d7?|Udržte vazbu. Která bílá figura ještě stojí na výchozím poli a může ihned zvýšit tlak na d7?|Säilytä kiinnitys. Mikä valkean nappula on vielä lähtöruudussaan ja voi heti lisätä painetta d7:ään?|Сохраните связку. Какая белая фигура ещё на начальной позиции и может сразу усилить давление на d7?|Utrzymaj związanie. Która biała figura nadal stoi na polu wyjściowym i może od razu zwiększyć nacisk na d7?|Halte die Fesselung aufrecht. Welche weiße Figur steht noch auf ihrem Ausgangsfeld und kann sofort den Druck auf d7 erhöhen?|ピンを保ちましょう。まだ初期位置にいる白の駒のうち、すぐ d7 への圧力を強められるのはどれですか。",
+  "14.Rd1 调来 h1 的车。白方虽少一辆车，所有重子都在进攻。黑方多出的 h8 车被挡住，无法守 d7。|14.Rd1 調來 h1 的車。白方雖少一輛車，所有重子都在進攻。黑方多出的 h8 車被擋住，無法守 d7。|14.Rd1 brings the h1 rook into play. White is a rook down but both remaining heavy pieces are active. Black’s extra rook is trapped on h8 and cannot help on d7.|14.Rd1 zapojí věž h1. Bílému chybí věž, ale obě zbývající těžké figury hrají. Černá věž h8 nemůže pomoci na d7.|14.Rd1 tuo h1-tornin peliin. Valkealla on torni vähemmän, mutta molemmat raskaat upseerit toimivat. Mustan torni h8 ei voi auttaa d7:ssä.|14.Rd1 вводит ладью h1 в игру. У белых на ладью меньше, но обе тяжёлые фигуры активны. Ладья h8 не может помочь на d7.|14.Rd1 włącza do gry wieżę h1. Białe mają wieżę mniej, ale obie ciężkie figury są aktywne. Wieża h8 nie może pomóc na d7.|14.Rd1 bringt den Turm h1 ins Spiel. Weiß hat einen Turm weniger, aber beide Schwerfiguren spielen mit. Der Turm h8 kann auf d7 nicht helfen.|14.Rd1 で h1 のルークも参加します。白はルーク一枚損ですが、残った大駒が両方とも働きます。黒の h8 のルークは d7 を守れません。"
+ ]
+];
+ for(const [chapter,ply,branch,prompt,explanation] of decisionsByGame){
+   const parent=cases.findIndex(c=>c[0]===chapter&&c[1]===0&&!c.decision);
+   const c=[chapter,0,ply,null,ply+1,cases[parent][5],null,prompt,explanation,[branch]];
+   c.decision=true;cases.splice(parent+Number(ply>cases[parent][2]),0,c)
+ }
+ function askAt(i){
+   if(cases[i].decision)return tr(cases[i][7]);
+   const [kind,...sq]=cueRows.get(cases[i]);return tr(questions[kind]).replace('@',sq.join(''))}
  function prepareCase(c){
    if(cache.has(c))return cache.get(c);
    const [,g,at,alternative,end,,,,,branches=[],root=at]=c;
@@ -338,7 +390,7 @@ const GameSeminars=(()=>{
      [t('next'),nextStudy,t('next')]
    ].map(([txt,fn,tip])=>{const el=button(txt,fn,'reader-control');el.title=tip;el.setAttribute('aria-label',tip);nav.append(el);return el});
    const word=StudyCoach.t;
-   const why=language<3?tr(note):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3];
+   const why=current.decision||language<3?tr(note):(g<7?concise[chapter]:commentary[g-7]).split('|')[language-3];
    const roots=variations.map(v=>main.findIndex(a=>a.fen===v[0].fen));
    function quiz(p,retry=false,replay=false){bookmark=null;blindReplay=direct||replay;retrying=retry;assistedStep=false;hinted=false;testing=true;checkpoint=ply=p;branch=-1;shown=false;pick='';paintPanel()}
    function puzzle(){return new Chess(main[checkpoint].fen)}
@@ -498,7 +550,7 @@ const GameSeminars=(()=>{
            if(mating()){
              const detail=mateNotes[g+':'+pick];
              if(detail)panel.append(make('p','lesson-reason mate-note',tr(detail)))
-           }else if(!retrying||(!unresolved.length&&decisions(current).every(p=>saved.seminarMoves?.[key(current,p)]?.solved)))panel.append(make('p','',why));
+           }else if(!retrying||(!unresolved.length&&decisions(current).every(p=>saved.seminarMoves?.[key(current,p)]?.solved)))panel.append(make('p','lesson-reason',why));
            if(unresolved.length){
              const restart=unresolved.find(p=>p>checkpoint)??unresolved[0];
              panel.append(button(word('retryMoves')+' · '+unresolved.length,()=>{quiz(restart,true);savePractice()},'button retry-moves'))
