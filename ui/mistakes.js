@@ -5,7 +5,7 @@ const Mistakes=(()=>{
  const all=()=>Object.values(saved.mistakeCards||{});
  const due=(i=-1)=>all().filter(c=>(i<0||c.source===i)&&c.streak<5&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
  const wait=[0,4,24,72,168];
- let queue=[],index=0,passed=null,notice='',hint=false,mistakes=[];
+ let queue=[],index=0,passed=null,notice='',hint=0,mistakes=[];
  function put(source,fen,moves,extra={},seed=false){
    if(!fen||!moves?.length&&extra.value===undefined&&!extra.drill)return;
    const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').replaceAll('.','_');
@@ -58,7 +58,7 @@ const Mistakes=(()=>{
    const streak=ok?Math.min(5,c.streak+1):0,updated=Date.now();
    saved.mistakeCards[c.id]={...c,streak,updated,due:streak===5?0:updated+wait[streak]*3600000};remember()
  }
- function reset(){notice='';passed=null;hint=false;mistakes=[]}
+ function reset(){notice='';passed=null;hint=0;mistakes=[]}
  function open(){queue=[];reset();go('mistakes')}
  function begin(i=-1,ids){queue=due(i).filter(c=>!ids||ids.includes(c.topic)).slice(0,10).map(c=>c.id);index=0;reset();go('mistakes')}
  function view(){
@@ -92,6 +92,10 @@ const Mistakes=(()=>{
    const grade=make('strong','','✓  '+c.streak+' / 5');
    const advance=button(index+1===queue.length?L('完成','完成','Finish','Hotovo','Valmis','Готово','Gotowe','Fertig','完了'):t('next'),()=>{index++;reset();render()},'button mist-next');
    header.append(grade,advance);panel.append(header);
+   const dueLabel=c.streak===5?L('已掌握','已掌握','Mastered','Zvládnuto','Hallittu','Освоено','Opanowano','Gemeistert','習得済み'):
+     L('下次复习','下次複習','Next review','Další opakování','Seuraava kertaus','Следующий повтор','Następna powtórka','Nächste Wiederholung','次の復習')+' · '+
+     new Date(c.due).toLocaleString(['zh-CN','zh-TW','en','cs','fi','ru','pl','de','ja'][language],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+   panel.append(make('p','mist-due',dueLabel));
    const options=make('div','mist-trace');
    const line=passed.move;
    const renderMove=(entry,cls)=>{
@@ -127,14 +131,15 @@ const Mistakes=(()=>{
    const q=questions[c.topic]?.[c.question],b=new Chess(c.fen),{panel,holder}=Studio.screen(source(c.source)+' · '+(index+1)+' / '+queue.length,open);
    if(passed)return reviewResult(c,q,panel,holder);
    panel.append(make('strong','',turnText(b.turn())+'  ·  '+c.streak+' / 5'),make('p','',q&&!q.line&&!c.drill?questionText(q):c.label||(c.drill?t('drillGoal'):L('找到最佳走法','找到最佳走法','Find the best move'))));
-   const status=make('p','',notice);status.setAttribute('role','status');
+   const retryText=()=>L('请独立重试','請獨立重試','Try again unaided','Zkuste to bez nápovědy','Yritä uudestaan ilman vihjettä','Попробуйте без подсказки','Spróbuj bez podpowiedzi','Noch einmal ohne Hilfe','ヒントなしでもう一度');
+   const status=make('p','',notice==='engine'?t('engineUnavailable'):notice?notice.prefix+retryText():'');status.setAttribute('role','status');
    let checking=false;
    function result(ok,san,move=null){
      if(passed||!holder.isConnected)return;
      schedule(c,ok&&!hint);
      if(!ok||hint){
        if(!ok&&move&&!mistakes.some(entry=>entry.uci===move.uci))mistakes.push(move);
-       notice=(!ok?san+' · ':'')+L('请独立重试','請獨立重試','Try again unaided');hint=false;render();return
+       notice={prefix:ok?'':san+' · '};hint=0;render();return
      }
      if(move&&q){
        const prior=saved.reviewLog?.[reviewKey(c.topic,c.question,q)];
@@ -160,7 +165,7 @@ const Mistakes=(()=>{
        try{
          const r=await engineSearch(c.fen,uci(m)),cp=v=>v.kind==='mate'?Math.sign(v.score)*10000:v.score;
          ok=c.drill?cp(r.played)>=150:cp(r.played)>=cp(r.best)-45
-       }catch{if(holder.isConnected){notice=t('engineUnavailable');render()}return}
+       }catch{if(holder.isConnected){notice='engine';render()}return}
      }
      result(ok,m.san,{san:m.san,uci:uci(m)})
    }
@@ -170,10 +175,27 @@ const Mistakes=(()=>{
      const m=b.moves({verbose:true}).find(m=>uci(m)===u);if(m)panel.append(button(m.san,()=>choose(m),'button button-empty'))
    }
    panel.append(status);
-   if(c.moves?.length)panel.append(button(t('hint'),()=>{
-     if(checking)return;
-     hint=true;const u=c.moves[0];ground.setAutoShapes([{orig:u.slice(0,2),dest:u.slice(2,4),brush:'green'}])
-   },'button button-empty'))
+   if(c.moves?.length&&c.value===undefined){
+     const u=c.moves[0];
+     const control=button('',()=>{
+       if(checking||passed||!holder.isConnected)return;
+       if(hint===2){schedule(c,false);hint=0;notice={prefix:''};render();return}
+       hint++;draw()
+     },'button button-empty mist-hint');
+     const san=make('strong','eg-san mist-san');
+     function draw(){
+       control.textContent=hint===0?t('hint'):hint===1?t('showSolution'):t('retryMove');
+       san.hidden=hint!==2;
+       if(!hint)return;
+       const shape={orig:u.slice(0,2),brush:'blue'};
+       if(hint===2){
+         shape.dest=u.slice(2,4);
+         san.textContent=b.moves({verbose:true}).find(m=>uci(m)===u)?.san??u
+       }
+       ground.setAutoShapes([...(c.mark?[{orig:c.mark,brush:'blue'}]:[]),shape])
+     }
+     panel.append(control,san);draw()
+   }
  }
  setInterval(()=>{if(window.__courseReady&&['hub','mistakes'].includes(mode))refresh()},30000);
  return {seed,begin,lesson,tactic,games,put,open,view,refresh,badge,due,schedule}
