@@ -177,6 +177,105 @@ eLever_27:[
    const g=details(q);
    return (q.mirror?text(['改编自','改編自','Adapted from'])+' ':'')+g.game
  }
+// Evaluate the stated goal on the actual board. Mirroring and swapping
+// colours happen before this function, so ranks are relative to the mover.
+ function meetsGoal(q,u){
+   const g=details(q),b=new Chess(g.fen),us=b.turn(),them=us==='w'?'b':'w';
+   const {x,y}=g,from=u.slice(0,2),to=u.slice(2,4);
+   const file=s=>s.charCodeAt(0),gap=(a,b)=>Math.abs(file(a)-file(b));
+   const rank=s=>us==='w'?+s[1]:9-s[1],distance=(a,b)=>Math.max(gap(a,b),Math.abs(rank(a)-rank(b)));
+   const centre=s=>Math.max(0,Math.abs(file(s)-100.5)-.5,Math.abs(rank(s)-4.5)-.5);
+   const hit=(a,z,side=us)=>b.attackers(z,side).includes(a);
+   const mob=s=>Array.from({length:64},(_,i)=>'abcdefgh'[i%8]+(1+(i>>3))).filter(t=>hit(s,t)&&b.get(t)?.color!==us).length;
+   const reach=['bishop','improve'].includes(q.strategy)?mob(from):0;
+   const priorHit=x&&hit(from,x);
+   const wasGuard=q.strategy==='guard'&&hit(to,x,them);
+   const prior=q.strategy==='pCenter'&&['d4','e4','d5','e5'].some(s=>hit(from,s));
+   const m=playUci(b,u),role=m.piece,quiet=!m.captured,rook=role==='r',pawn=role==='p',king=role==='k';
+   const light=role==='b'||role==='n',own=s=>b.get(s)?.color===us;
+   const pawns=c=>b.findPiece({color:c,type:'p'});
+   const isolated=(s,c)=>pawns(c).every(z=>gap(z,s)!==1);
+   const clear=s=>pawns(them).every(z=>gap(z,s)>1||rank(z)<=rank(s));
+   const safe=s=>pawns(them).every(z=>gap(z,s)!==1||rank(z)<=rank(s));
+   const emptyFile=s=>[...pawns(us),...pawns(them)].every(z=>gap(s,z));
+   const supportedTarget=()=>!priorHit&&own(x)&&hit(to,x);
+   const attack=()=>b.get(x)?.color===them&&hit(to,x);
+   switch(q.strategy){
+     case 'develop':return rank(from)===1&&light&&hit(to,x);
+     case 'castle':return /^O-O/.test(m.san);
+     case 'tempo':return quiet&&attack()&&b.get(x).type==='q';
+     case 'duo':return pawn&&rank(to)===4&&'de'.includes(to[0])&&gap(x,to)===1&&rank(x)===4;
+     case 'break':return pawn&&quiet&&attack();
+     case 'space':return pawn&&quiet&&rank(to)>4&&attack()&&pawns(us).some(z=>hit(z,to));
+     case 'hole':return role==='b'&&rank(to)>4&&safe(to);
+     case 'guard':return light&&wasGuard&&['b','n'].includes(m.captured);
+     case 'outpost':return role==='n'&&rank(to)>4&&safe(to)&&hit(x,to);
+     case 'doublepawn':return pawn&&!quiet&&to!==x&&gap(to,x)===0&&pawns(us).every(z=>gap(z,from));
+     case 'isolated':return pawn&&!quiet&&isolated(to,us);
+     case 'target':return quiet&&attack()&&isolated(x,them);
+     case 'chain':return pawn&&quiet&&hit(x,to)&&hit(to,y);
+     case 'majority':{
+       if(!pawn||'de'.includes(to[0]))return false;
+       const count=c=>pawns(c).filter(s=>to[0]<'d'?s[0]<'d':s[0]>'e').length;
+       return count(us)===3&&count(them)===2
+     }
+     case 'passer':return pawn&&quiet&&clear(to);
+     case 'central':return role==='n'&&!centre(to)&&centre(from)>0;
+     case 'route':return role==='n'&&hit(to,x);
+     case 'block':return role==='n'&&!gap(x,to)&&rank(to)+1===rank(x);
+     case 'fianchetto':return pawn&&from===x&&quiet&&b.findPiece({type:'b',color:us}).some(s=>hit(s,x));
+     case 'bishop':return role==='b'&&quiet&&mob(to)>=reach+4;
+     case 'pair':return m.captured==='b'&&b.findPiece({type:'b',color:us}).length===2;
+     case 'open':case 'rOpen':return rook&&gap(to,from)>0&&emptyFile(to);
+     case 'semi':case 'rSemi':return rook&&gap(to,from)>0&&!gap(x,to)&&pawns(us).every(z=>gap(z,to));
+     case 'battery':return rook&&!gap(to,x)&&to!==x&&hit(x,to)&&hit(to,x)&&b.get(x)?.type==='r';
+     case 'entry':return rook&&!gap(from,to)&&rank(to)>=6&&rank(to)>rank(from)&&emptyFile(to);
+     case 'seventh':return rook&&rank(to)===7&&attack();
+     case 'lift':{
+       if(!rook||gap(from,to)||rank(from)!==1||rank(to)!==rank(x)||to===x)return false;
+       // The reply can clear the rank. In Capablanca–Tarrasch the
+       // bishop on c4 vacates the fourth rank only after Rd4.
+       if(hit(to,x))return true;
+       if(u!==g.line[0]||!g.line[1])return false;
+       playUci(b,g.line[1]);return hit(to,x)
+     }
+     case 'prevent':return pawn&&!gap(from,to)&&'abhg'.includes(from[0])&&hit(to,x);
+     case 'defend':return quiet&&supportedTarget();
+     case 'luft':return pawn&&from===x&&quiet&&rank(to)===rank(from)+1&&!b.isAttacked(x,them);
+     case 'pin':if(role!=='b'||!attack())return false;b.remove(x);return hit(to,y);
+     case 'improve':return quiet&&reach<4&&mob(to)>=6;
+     case 'switch':return (rook||role==='q')&&quiet&&gap(to,from)>=4&&attack();
+     case 'queens':return role==='q'&&m.captured==='q';
+     case 'trade':return role===m.captured;
+     case 'king':return king&&quiet&&centre(to)<centre(from);
+     case 'behind':return rook&&quiet&&!gap(to,x)&&rank(to)<rank(x)&&own(x)&&hit(to,x);
+     case 'pCenter':return !prior&&hit(to,x);
+     case 'pLink':return supportedTarget();
+     case 'pGain':return attack();
+     case 'pPush':return pawn&&attack();
+     case 'pAnchor':return pawn&&supportedTarget();
+     case 'pStorm':return pawn&&quiet&&gap(to,x)<=1&&rank(to)>=4;
+     case 'rCenter':return rook&&gap(to,from)>0&&'de'.includes(to[0])&&rank(to)<=3;
+     case 'rLink':case 'rCover':return rook&&supportedTarget();
+     case 'rRaise':return rook&&rank(from)===1&&[3,4].includes(rank(to))&&!gap(from,to);
+     case 'rSwing':return rook&&rank(to)>1&&gap(from,to)>=3;
+     case 'rPawn':case 'rMinor':case 'eRaid':return rook&&attack();
+     case 'rInvade':return rook&&rank(from)<6&&rank(to)>=6;
+     case 'rSeventh':return rook&&rank(from)!==7&&rank(to)===7;
+     case 'rCheck':case 'eCheck':return rook&&quiet&&b.isCheck();
+     case 'eKing':return king&&quiet&&attack();
+     case 'eEscort':return king&&quiet&&supportedTarget();
+     case 'eNear':return king&&quiet&&distance(from,x)>distance(to,x);
+     case 'eDeep':return rook&&quiet&&!b.isCheck()&&rank(to)>=6;
+     case 'ePass':return pawn&&rank(to)>=5&&clear(to);
+     case 'eLever':return pawn&&quiet&&attack();
+     case 'eSwap':return pawn&&m.captured==='p'&&to===x;
+     case 'eTrade':return rook&&m.captured==='r'&&to===x;
+     case 'eTake':return king&&m.captured==='p'&&to===x;
+     case 'eMinor':return light&&attack();
+     default:return false
+   }
+ }
  function independent(q){return !!q.strategy&&(q.mixed||q.part===7)}
  function prediction(){
    return text(['实战中走了哪一步？','實戰中走了哪一步？','What move was played in the game?','Jaký tah se hrál v partii?','Mikä siirto pelissä tehtiin?','Какой ход был сделан в партии?','Co zagrano w partii?','Welcher Zug wurde in der Partie gespielt?','実戦で指された手は？'])
@@ -211,13 +310,68 @@ eLever_27:[
      candidates.dataset.clue='0';candidates.hidden=true;candidates.previousElementSibling.hidden=true
    }
  }
+ function alternatives(q){
+   const data=typeof planAnalysis!=='undefined'&&planAnalysis[q.strategy+'_'+q.idx];
+   if(!data)return [];
+   const orient=s=>q.mirror?reflect(s,q.mirror):s;
+   if(orient(data[0])!==q.moves[0])return [];
+   return data.slice(2).map(([score,ok,path])=>({score,ok,path:orient(path).split(' '),original:data[1]}))
+ }
+ function accepts(q,u){
+   if(q.moves[0]===u)return true;
+   const candidate=alternatives(q).find(x=>x.path[0]===u);
+   return !!candidate?.ok&&(independent(q)||meetsGoal(q,u))
+ }
+ function exerciseGoal(){
+   return text(['你会怎么走？找出实战着法或有力的替代方案。','你會怎麼走？找出實戰著法或有力的替代方案。','What move was played, or what strong alternative would you choose?','Co se hrálo v partii? Najdete i jinou silnou možnost?','Mitä pelissä tehtiin? Löydätkö toisen vahvan siirron?','Как сыграли в партии? Можете предложить другую сильную линию?','Co zagrano w partii? Znajdziesz inny silny ruch?','Was wurde gespielt? Findest du eine starke Alternative?','実戦の手、または他の有力な手を指してください。'])
+ }
+ function alternateLine(q,played){
+   if(!played||q.moves[0]===played)return;
+   return alternatives(q).find(x=>x.ok&&x.path[0]===played)?.path
+ }
+ function roleReminder(){
+   return text(['这步也有道理。请按题目要求再选一次，分数不变。','這步也有道理。請按題目要求再選一次，分數不變。','A reasonable move. Try the specific plan in the question. No points lost.','Rozumný tah. Zkuste plán ze zadání. Body neztrácíte.','Järkevä siirto. Kokeile tehtävän suunnitelmaa. Pisteet säilyvät.','Разумный ход. Попробуйте выполнить план из задания. Очки не сняты.','Rozsądny ruch. Spróbuj zrealizować plan z zadania. Bez utraty punktów.','Ein vernünftiger Zug. Versuche den gefragten Plan. Kein Punktabzug.','有力な手です。問題の狙いに沿ってもう一度。減点はありません。'])
+ }
+ function alternativeLabel(){
+   return text(['另一种走法','另一種走法','Alternative move','Jiná možnost','Toinen siirto','Другой ход','Inny ruch','Andere Möglichkeit','別の手'])
+ }
+ function compareLines(q,panel,line,step,entry,played){
+   const menu=make('div','plan-compare'),alt=make('div','plan-line plan-alternative');
+   const b=new Chess(q.fen),path=[];
+   for(const u of entry.path){
+     if(path.length&&ModelLesson.protectedFen(b.fen()))break;
+     path.push(playUci(b,u))
+   }
+   const actual=button(text(['实战','實戰','Game','Partie','Peli','Партия','Partia','Partie','実戦'])+' · '+line.children[1].textContent,()=>choose(false),'button button-empty');
+   const other=button((played?t('playedLine'):alternativeLabel())+' · '+path[0].san,()=>choose(true),'button button-empty');
+   function show(i){
+     ++playback;
+     const m=path[i],pos=new Chess(m.after),note=StudyCoach.details(m);
+     $('feedback').textContent=note.text||m.san;
+     paint(m.lan,undefined,[],pos);ground.setAutoShapes(note.arrows||[]);
+     const side=$('task-side');side.hidden=false;
+     side.textContent=turnText(pos.turn());side.className='task-side '+(pos.turn()==='w'?'white-side':'black-side');
+     [...alt.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
+   }
+   function choose(use){
+     actual.setAttribute('aria-pressed',String(!use));other.setAttribute('aria-pressed',String(use));
+     line.hidden=use;alt.hidden=!use;
+     if(use)show(0);else{step(1);$('task-side').hidden=true}
+   }
+   menu.append(actual,other);
+   path.forEach((m,j)=>alt.append(renderNotation(button('',()=>show(j),'button button-empty'),m,j)));
+   line.before(menu);line.after(alt);choose(played)
+ }
  function attempt(u){
    const btn=app.querySelector('[data-choice="'+u+'"]');
-   if(!btn&&!independent(item)){
+   const alternative=alternatives(item).find(x=>x.path[0]===u);
+   const eligible=accepts(item,u);
+   if(!eligible&&alternative?.ok){paint();status(roleReminder());return}
+   if(!eligible&&!btn&&!independent(item)){
      paint();status(text(['这是合法着法。请在列出的候选着中比较，未扣分。','這是合法著法。請在列出的候選著中比較，未扣分。','Legal move. Compare the listed candidates. No penalty.']));return
    }
-   if(item.moves[0]!==u){
-     rejectMove(u,text(['实战另有选择。','實戰另有選擇。','A different move was played. '])+(independent(item)?prediction():format(item,'ask')));
+   if(!eligible){
+     rejectMove(u,text(['实战另有选择。','實戰另有選擇。','A different move was played. '])+(independent(item)?exerciseGoal():format(item,'ask')));
      for(const el of app.querySelectorAll('[data-choice]'))el.disabled=true;
      return
    }
@@ -259,6 +413,9 @@ eLever_27:[
    line.addEventListener('click',()=>{$('task-side').hidden=false});
    GameStudy.mount(panel,q);
    if(q.mixed)$('feedback').textContent=text(positionBook.topics[q.strategy].title)+' · '+explain(q);
+   const chosen=takenLine[0],played=!!chosen&&chosen!==q.moves[0];
+   const comparison=alternatives(q).find(x=>x.ok&&(played?x.path[0]===chosen:x.score>=x.original+80));
+   if(comparison)compareLines(q,panel,line,step,comparison,played);
  }
  function groupRows(contents,ids){
    if(!sets[ids[0]])return;
@@ -335,5 +492,5 @@ eLever_27:[
    }
    ground.setAutoShapes(shapes)
  }
- return {independent,prediction,clue,insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
+ return {alternatives,accepts,exerciseGoal,alternateLine,meetsGoal,independent,prediction,clue,insight,reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
 })();

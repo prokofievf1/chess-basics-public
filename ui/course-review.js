@@ -226,7 +226,9 @@ function renderRecordedQuestion(){
   let timer;
   const stop=()=>{clearTimeout(timer);timer=null};
   const markOption=which=>Array.from(options.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===which)));
+  const refNote=question.strategy?make('p','reference-explanation',StrategyCourse.explain(question)):null;
   const showLine=(path,personal=false)=>{
+    if(refNote)refNote.hidden=personal&&path?.[0]!==question.moves[0];
     stop();markOption(personal?1:0);nav.replaceChildren();
     feedback.textContent='';
     moves.replaceChildren();
@@ -253,6 +255,11 @@ function renderRecordedQuestion(){
       for(const [i,step] of Array.from(moves.children).entries())step.setAttribute('aria-pressed',String(i===ply));
       const state=steps[ply];
       showPosition(lessonPosition(question,state.fen),state.uci,state.marks);
+      if(refNote?.hidden&&personal&&state.uci){
+        const b=lessonPosition(question);let moved;
+        for(const u of path.slice(0,ply))moved=playUci(b,u);
+        feedback.textContent=StudyCoach.details(moved).text
+      }else if(refNote&&personal)feedback.textContent='';
       if(question.targets)feedback.textContent=t('routeCount',state.left,ply);
     }
     // Include a way back to the original board even for questions without a move sequence.
@@ -320,10 +327,11 @@ function renderRecordedQuestion(){
     controls.append(resume);
   }else controls.append(button(coachText('returnReview'),()=>{mode=reviewFrom;render()}));
   panel.append(options,nav,feedback,controls,moves);
-  if(question.strategy)panel.append(make('p','plan-source',StrategyCourse.caption(question)),make('p','task',questionText(question)),make('p','',StrategyCourse.explain(question)));
+  if(question.strategy)panel.append(make('p','plan-source',StrategyCourse.caption(question)),make('p','task',questionText(question)),refNote);
   if(question.targets)panel.append(make('p','task',questionText(question)));
   appendCoaching(panel,true,id);
-  showSolution();
+  if(question.strategy&&played?.length&&reviewEntry.score>0&&played[0]!==question.moves[0])showLine(played,true);
+  else showSolution();
 }
 
 function recordedReviewPly(record){

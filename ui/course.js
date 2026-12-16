@@ -461,7 +461,7 @@ function restoreLanding(){
 function firstRole(example){return example.moves?.find(m=>m.length===5)?.[4]||'q';}
 function questionText(example){
   if(example.goal==='patternMate')return Studio.L('找到强制将杀。','找到強制將殺。','Find the forced mate.');
-  if(example.strategy&&StrategyCourse.independent(example))return StrategyCourse.prediction();
+  if(example.strategy&&StrategyCourse.independent(example))return StrategyCourse.exerciseGoal();
   if(example.strategy)return StrategyCourse.format(example,'ask');
   if(example.targets)return routeInstruction[language]+' '+example.targets.join(' · ');
   if(example.goal==='blackPawn'&&language<3)return ['找出黑方王翼象前面的兵的起始格。','找出黑方王翼象前面的兵的起始格。','Find the starting square of the pawn in front of Black’s kingside bishop.'][language];
