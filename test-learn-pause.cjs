@@ -36,11 +36,19 @@ assert.ok(Math.abs(rect.y-mask.y)<2&&Math.abs(rect.x-mask.x)<2,JSON.stringify([m
 assert.equal(await act('PuzzleStudy.time()'),pausedAt);
 await p.click('.study-resume');
 const lastMove=await act('ground.state.lastMove');
-await p.click('#hint');
+await p.evaluate(()=>{
+  ground.selectSquare(null);
+  ground.selectSquare(puzzlePath[puzzlePly].slice(0,2));
+  ground.state.dom.redrawNow();
+  if(![...document.querySelectorAll('#course-board .move-dest')].some(el=>el.getClientRects().length))throw Error('Missing selected piece fixture');
+  document.querySelector('#hint').click();
+  if([...document.querySelectorAll('#course-board .move-dest')].some(el=>el.getClientRects().length))
+    throw Error('Stale destinations in hint frame');
+});
 assert.deepEqual(await act('ground.state.lastMove'),lastMove);
 assert.equal(await act('ground.state.selected'),undefined);
 assert.deepEqual(await act('ground.state.drawable.autoShapes.map(s=>s.orig)'),[line[2].slice(0,2)]);
-assert.equal(await p.locator('#course-board .move-dest').count(),0);
+assert.equal(await p.locator('#course-board .move-dest:visible').count(),0);
 assert.match(await p.locator('#hint').innerText(),/know/i);
 await p.click('#hint');await p.waitForSelector('.study-next');
 assert.equal(await act('ground.state.viewOnly'),true);

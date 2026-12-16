@@ -1210,6 +1210,8 @@ function hint(){
     // Leave the previous move in view. The learner still chooses the piece.
     ground.selectSquare(null);
     ground.setAutoShapes([{orig:target,brush:'blue'}]);
+    // Clear the old selection in the same frame as the hint text.
+    ground.state.dom.redrawNow();
     const hintNote=$('coaching-hint');
     $('feedback').hidden=true;
     hintNote.hidden=false;

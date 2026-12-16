@@ -113,7 +113,10 @@
 #course .study-tools button{border:0;background:transparent;font:inherit;font-size:14px;min-height:38px;padding:4px 8px;cursor:pointer;text-transform:none;text-shadow:none;color:var(--accent);box-shadow:none}
 #course .study-tools button:hover{background:var(--wash)}
 .study-elapsed{font-variant-numeric:tabular-nums;font-size:14px;color:var(--directory-muted)}
-#course .is-paused .course-board-holder :is(piece,square,svg),#course .is-paused .study-tools{visibility:hidden}
+#course .is-paused .course-board-holder piece,
+#course .is-paused .course-board-holder square,
+#course .is-paused .course-board-holder svg,
+#course .is-paused .study-tools{visibility:hidden}
 #course .study-resume:not([hidden]){position:absolute;inset:0 auto auto 0;width:var(--board-fit);height:var(--board-fit);z-index:8;display:grid;place-items:center;cursor:pointer;background:#162941a8;border:0;color:white;font-size:clamp(28px,5vw,60px);text-shadow:0 1px 5px #112c58}
 #course .study-answer{font-size:1.35em}
 
