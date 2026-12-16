@@ -463,7 +463,7 @@ const Openings=(()=>{
    function begin(x,kind,remaining=[],focus){
      const q=focus!==undefined?[focus]:kind==='mistakes'?misses(x):steps(x),p=kind==='read'?(x.notes?.[0]?0:(q[0]??-1)+1):q[0];
      if(kind!=='read'&&!q.length)return;
-     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),firstPass:new Map(),tip:0};show()
+     lesson={item:x,kind,remaining,p,q,initial:q,round:1,total:kind==='learn'?(book.reps||3):1,idx:0,guide:kind==='learn',errors:new Set(),pending:new Set(),firstPass:new Map(),streak:new Map(),tip:0};show()
    }
    function train(list,r){const [x,...others]=queue(list,r);if(x)begin(x,r?'review':'learn',others)}
    const misses=x=>(state(x).errors||[]).filter(p=>x.all.includes(p));
@@ -526,6 +526,15 @@ const Openings=(()=>{
        prev.disabled=pos<=0;nxt.disabled=pos<0||pos+1>=group.length;if(group.length>1)toolbar.append(prev,nxt)
      }
      function advance(){
+       if(s.kind==='review'&&s.retry){
+         const ply=s.q[s.idx];
+         // Each missed decision needs two clean recalls. The immediate correction never counts.
+         if(!s.pending.has(ply)){
+           const count=(s.streak.get(ply)||0)+1;
+           s.streak.set(ply,count);
+           if(count<2)s.pending.add(ply)
+         }
+       }
        s.tip=0;s.feedback='';s.idx++;
        if(s.idx>=s.q.length){
          if(s.round<s.total){s.idx=0;s.round++}
@@ -546,7 +555,7 @@ const Openings=(()=>{
      // Track first-pass accuracy separately from moves still needing an unaided replay.
      function markForReplay(){
        if(!s.firstPass.has(s.p))s.firstPass.set(s.p,false);
-       s.errors.add(s.p);s.pending.add(s.p);
+       s.errors.add(s.p);s.pending.add(s.p);s.streak.delete(s.p);
        if(s.kind!=='probe'){
          progress(x).errors=[...new Set([...misses(x),s.p])];save()
        }
@@ -600,10 +609,11 @@ const Openings=(()=>{
      if(reading){
        const seek=p=>{s.p=p;show()},next=s.remaining[0];
        if(s.done){
+         if(s.kind==='review')body.append(make('p','ac-remaining',daily+' · '+queue(shelfGroup?group:cat.lines,true).length));
          body.append(title('✓ '+finish+' · '+s.initial.length+' / '+s.initial.length));
          if(s.firstPass.size){
            const correct=[...s.firstPass.values()].filter(Boolean).length;
-           body.append(make('p','first-score',StudyCoach.t('firstPass')+' · '+correct+' / '+s.firstPass.size+' · '+Math.round(100*correct/s.firstPass.size)+'%'))
+           body.append(make('p','first-score',StudyCoach.t('firstPass')+' · '+correct+' / '+s.firstPass.size+' · '+Math.round(1000*correct/s.firstPass.size)/10+'%'))
          }
          if(s.errors.size)body.append(make('p','obsub',StudyCoach.t('replayed')+' · '+s.errors.size));
          if(state(x).due)body.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString()));
@@ -682,7 +692,7 @@ const Openings=(()=>{
        return
      }
      if(s.kind==='probe')toolbar.append(btn(StudyCoach.t('read'),()=>{lesson=s.parent;show()},true));
-     body.append(title(s.kind==='probe'?StudyCoach.t('recall'):(s.retry||s.kind==='mistakes'?difficult:s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
+     body.append(title(s.kind==='probe'?StudyCoach.t('recall'):(s.retry||s.kind==='mistakes'?difficult+(s.kind==='review'?' '+(1+(s.streak.get(s.q[s.idx])||0))+'/2':''):s.kind==='learn'?T('轮次','輪次','Round')+' '+s.round+'/'+s.total:s.kind==='review'?daily:again)+' · '+T('走法','走法','Move')+' '+(s.idx+1)+'/'+s.q.length));
      body.append(make('p','obsub',san(x.line.slice(0,s.p),x.fen)));
      if(s.guide){
        body.prepend(div('ac-turn '+colour,make('i'),label(T('跟着箭头走','跟著箭頭走','Play the indicated move'))));
@@ -696,7 +706,7 @@ const Openings=(()=>{
        ground.setAutoShapes(detail.arrows);
        body.append(title(moveText(expected,s.p,x.fen,true)),make('p','ply-info',detail.text));
        note(s.p+1);
-       toolbar.append(btn(StudyCoach.t('tryAgain'),()=>{s.tip=0;s.feedback='';s.pending.delete(s.p);show()},true))
+       toolbar.append(btn(StudyCoach.t('tryAgain'),()=>{s.tip=0;s.feedback='';if(s.kind!=='review')s.pending.delete(s.p);show()},true))
      }else if(s.correct){
        const detail=StudyCoach.details(last);
        body.append(title('✓ '+x.line[s.p-1]),make('p','ply-info',detail.text));
