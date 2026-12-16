@@ -561,7 +561,7 @@ const PuzzleStudy=(()=>{
   const mount=(...args)=>timer.mount(...args,()=>{if(mode==='play')saveAttempt()});
   function explain(){
     if(!styledPuzzle()||solved||busy||timer.isPaused()||wrongPreview)return;
-    assisted=true;wrongMove=null;saveAttempt();
+    assisted=true;wrongMove=null;hintVisible=false;saveAttempt();
     Mistakes.lesson(item,key,number,{fen:board.fen(),ply:puzzlePly},puzzlePath);
     mode='studyStep';render()
   }

@@ -229,7 +229,7 @@ function refreshStudyPreferences(){
   render();
   if(snapshot&&!snapshot.reviewPath)app.querySelector('.course-panel,.ac-import')?.restoreView?.(snapshot);
   if(last&&styledPuzzle()&&!wrongMove)ground.set({lastMove:last});
-  if(hinted&&styledPuzzle()&&!wrongPreview)hint()
+  if(hinted&&styledPuzzle()&&!wrongPreview)showPuzzleHint()
 }
 function appearance(){
   const dialog=$('appearance-dialog');
@@ -302,6 +302,7 @@ function saveAttempt(){
     number,scores:[...scores],studyMs:Math.round(PuzzleStudy.time()),carried,questionFen:item.fen,fen:board.fen({forceEnpassantSquare:true}),
     collector,remaining:[...remaining],steps,assisted,solved,puzzlePath,puzzlePly,wrongMove,revised,
     previouslyDone:[...previouslyDone],pendingCheckpoints,takenLine,
+    hintPly:styledPuzzle()&&hintVisible&&!solved?puzzlePly:undefined,
   };
   if(solved&&nextUnfinished()===-1){
     const total=totalScore();
@@ -360,6 +361,7 @@ function resume(id){
     solutionPly=attempt.scores[number]>0?puzzlePath.length:Math.min(puzzlePly+1,puzzlePath.length);
   }
   render();
+  if(styledPuzzle()&&attempt.hintPly===puzzlePly&&assisted&&!wrongPreview)showPuzzleHint();
   return true;
 }
 // Native Back and Escape must dismiss only the frontmost study surface.
@@ -570,6 +572,7 @@ function exampleSummary(q){
   return notation
 }
 function prepare(){
+  hintVisible=false;
   PuzzleStudy.reset();
   PuzzleRepeat.reset();
   playback++;
@@ -1117,7 +1120,7 @@ function render(){
     movable:{free:true,events:{after:chessgroundMove}},
     events:{select:s=>{if(item.answer&&item.goal!=='state')answer(s);}},
   });
-  paint();
+  paint(styledPuzzle()&&puzzlePly>0?puzzlePath[puzzlePly-1]:undefined);
   if(item.strategy&&mode==='rules'){
     side.querySelector('.basic-steps')?.remove();controls.firstElementChild.remove();
     $('task-side').hidden=true;GameStudy.mount(side,item,true);ModelLesson.entry(controls,item);side.append(controls);return
@@ -1196,29 +1199,34 @@ function answer(value){
   if(mode==='play'){assisted=true;recordQuestion(undefined,{fen:board.fen(),answer:value});saveAttempt();}
   paint();status(t('incorrect'),true);
 }
+function showPuzzleHint(){
+  const target=puzzlePath[puzzlePly]?.slice(0,2);
+  if(!target)return;
+  hintVisible=true;
+  $('hint').textContent=PuzzleStudy.unknown();
+  $('hint').setAttribute('aria-pressed',String(hintVisible));
+  $('hint').classList.toggle('button-empty',!hintVisible);
+  // Leave the previous move in view. The learner still chooses the piece.
+  ground.selectSquare(null);
+  ground.setAutoShapes([{orig:target,brush:'blue'}]);
+  // Clear the old selection in the same frame as the hint text.
+  ground.state.dom.redrawNow();
+  const hintNote=$('coaching-hint');
+  $('feedback').hidden=true;
+  hintNote.hidden=false;
+  hintNote.textContent=coachingNote(key,false)??coachText('forcing');
+  hintNote.parentElement.scrollTop=0;
+}
 function hint(){
   if(solved||busy||wrongPreview)return;
-  assisted=true;saveAttempt();
+  assisted=true;
   if(styledPuzzle()){
-    const target=puzzlePath[puzzlePly]?.slice(0,2);
-    if(!target)return;
     if(hintVisible)return PuzzleStudy.explain();
-    hintVisible=true;
-    $('hint').textContent=PuzzleStudy.unknown();
-    $('hint').setAttribute('aria-pressed',String(hintVisible));
-    $('hint').classList.toggle('button-empty',!hintVisible);
-    // Leave the previous move in view. The learner still chooses the piece.
-    ground.selectSquare(null);
-    ground.setAutoShapes([{orig:target,brush:'blue'}]);
-    // Clear the old selection in the same frame as the hint text.
-    ground.state.dom.redrawNow();
-    const hintNote=$('coaching-hint');
-    $('feedback').hidden=true;
-    hintNote.hidden=false;
-    hintNote.textContent=coachingNote(key,false)??coachText('forcing');
-    hintNote.parentElement.scrollTop=0;
+    showPuzzleHint();
+    saveAttempt();
     return;
   }
+  saveAttempt();
   if(item.strategy){if(StrategyCourse.clue(item))return;status(t('moveHint'));paint(undefined,undefined,[item.moves[0].slice(0,2)]);return}
   if(item.targets){
     const step=shortestRoute(item,collector,[...remaining])[0];
