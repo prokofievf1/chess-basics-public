@@ -23,7 +23,7 @@ const LichessTraining=(()=>{
      return await r.json()
    }finally{clearTimeout(timeout)}
  }
- function open(){mode='lichess-training';render()}
+ function open(){choosing='';mode='lichess-training';render()}
  async function authorize(){
    if(waiting)return;
    try{
@@ -71,10 +71,10 @@ const LichessTraining=(()=>{
      for(const entry of data.puzzles){
        try{const q=prepare(entry);if(!queue.some(x=>x.id===q.id))queue.push(q)}catch{}
      }
-     if(!queue.length)throw Error();
+     if(!queue.length)throw Object.assign(Error(),{status:404});
      if(auth)rating=data.glicko?.rating??rating;
      session={path,auth,rated:auth&&rated,owner:auth?player:'',queue,i:0,results:[],cursor:0,phase:'play'}
-   }catch(e){status=error(e);if(auth&&[401,403].includes(e.status)){player='';openingAuth.logout()}}
+   }catch(e){status=e.status===404?L('该分类暂无题目，请换一个主题。','此分類暫無題目，請換一個主題。','No puzzles for this selection. Choose another theme.'):error(e);if(auth&&[401,403].includes(e.status)){player='';openingAuth.logout()}}
    finally{waiting=false;redraw()}
  }
  function record(s,win){
@@ -117,7 +117,53 @@ const LichessTraining=(()=>{
      ground=LocalChessground.Chessground(thumb,{fen:q.fen,viewOnly:true,coordinates:false,orientation:q.side==='w'?'white':'black',lastMove:q.last,drawable:{enabled:false}})
    }).catch(()=>{dailyCache=null})
  }
+ let choosing='';
+ const catalogue=[
+ [['阶段','階段','Phases'],'mix opening middlegame endgame rookEndgame bishopEndgame pawnEndgame knightEndgame queenEndgame queenRookEndgame','综合 开局 中局 残局 车残局 象残局 兵残局 马残局 后残局 后车残局'],
+ [['战术手段','戰術手段','Motifs'],'advancedPawn attackingF2F7 capturingDefender discoveredAttack doubleCheck exposedKing fork hangingPiece kingsideAttack pin queensideAttack sacrifice skewer trappedPiece','深入的兵 攻击f2/f7 消除防守 闪击 双将 暴露的王 捉双 无保护子 王翼进攻 牵制 后翼进攻 弃子 串击 困子'],
+ [['进阶战术','進階戰術','Advanced'],'attraction clearance collinearMove discoveredCheck defensiveMove deflection interference intermezzo quietMove xRayAttack zugzwang','引入 腾空 同线移动 闪将 防守 引离 干扰 中间着 静着 X光攻击 迫移'],
+ [['将杀','將殺','Mates'],'mate mateIn1 mateIn2 mateIn3 mateIn4 mateIn5','将杀 一步杀 两步杀 三步杀 四步杀 五步及以上'],
+ [['杀王模式','殺王模式','Mate patterns'],'anastasiaMate arabianMate backRankMate balestraMate blindSwineMate bodenMate cornerMate doubleBishopMate dovetailMate epauletteMate hookMate killBoxMate pillsburysMate morphysMate operaMate swallowstailMate triangleMate vukovicMate smotheredMate',''],
+ [['特殊走法','特殊走法','Special moves'],'castling enPassant promotion underPromotion','王车易位 吃过路兵 升变 低升变'],
+ [['局面目标','局面目標','Objectives'],'equality advantage crushing','均势 优势 胜势'],
+ [['路线长度','路線長度','Length'],'oneMove short long veryLong','一步 短路线 长路线 超长路线'],
+ [['棋手','棋手','Players'],'master masterVsMaster superGM','大师 大师对局 超级特级大师']
+ ];
+ const themeNames=()=>new Map(catalogue.flatMap(([,keys,zh])=>keys.split(' ').map((k,i)=>[k,language===0&&zh?zh.split(' ')[i]:PatternLessons.names[k]?.[0]||({mix:'Mixed',xRayAttack:'X-ray attack',superGM:'Super GM',attackingF2F7:'Attacking f2 / f7',mateIn5:'Mate in 5+'})[k]||k.replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/^./,s=>s.toUpperCase())])));
+ const family=s=>s.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^\w-]+/g,'_').replace(/_+$/,'');
+ let openingMap;
+ function chooseAngle(){
+   app.className='match-page study-index';
+   const shell=make('section','match-wrap pick127'),body=make('div'),input=make('input'),titles=themeNames();
+   const select=k=>{angle=k;choosing='';status='';redraw()};
+   shell.append(btn('← '+label(),()=>{choosing='';redraw()}),make('h1','',choosing==='themes'?L('战术主题','戰術主題','Puzzle themes'):L('按开局训练','按開局訓練','By openings')));
+   input.type='search';input.placeholder=L('搜索','搜尋','Search');shell.append(input,body);
+   function refresh(){
+     const q=input.value.trim().toLowerCase();body.replaceChildren();
+     const add=(name,rows)=>{
+       const found=rows.filter(([k,v])=>!q||(k+' '+v).toLowerCase().includes(q));
+       if(!found.length)return;
+       const grid=make('div','grid127');body.append(make('h2','',name),grid);
+       for(const [k,v] of found){const el=btn(v,()=>select(k));el.setAttribute('aria-pressed',String(k===angle));grid.append(el)}
+     };
+     if(choosing==='themes')for(const [head,keys] of catalogue)add(L(...head),keys.split(' ').map(k=>[k,titles.get(k)]));
+     else{
+       if(!openingMap){
+         openingMap=new Map();
+         for(const [,title] of openingLines){const root=title.split(':')[0];if(!openingMap.has(root))openingMap.set(root,new Map());const group=openingMap.get(root);group.set(family(root),root);if(title.includes(':')){const sub=title.split(':')[1].split(',')[0].trim();group.set(family(root+' '+sub),sub)}}
+       }
+       for(const [name,rows] of [...openingMap].sort((a,b)=>b[1].size-a[1].size)){
+         const visible=[...rows].filter(([id,v])=>!q||(id+' '+name+' '+v).toLowerCase().includes(q));
+         if(!visible.length)continue;
+         const details=make('details'),head=make('summary','',name+' · '+visible.length);
+         details.append(head);body.append(details);details.ontoggle=()=>{if(details.open&&details.childElementCount===1){const group=make('div','grid127');for(const [id,v] of visible)group.append(btn(v,()=>select(id)));details.append(group)}};
+       }
+     }
+   }
+   input.oninput=refresh;refresh();app.append(shell)
+ }
  function lobby(){
+   if(choosing)return chooseAngle();
    app.className='match-page lp-space';
    const shell=make('div','lp-shell'),hero=make('header','lp-hero'),wrap=make('section','match-wrap lp-lobby');
    hero.append(make('span','lp-brand','Lichess'),make('h1','',label()));
@@ -141,7 +187,9 @@ const LichessTraining=(()=>{
      const el=make('select');
      values.forEach((v,i)=>el.add(new Option(names[i],v)));el.value=current;el.onchange=()=>change(el.value);const group=make('div');el.setAttribute('aria-label',name);group.append(make('small','',name),el);fields.append(group)
    }
-   picker(L('主题','主題','Theme'),L('综合 一步杀 两步杀 捉双 牵制 串击 残局','綜合 一步殺 兩步殺 捉雙 牽制 串擊 殘局','Mixed Mate-in-1 Mate-in-2 Fork Pin Skewer Endgame').split(' '),['mix','mateIn1','mateIn2','fork','pin','skewer','endgame'],angle,v=>angle=v);
+   const picks=make('div','lp-picks');fields.before(picks);
+   picks.append(btn(L('战术主题','戰術主題','Puzzle themes')+' ›',()=>{choosing='themes';redraw()}),btn(L('按开局训练','按開局訓練','By openings')+' ›',()=>{choosing='openings';redraw()}));
+   fields.append(make('strong','',themeNames().get(angle)||angle.replaceAll('_',' ')));
    picker(L('难度','難度','Difficulty'),L('最简单 较简单 标准 较难 最难','最簡單 較簡單 標準 較難 最難','Easiest Easier Normal Harder Hardest').split(' '),['easiest','easier','normal','harder','hardest'],level,v=>level=v);
    if(connected()){
      const row=make('label','lp-rated'),check=make('input');check.type='checkbox';check.checked=rated;check.onchange=()=>rated=check.checked;
@@ -153,6 +201,20 @@ const LichessTraining=(()=>{
      check.addEventListener('change',updateNote);updateNote();
      wrap.append(row,note,btn(hubLabels[language][11],()=>start(true),true))
    }else wrap.append(btn(L('游客练习','訪客練習','Practice as guest'),()=>start(false)));
+   if(status&&!waiting){
+     const rows=Object.values(patternBank).flat().filter(q=>{
+       const meta=practiceIndex[q.game.split(' · ')[1]];
+       if(!meta)return false;
+       const [opening,tags]=meta;
+       const [group,sub]=opening.split(':');
+       return angle==='mix'||tags.includes(angle)||angle==='mate'||angle===family(group)||(sub&&angle===family(group+' '+sub.split(',')[0].trim()))
+     });
+     if(rows.length)wrap.append(btn(L('离线练习 · 不计分','離線練習 · 不計分','Offline · Unrated')+' ('+rows.length+')',()=>{
+       const queue=rows.map(q=>({fen:q.fen,side:q.fen.split(' ')[1],moves:q.line,id:q.game.split(' · ')[1]}));
+       for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
+       session={queue:queue.slice(0,10),i:0,results:[],cursor:0,phase:'play',auth:false,rated:false};status='';render()
+     }))
+   }
    wrap.append(make('p','',waiting?'…':status));wrap.inert=waiting;app.append(shell);if(!link&&!waiting)daily(shell)
  }
  function view(){

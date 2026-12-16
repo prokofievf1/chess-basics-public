@@ -15,7 +15,7 @@ try{
  for(const id of ['home','opening','help']){
  await p.click('#'+id);await p.waitForTimeout(300);
  console.log(id,await act("[mode,document.body.scrollWidth,$('top').scrollWidth,app.innerText.slice(0,55)]"));
- if(id==='opening'){await p.locator('.db-list button').first().click();assert.ok(await act("app.innerText.includes('1.')"))}
+ if(id==='opening'){await p.locator('.tabs127 button').last().click();await p.locator('.db-game').first().click();assert.ok(await act("app.innerText.includes('1.')"))}
  }
  }
  await p.click('#home');await p.locator('.hub-card').last().click();await p.locator('.study-index button').filter({hasText:'Games'}).last().click();
@@ -44,7 +44,7 @@ try{
    await p.click('#home');await p.locator('.hub-card').nth(end?2:0).click();
    assert.equal(await p.locator('.course-volume').count(),3);
    await p.locator('.course-volume').nth(i).click();
-   assert.equal(await p.locator('.eg-chapter').count(),(end?[11,4,13]:[7,21,18])[i]);
+   assert.equal(await p.locator('.eg-chapter').count(),(end?[11,4,13]:[7,40,18])[i]);
    console.log(await p.locator('#course h1').innerText(),await p.locator('.eg-chapter').count());
    await p.locator('.eg-chapter').first().click();
    assert.equal(await p.locator('.study-map,.eg-cover').count(),0);

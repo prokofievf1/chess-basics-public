@@ -22,7 +22,7 @@ const tr=(s,i=0)=>s.split('|')[i+language], title=g=>tr(lessons[g]);
 const concepts={
 lucena:"卢塞纳局面与架桥|盧塞納局面與架橋|Lucena and the bridge|Lucena a stavba mostu|Lucena ja sillan rakentaminen|Позиция Лусены и мост|Pozycja Luceny i budowa mostu|Lucena und Brückenbau|ルセナと橋渡し",
 philidor:"菲利多尔的第三横线|菲利多爾的第三橫線|Philidor’s third rank|Philidorova třetí řada|Philidorin kolmas rivi|Третья горизонталь Филидора|Trzecia linia Philidora|Philidors dritte Reihe|フィリドールの第三段",
-vancura:"万楚拉的侧击|萬楚拉的側擊|Vančura and lateral attacks|Vančurova obrana|Vančuran sivuhyökkäys|Боковая атака Ванчуры|Obrona Vančury|Vančuras Seitenangriff|ヴァンチュラの側面攻撃",
+vancura:"Vančura 防守 · 车从侧面攻兵|Vančura 防守 · 車從側面攻兵|Vančura and lateral attacks|Vančurova obrana|Vančuran sivuhyökkäys|Боковая атака Ванчуры|Obrona Vančury|Vančuras Seitenangriff|ヴァンチュラの側面攻撃",
 triangle:"三角迂回与让先|三角迂迴與讓先|Triangulation to lose a tempo|Trojúhelník a ztráta tempa|Kolmiointi ja tempon menetys|Треугольник и передача хода|Trójkąt i oddanie ruchu|Dreiecksmanöver und Tempoverlust|三角運動で手番を渡す",
 mined:"地雷格与互相迫走|地雷格與互相迫走|Mined squares and mutual zugzwang|Minová pole a vzájemná nevýhoda tahu|Miinoitetut ruudut ja siirtopakko|Минированные поля и взаимный цугцванг|Pola minowe i wzajemny zugzwang|Verminte Felder und beidseitiger Zugzwang|地雷マスと相互ツークツワンク",
 fortress:"堡垒的入口|堡壘的入口|Entry points in a fortress|Vstup do pevnosti|Linnoituksen sisäänkäynnit|Пути в крепость|Wejścia do twierdzy|Zugänge zur Festung|要塞への侵入口",
@@ -566,7 +566,7 @@ function menu(){
  const retry=items.filter(q=>eligible(q,"errors"));if(retry.length)bar.append(button(tr('错步重练|錯步重練|Retry mistakes|Procvičit chyby|Harjoittele virheitä|Работа над ошибками|Popraw błędy|Fehler üben|ミスを復習')+' · '+retry.length,()=>start(retry,'errors'),'button button-empty eg-retry'))
  const settings=studyControls();settings.open=!!wideDirectory?.matches;rail.append(bar,settings);if(items.some(q=>rec(q).due))rail.append(plan(items));
  const list=make('div',group?'eg-list':'eg-list eg-grid');
- if(!group)list.append(Courses.intro(level));
+ 
  list.append(directoryStats(items));
  if(group){
 

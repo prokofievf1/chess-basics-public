@@ -1254,6 +1254,7 @@ const Openings=(()=>{
        provider.add(new Option('Lichess','lichess'));provider.add(new Option('Chess.com','chess'));
        provider.value=a?.provider||'lichess';user.value=a?.user||'';user.placeholder=tr('公开用户名','公開使用者名稱','Public username');
        row(provider,user);
+       row(btn(tr('全部历史与日期筛选','全部歷史與日期篩選','Full history and date filters'),()=>Studio.playerHistory(provider.value,user.value.trim(),book.side)));
        if(openingAuth.available)row(btn(openingAuth.token?tr('退出 Lichess','登出 Lichess','Sign out of Lichess'):tr('授权 Lichess','授權 Lichess','Authorize Lichess'),()=>{
          if(openingAuth.token){openingAuth.logout();show()}else openingAuth.login()
        }));

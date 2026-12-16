@@ -105,16 +105,24 @@ function appendCoaching(panel,review=false,id=key){
 let guideFrom='menu';
 let guideCase=0;
 const calculationCases=[
-  {fen:'8/2q1k3/8/1p6/8/2N5/8/6K1 w - - 0 1',title:'candidateTitle',text:'candidates',
-    lines:[['c3d5','e7f8','d5c7'],['c3b5']]},
-  {fen:'8/2R3p1/p7/4kP1p/4P2P/r5P1/6K1/8 b - - 0 1',title:'counterTitle',text:'countercheck',
-    lines:[['a3a2','g2h3','e5e4','c7e7','e4f3'],['e5e4','c7e7','e4f5','e7g7']]},
-  {fen:'4b1k1/3rn1p1/5p2/1B6/8/3R2P1/5P2/6K1 w - - 0 1',topic:'counting',text:'countWins',
-    lines:[['b5d7','e8d7','d3d7']]},
-  {fen:'2b2rk1/3n1np1/5p2/8/8/3Q4/6PP/3R2K1 w - - 0 1',topic:'counting',text:'countLoses',
-    lines:[['d3d7','c8d7','d1d7']]},
+[4,'3r2k1/p1rbnpbp/1p2p1p1/1N6/1P1N4/4PB2/P4PPP/2RR2K1 b - - 1 1','先换车，再捉双','Trade before the fork','白马在 b5 正攻击 c7 车，d4 马还受同伴保护。怎样先处理被攻击的车？','Look at the knights on b5 and d4. Which exchange makes a double attack possible?',[
+['Rxc1 Rxc1 e5 Nxa7 exd4','c7 车先消除白车沿 c 线的反击。白车回吃后，e5 兵攻 d4 马，同时让 d7 象沿 c6 攻 b5 马。白马带走 a7 兵，黑方仍净得一子换一兵。','After the exchange the e-pawn attacks d4 while the bishop on d7 attacks b5 through c6. Taking a7 saves one knight but costs the other.'],
+['Rxc1 Rxc1 Bxd4 Nxd4','急着吃 d4 只会让 b5 马回吃。先让两匹马同时受攻才有收益。','Taking on d4 at once lets the b5-knight recapture. Keep both targets under attack.']]],
+[8,'3r2k1/pp3pp1/4p2p/8/1Q1qn3/P3N1P1/1P3PP1/2R3K1 w - - 0 1','看穿第一枚棋子','See through the first target','白方少一兵。沿 b4 后的横线依次看 d4 和 e4。怎样带先手增加一枚攻击者？','White is a pawn down. Trace the fourth rank from b4 through d4 to e4. How can you add an attacker with tempo?',[
+['Rc4','车直接赶后，后面是没有兵保护的 e4 马。白后同时从 b4 保护车。黑后让开后，再检查它能否带将或继续保护马。','The rook attacks the queen with the e4-knight behind it. The white queen supports c4. Check whether the queen can retreat with check or keep the knight safe.']]],
+[17,'1r4k1/1q4p1/5p1p/3p1p2/Qb1P4/6P1/P4P1P/1R4K1 b - - 1 1','多子时先看对手','Consolidating extra material','黑方多象。假设轮到白方走 a3，b4 象离开后，白车会攻击谁？','Black has an extra bishop. Imagine a3. What will the b1-rook attack once the bishop moves?',[
+['Qe7 a3 Bd6 Rxb8+ Bxb8','后离开 b 线，同时沿 e7–d6–c5–b4 护象。白方赶象时，象退到 d6 又能照看 b8。兑车之后黑方保住多象。','The queen leaves the b-file and guards b4 along e7–d6–c5–b4. The retreat to d6 covers b8 and keeps the extra bishop after the rook trade.']]],
+[20,'2r3k1/3R1p2/p4rpp/3Q4/8/P7/4qPPP/5RK1 b - - 1 1','逼守车离开','Overloading the defender','白车 f1 既守 f2 又守底线。先算直接吃 f2，再看能否引车离开。','The rook on f1 guards f2 and the back rank. Test both direct captures before trying to lure it away.',[
+['Rc1 Rxc1 Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#','先走不将军的 Rc1。白车离开 f 线后，后从 f2 进入，再在 f1 引车回吃。最后从 f6 下来的车才是杀王的子。','Rc1 is a quiet decoy. Once the rook leaves the f-file, the queen invades on f2 and draws it back to f1. The f6-rook delivers mate.'],
+['Qxf2+ Rxf2 Rc1+ Qd1 Rxd1+ Rxd1','直接弃后漏算了 Qd1 垫子，白方 d7 车还能回到底线。','The immediate sacrifice overlooks Qd1. The rook on d7 can recapture on the back rank.'],
+['Rxf2 Rd8+ Kg7 Qd4+','换成车吃也得先算白方的将军。白车先到 d8，白后接着从 d4 带将攻击 f2。','Taking with the rook gives White time for Rd8+ and Qd4+, attacking f2 with check.']]],
+[13,'r2qr1k1/2p2p1p/3p2bB/p3b3/2B5/5Q2/P4PPP/3RR1K1 b - - 3 1','吃回时谁该留在原位','Choosing a recapture','黑后瞄准 h2，白方可以用车换掉 e5 象。黑方有两种回吃，哪一种会使 a8 的车失去保护？','Black can target h2. If White removes the bishop on e5, which recapture leaves a8 undefended?',[
+['Qh4 Rxe5 dxe5','兵回吃，e8 车仍守住 a8 的车。白方消除了 h2 附近的深色格威胁，却付出了交换代价。','The pawn recaptures and the e8-rook still defends a8. White has given up the exchange to weaken the dark-square attack.'],
+['Qh4 Rxe5 Rxe5 Qxa8+','车回吃离开底线，白后从 f3 一路斜吃到 a8，还带将军。','The rook leaves the back rank. Qxa8+ takes the other rook with check.'],
+['Qh4 g3 Qxh6','用兵挡住 h2 的威胁，却把 h6 象留给黑后。','The pawn blocks the threat to h2 but leaves the bishop on h6 for the queen.']]],
+[24,'3r2k1/p4pp1/1p2b2p/8/3B4/P6P/1Pr2PP1/3RRK2 b - - 2 23','将军之后再算一步','One move beyond the check','双方子力相等。先算象到 c4 将军，白王离开后，象还能去哪儿攻击 d1 车？','Material is level. After the bishop checks on c4, where can it attack the d1-rook?',[
+['Bc4+ Kg1 Be2 Rc1 Rxc1 Rxc1 Rxd4','象先用将军取得时间，再到 e2 赶车。d1 车离开后，d4 象失去保护。换掉 c 线上的车，最后才吃象。','The check gains time for Be2. When the d1-rook moves, the bishop on d4 loses its defender. Exchange on c1 before taking it.']]]
 ];
-
 function openCalculationGuide(){
   if(mode==='guide')return;
   guideFrom=mode;
@@ -123,46 +131,38 @@ function openCalculationGuide(){
 }
 
 function renderCalculationGuide(){
-  const example=calculationCases[guideCase];
-  const heading=make('div','course-heading');
-  heading.append(make('h1','',coachText('guide')),button(coachText('returnReview'),()=>{mode=guideFrom;render();},'button button-empty'));
-  const layout=make('div','course-grid');
-  const holder=make('div','course-board-holder');
-  const panel=make('section','course-panel');
-  const checklist=make('ol');
-  for(const key of ['scan','forcing','replies'])checklist.append(make('li','',coachText(key)));
-  const examples=make('div','example-picker');
-  calculationCases.forEach((_,index)=>{
-    const option=button(t('part',index+1),()=>{guideCase=index;render();},'button button-empty');
-    option.setAttribute('aria-pressed',String(index===guideCase));
-    examples.append(option);
-  });
-  panel.append(checklist,examples,make('h2','',example.topic?name(example.topic):coachText(example.title)),
-    make('p','task-side',turnText(example.fen.split(' ')[1])),make('p','',coachText(example.text)));
-  const viewPosition=(position,uci)=>ground.set({fen:position.fen(),lastMove:uci?[uci.slice(0,2),uci.slice(2,4)]:[],
-    check:position.isCheck()?(position.turn()==='w'?'white':'black'):false});
-  const lines=make('div','course-variations');
-  lines.append(button(t('startPosition'),()=>viewPosition(new Chess(example.fen)),'button button-empty'));
-  for(const path of example.lines){
-    const position=new Chess(example.fen);
-    const line=make('div','puzzle__moves solution-moves');
-    path.forEach((uci,index)=>{
-      const move=playUci(position,uci);
-      const fen=position.fen();
-      const step=renderNotation(button('',()=>{
-        for(const active of lines.querySelectorAll('[aria-pressed=true]'))active.setAttribute('aria-pressed','false');
-        step.setAttribute('aria-pressed','true');
-        viewPosition(new Chess(fen),uci);
-      },'button button-empty'),move,index);
-      step.setAttribute('aria-pressed','false');
-      line.append(step);
-    });
-    lines.append(line);
-  }
-  panel.append(lines);
-  layout.append(holder,panel);
-  app.className='course-screen';
-  app.append(heading,layout);
-  ground=LocalChessground.Chessground(holder,{fen:example.fen,viewOnly:true,coordinates:saved.coordinates!=='hide',
-    orientation:example.fen.split(' ')[1]==='w'?'white':'black',animation:{enabled:true,duration:185},drawable:{enabled:false}});
+ const [id,fen,title,en,prompt,ask,paths]=calculationCases[guideCase];
+ const zh=language<2;
+ const {panel,holder}=Studio.screen(coachText('guide'),()=>{mode=guideFrom;render()});
+ const tabs=make('div','example-picker'),body=make('div','calc-body');
+ for(const [i,entry] of calculationCases.entries()){
+   const tab=button((i+1)+' · '+entry[zh?2:3],()=>{guideCase=i;render()},'button button-empty');tab.setAttribute('aria-pressed',String(i===guideCase));tabs.append(tab)
+ }
+ panel.append(tabs,make('h2','',zh?title:en),make('strong','',turnText(fen.split(' ')[1])),make('p','',zh?prompt:ask),body);
+ const color=fen.split(' ')[1]==='w'?'white':'black';
+ let branch=0,ply=0,revealed=false;
+ const pathsFull=paths.map(([s])=>{const b=new Chess(fen);return s.split(' ').map(m=>b.move(m))});
+ function show(k=0,n=0){
+   branch=k;ply=n;const moves=pathsFull[k],last=moves[n-1],pos=new Chess(last?.after||fen);
+   ground.set({fen:pos.fen(),lastMove:last?[last.from,last.to]:[],check:pos.isCheck()?(pos.turn()==='w'?'white':'black'):false,turnColor:pos.turn()==='w'?'white':'black'});
+   body.replaceChildren();
+   const nav=make('div','reader-tools');
+   const prev=button('‹ '+basicLabel('previous'),()=>show(branch,ply-1),'button button-empty'),next=button(basicLabel('forward')+' ›',()=>show(branch,ply+1),'button button-empty');
+   prev.disabled=!n;next.disabled=n===moves.length;
+   nav.append(prev,next,button(t('startPosition'),()=>show(branch,0),'button button-empty'));
+   body.append(nav);
+   if(n||revealed){
+     revealed=true;
+     pathsFull.forEach((path,j)=>{
+       const line=make('div','puzzle__moves');
+       line.append(make('strong','',j?Studio.L('变化','變化','Variation')+' '+j:Studio.L('主线','主線','Main line')));
+       path.forEach((m,i)=>{const a=renderNotation(button('',()=>show(j,i+1),'button button-empty'),m,i);a.setAttribute('aria-pressed',String(k===j&&i+1===n));line.append(a)});
+       body.append(line);
+       if(k===j)body.append(make('p','',paths[k][zh?1:2]))
+     })
+   }
+   if(window.calculationOriginal?.[id]){const source=make('details');source.append(make('summary','',studyLexicon.t('original')),make('p','',window.calculationOriginal[id]));body.append(source)}
+ }
+ ground=LocalChessground.Chessground(holder,{fen,viewOnly:true,coordinates:saved.coordinates!=='hide',orientation:color,drawable:{enabled:false}});
+ show()
 }

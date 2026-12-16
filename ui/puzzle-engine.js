@@ -12,10 +12,13 @@ let portableWorker;
 const androidWebViewVersion=/AndroidWebView\/(\d+)/.exec(navigator.userAgent)||/Android.*; wv\).*Chrome\/(\d+)/.exec(navigator.userAgent);
 const workerPath=androidWebViewVersion && Number(androidWebViewVersion[1])<97 && location.port==='39735'
   ? 'engine/stockfish-18-asm.js' : 'engine/stockfish-18-lite-single.js';
-function portablePosition(fen,count=1){
+let currentWorkerPath;
+function portablePosition(fen,count=1,pref={}){
+  const path=pref.engine==='17'?'engine/stockfish-17.1-lite-single-03e3232.js':workerPath;
+  if(portableWorker&&currentWorkerPath!==path){portableWorker.terminate();portableWorker=null}currentWorkerPath=path;
   return new Promise(resolve=>{
     let worker;
-    try { if(!portableWorker)portableWorker=new Worker(workerPath); worker=portableWorker; }
+    try { if(!portableWorker)portableWorker=new Worker(path); worker=portableWorker; }
     catch {resolve({error:true});return;}
     const scores=new Map(),depths=new Map();
     const bounds=new Map();
@@ -37,7 +40,7 @@ function portablePosition(fen,count=1){
       for(const line of String(data).split('\n')){
         if(line.trim()==='readyok'&&!active){
           active=true;
-          send('position fen '+fen,'go nodes 75000 movetime 1800');
+          send('position fen '+fen,'go nodes '+(Number(pref.nodes)||75000)+' movetime '+(pref.nodes?10000:1800));
           continue;
         }
         if(!active||settled)continue;
@@ -150,11 +153,30 @@ function playUci(position, uci) {
   return position.move({from:uci.slice(0,2), to:uci.slice(2,4), promotion:uci[4]});
 }
 
-async function analysisCandidates(fen,valid){
-  const count=Math.min(3,new Chess(fen).moves().length);
-  if(count<2)return engineSearch(fen);
-  const job=engineQueue.then(()=>valid()?portablePosition(fen,count):{});
+async function analysisCandidates(fen,valid,pref={}){
+  const count=Math.min(Number(pref.pv)||3,new Chess(fen).moves().length);
+  if(!count)return {terminal:true};
+  const job=engineQueue.then(()=>valid()?portablePosition(fen,count,pref):{});
   engineQueue=job.catch(()=>{});
   const result=await job.catch(()=>({}));
-  return result.best||!valid()?result:engineSearch(fen)
+  return result
+}
+// Short first pass. Only the normal engine can confirm a blunder.
+async function screenCandidate(fen,move){
+  if(typeof portablePosition!=='function'||typeof Worker==='undefined'||localStorage.getItem('cb-full-scan')==='yes')return engineSearch(fen,move);
+  const search=async pos=>{
+    const job=engineQueue.then(()=>portablePosition(pos,1,{nodes:4500}));
+    engineQueue=job.catch(()=>{});return (await job).best
+  };
+  try{
+    const b=new Chess(fen);playUci(b,move);
+    if(b.isGameOver())return engineSearch(fen,move);
+    const best=await search(fen);
+    if(best?.moves[0]===move)return {best,played:best};
+    if(best?.kind==='cp'){
+      const after=await search(b.fen());
+      if(after?.kind==='cp'&&best.score+after.score<95)return {best,played:{kind:'cp',score:-after.score,moves:[move,...after.moves]}}
+    }
+  }catch{}
+  return engineSearch(fen,move)
 }

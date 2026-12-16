@@ -30,6 +30,7 @@ const Courses=(()=>{
  const level=p=>p<7?0:p<pages.length-positionBook.books.length?1:positionBook.books[p-pages.length+positionBook.books.length]?.practical?4:2;
  const list=i=>pages.map((_,p)=>p).filter(p=>level(p)===i).sort((a,b)=>order(a)-order(b));
  const order=p=>{
+   if(p>=28&&p<pages.length-positionBook.books.length)return 16+(p-27)/100;
    const topics=positionBook.books,first=pages.length-topics.length,k=topics[p-first]?.keys[0];
    const before={pCenter:'develop',pLink:'develop',pStorm:'hole',pPush:'chain',rOpen:'entry',rLink:'entry',rPawn:'entry',rInvade:'prevent'};
    return before[k]?first+topics.findIndex(b=>b.keys.includes(before[k]))-0.5:p
@@ -50,7 +51,7 @@ const Courses=(()=>{
      const card=button('',()=>enter(i),'course-volume');
      const bar=make('progress');bar.max=total;bar.value=done;
      const unit=ids.length?L('组','組','sets'):L('条路线','條路線','lines');
-     card.append(make('small','',label(i)),make('strong','',L(...names[i])),make('span','',L(...descriptions[i])),make('small','',done+' / '+total+' '+unit+' · '+Math.floor(100*done/total)+'%'),bar);
+     card.append(make('small','',label(i)),make('strong','',L(...names[i])),make('small','',done+' / '+total+' '+unit+' · '+Math.floor(100*done/total)+'%'),bar);
      grid.append(card)
    }
  }

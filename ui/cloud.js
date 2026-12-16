@@ -315,14 +315,14 @@ window.ChessCloud=(()=>{
      });
    }else{
      const provider=button(t('使用 Google 登录','使用 Google 登入','Continue with Google'),async()=>{try{await google()}catch{status(t('无法连接 Google 登录服务','無法連線 Google 登入服務','Google sign-in unavailable'))}});
-     provider.classList.add('google-auth');email.before(provider);
+     provider.classList.add('google-auth');email.before(provider);const privacy=document.createElement('a');privacy.href='https://prokofievf1.github.io/chess-basics-public/privacy.html';privacy.target='_blank';privacy.rel='noopener';privacy.textContent=t('隐私说明','隱私說明','Privacy');form.append(privacy);
      action=button(t('登录','登入','Sign in'),()=>auth(false),true);
      button(t('注册','註冊','Register'),()=>auth(true));
    }
    form.onsubmit=e=>{e.preventDefault();action.click()};
    button(t('关闭','關閉','Close'),()=>d.close());
    GameReview.accountButtons(form,()=>d.close());
-   document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
+   d.addEventListener('click',e=>{if(e.target===d)d.close()});document.body.append(d);d.onclose=()=>d.remove();d.showModal();status(uid?notice:'');
  }
  return {active:!!uid,userId:uid,storage,panel,label,sync,takeCards,takeEndgames,takeSeminars,takeMatches,books:()=>copy(shown.books),
  async commitBooks(data){

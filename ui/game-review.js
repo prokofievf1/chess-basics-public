@@ -144,7 +144,7 @@ const GameReview=(()=>{
      message='vs '+g.opponent+' · '+(1+(i>>1))+(own&&g.side==='b'?'... ':'. ')+move.san+' · '+(i+1)+' / '+g.moves.length;update();
      while(!stop&&typeof Mistakes!=='undefined'&&!['hub','match-review','help','basics','volume','end-shelf','menu'].includes(mode))await new Promise(r=>setTimeout(r,700));
      if(stop)return;
-     const result=await engineSearch(fen,move.from+move.to+(move.promotion||''));
+     const result=await (typeof screenCandidate==='function'?screenCandidate:engineSearch)(fen,move.from+move.to+(move.promotion||''));
      if(result.terminal)return false;
      if(result.error||!result.best||!result.played)throw Error(T('引擎分析中断','引擎分析中斷','Engine interrupted'));
      if(loss(result)&&!p.puzzles.some(q=>q.id===g.id&&q.ply===i))p.puzzles.push({id:g.id,opponent:g.opponent,date:g.date,side:g.side,ply:i,fen,actual:move.san,best:result.best,played:result.played});
@@ -396,11 +396,24 @@ const GameReview=(()=>{
  function showList(box){
    if(box.previousElementSibling)box.previousElementSibling.hidden=!profile.puzzles.length;
    box.replaceChildren();
-   const list=profile.puzzles.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||b.date-a.date);let offset=0;function more(){for(const q of list.slice(offset,offset+100)){
-     const name=(q.done?'✓ ':q.missed?'↻ ':'')+'vs '+q.opponent+' · '+(q.date?new Date(q.date).toLocaleDateString():'—')+' · '+(1+(q.ply>>1))+(q.side==='b'?'...':'.');
-     box.append(btn(name,()=>practice(q)))
+   box.classList.add('review-courses');
+   const groups=new Map();
+   for(const q of profile.puzzles){
+     const n=q.best?.kind==='mate'?0:q.played?.kind==='mate'?1:q.fen.split(' ')[0].replace(/[^a-z]/gi,'').length<=10?4:q.ply<20?2:3;
+     if(!groups.has(n))groups.set(n,[]);groups.get(n).push(q)
    }
- offset+=100;if(offset<list.length){const next=btn(t('next'),()=>{next.remove();more()});box.append(next)}}more()
+   const labels=[T('错过将杀','錯過將殺','Missed mates'),T('防止被杀','防止被殺','Mate defence'),T('开局失误','開局失誤','Opening mistakes'),T('中局失误','中局失誤','Middlegame mistakes'),T('残局失误','殘局失誤','Endgame mistakes')];
+   for(const [k,items] of [...groups].sort(([a],[b])=>a-b)){
+     const section=make('section','review-unit'),grid=make('div','grid127');
+     section.append(make('h2','',labels[k]+' · '+items.length),grid);
+     for(let i=0;i<items.length;i+=10){
+       const set=items.slice(i,i+10),todo=set.filter(q=>!q.done),card=btn('',()=>startRound(todo.length?todo:set));
+       const bar=make('progress');bar.max=set.length;bar.value=set.length-todo.length;
+       card.append(make('strong','',labels[k]+' '+(1+i/10)),make('small','',bar.value+' / '+set.length+' · '+(todo.length?words()[0]:T('复习','複習','Review'))),bar);grid.append(card)
+     }
+     box.append(section)
+   }
+
  }
  function practice(q,save=true){selected=q;notice='';solved=false;if(save)checkpointRound();pv=[];cursor=0;render()}
  function view(){
@@ -447,6 +460,9 @@ const GameReview=(()=>{
      auto.onchange=()=>bind(profile.network,profile.user,auto.checked);
      label.append(auto,' '+T('启动时检查新对局','啟動時檢查新對局','Check new games on launch')+' · '+profile.user);wrap.append(label)
    }
+   const quality=make('label'),full=make('input');full.type='checkbox';full.checked=localStorage.getItem('cb-full-scan')==='yes';full.disabled=running;
+   full.onchange=()=>localStorage.setItem('cb-full-scan',full.checked?'yes':'no');
+   quality.append(full,' '+T('每步深算（较慢）','每步深算（較慢）','Deep scan every move (slower)'));wrap.append(quality);
    if(running){
      name.disabled=network.disabled=submit.disabled=auth.disabled=true;
      wrap.append(btn(T('暂停分析','暫停分析','Pause scan'),()=>{stop=true;controller?.abort()}))
@@ -460,7 +476,7 @@ const GameReview=(()=>{
    else if(last)readAccount(last.network,last.user).then(p=>{if(p&&!profile&&wrap.isConnected){profile=p;if(report.dataset.train&&p.puzzles.length)startRound();else refresh()}}).catch(e=>{report.textContent=fail(e)})
  }
  function exercise(){
-   app.className='course-screen engine-studio';
+   app.className='course-screen engine-studio lab127 review127';
    const q=selected,b=new Chess(q.fen),header=make('div','course-heading'),grid=make('div','course-grid'),holder=make('div','course-board-holder'),panel=make('section','course-panel');
    header.append(make('h1','','vs '+q.opponent),btn('← '+(round?words()[5]:title()),()=>open()));
    grid.append(holder,panel);app.append(header,grid);

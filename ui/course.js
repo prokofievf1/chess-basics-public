@@ -13,6 +13,7 @@ const oldQuestions = {...originalBank,...studySets};
 const oldGroups = {...studyGroups};
 const oldPages = balanceStudy(originalBank,[first,second,...study.map(lesson=>lesson.topics)],expansionBank);
 const chapters = arrangeChapters();
+if(typeof PatternLessons!=='undefined')PatternLessons.install(chapters);
 StrategyCourse.register(chapters);
 const pages = chapters.map(([,ids])=>ids);
 const pageTitles = chapters.map(([title])=>title);
@@ -431,6 +432,7 @@ function restoreLanding(){
 }
 function firstRole(example){return example.moves?.find(m=>m.length===5)?.[4]||'q';}
 function questionText(example){
+  if(example.goal==='patternMate')return Studio.L('找到强制将杀。','找到強制將殺。','Find the forced mate.');
   if(example.strategy)return StrategyCourse.format(example,'ask');
   if(example.targets)return routeInstruction[language]+' '+example.targets.join(' · ');
   if(example.goal==='blackPawn'&&language<3)return ['找出黑方王翼象前面的兵的起始格。','找出黑方王翼象前面的兵的起始格。','Find the starting square of the pawn in front of Black’s kingside bishop.'][language];
@@ -444,6 +446,7 @@ function questionText(example){
   return txt('goals',example.goal,language===2?t(role).toLowerCase():t(role));
 }
 function examples(id=key){
+  if(typeof PatternLessons!=='undefined'&&PatternLessons.samples[themeFor(id)])return PatternLessons.samples[themeFor(id)];
   if(StrategyCourse.demos.has(id))return StrategyCourse.demos.get(id);
   const data=questions[id];
   const topic=themeFor(id);
@@ -476,6 +479,7 @@ function studyPath(q,pos){
 }
 const basicScores=new WeakMap();
 function exampleSummary(q){
+  if(q.goal==='patternMate')return q.game;
   if(q.strategy)return q.mixed?'':StrategyCourse.caption(q);
   if(q.setup)return t('setupSequence');
   if(q.count!==undefined||q.goal==='squareLoose'||q.goal==='setupMissing')return questionText(q);
@@ -575,7 +579,7 @@ function basicsDirectory(overview){
  const summary=make('div','eg-overview');
  const meter=make('progress');meter.max=ids.length;meter.value=ids.filter(completed).length;
  summary.append(make('strong','',percent(ids)+'%'),meter,make('span','',meter.value+' / '+ids.length+' '+t('complete')),make('span','',overview?ids.reduce((n,id)=>n+questions[id].length,0)+[' 题',' 題',' exercises',' úloh',' tehtävää',' упр.',' ćw.',' Aufgaben',' 問'][language]:t('lessonCount',ids.reduce((n,id)=>n+questions[id].length,0))));
- if(overview)list.append(Courses.intro(level));
+ 
  list.append(summary);
  const active=ids.includes(saved.location?.key)&&saved.attempts[saved.location.key]?saved.location.key:ids.find(id=>saved.attempts[id]);
  const nextId=active||ids.find(id=>!completed(id));
@@ -605,7 +609,7 @@ function basicsDirectory(overview){
    const count=make('div','eg-count');
    count.append(make('span','',progress.value+' / '+keys.length+' '+t('complete')),make('small','',percent(keys)+'%'));
 
-   card.append(make('strong','',lessonTitle(i)),make('small','eg-percent',topics.join(' · ')),count,progress);
+   card.append(make('strong','',lessonTitle(i)),count,progress);
    const feature=GameSeminars.badge(i+1);
    if(feature)card.insertBefore(make('small','basic-feature',feature),count);
    list.append(card)
@@ -852,6 +856,7 @@ function render(){
       tabs.append(b);
     });
     if(examples().length>1)side.append(tabs);
+    if(item.goal==='patternMate')side.append(make('strong','plan-source',item.game));
     if(item.strategy)side.append(make('p','plan-source',StrategyCourse.caption(item)));
   }
   if(mode==='play'&&questions[key].length<=20){
@@ -1218,7 +1223,7 @@ function styledPuzzle(){return mode==='play'&&item?.line&&!item.drill;}
 function puzzleFeedback(state){
   const feedback=$('feedback');
   const strings={
-    play:[turnText(board.turn()),t(board.turn()==='w'?'findWhite':'findBlack')],
+    play:[turnText(board.turn()),item.goal==='patternMate'?questionText(item):t(board.turn()==='w'?'findWhite':'findBlack')],
     good:[t('bestMove'),t('keepGoing')],
     fail:[t('notTheMove'),t('tryAnother')],
     win:[t('right'),''],
@@ -1493,6 +1498,7 @@ function renderAnalysis() {
   drawMoves();panel.append(moves);
   if(!standalone)appendCoaching(panel,true,analysis.returnMode==='record'?reviewEntry.id:key);
 
+  const note127=make('p','pgn-note');moves.after(note127);
   const engineBox=make('section','analysis-engine');
   const top=make('div','engine-header'),score=make('strong','engine-value'),pv=make('div','engine-pv');
   const toggle=button(['引擎分析','引擎分析','Engine analysis','Analýza enginem','Moottorianalyysi','Анализ движком','Analiza silnikiem','Engine-Analyse','エンジン解析'][language],()=>{
@@ -1503,7 +1509,67 @@ function renderAnalysis() {
   const bar=make('div','eval-strip');
   panel.append(controls);
   top.append(toggle,score,make('small','','Stockfish'));engineBox.append(top,pv);panel.prepend(engineBox);
+  app.classList.add('lab127');
+  panel.classList.add('analyse127');
+  const pref=JSON.parse(localStorage.getItem('cb-analysis127')||'{}');
+  const L=Studio.L;
+  const gear=button('⚙',()=>openTab(settings),'plain127');
+  gear.title=$('appearance').textContent;
+  const imp=button('FEN / PGN',()=>{fenField.value=current.fen();openTab(importer)},'plain127');
+  const settings=make('section','settings127'),importer=make('section','settings127');
+  const reader=make('div','main127');
+  reader.append(...panel.children);reader.prepend(engineBox);
+  controls.append(imp,gear);
+  panel.append(reader,settings,importer,controls);
+  function openTab(which){for(const node of [settings,importer,reader])node.hidden=node!==which;gear.setAttribute('aria-pressed',String(which===settings));imp.setAttribute('aria-pressed',String(which===importer))}
+  openTab(reader);
+  const close=()=>button('×',()=>openTab(reader),'plain127');
+  settings.append(close(),make('h3','',gear.title));
+  function field(key,title,values,initial){
+    const row=make('label'),el=make(values?'select':'input');row.append(title,el);
+    if(values){for(const [v,label] of values)el.add(new Option(label,v));el.value=String(pref[key]??initial)}
+    else{el.type='checkbox';el.checked=pref[key]??initial}
+    el.onchange=()=>{pref[key]=values?el.value:el.checked;localStorage.setItem('cb-analysis127',JSON.stringify(pref));syncPrefs();refreshEngine()};
+    settings.append(row)
+  }
+  field('engine',L('引擎','引擎','Engine'),[['18','Stockfish 18 Lite'],['17','Stockfish 17.1 Lite']],'18');
+  field('pv',L('候选着','候選著','Lines'),[1,2,3,4,5].map(x=>[x,x]),3);
+  field('nodes',L('搜索节点','搜尋節點','Search nodes'),[15000,75000,250000,750000].map(x=>[x,x.toLocaleString()]),75000);
+  field('gauge',L('显示评估条','顯示評估條','Evaluation gauge'),null,true);
+  field('arrow',L('最佳着法箭头','最佳著法箭頭','Best move arrow'),null,true);
+  field('inline',L('紧凑棋谱','緊湊棋譜','Inline notation'),null,false);
+  function syncPrefs(){
+    top.querySelector('small').textContent='Stockfish '+(pref.engine==='17'?'17.1':'18')+' Lite';
+    moves.classList.toggle('paired127',!pref.inline)
+  }
+  syncPrefs();
+  const fenField=make('input'),pgnField=make('textarea'),file=make('input'),msg=make('p'),games=make('div');
+  file.type='file';file.accept='.pgn,.txt';pgnField.placeholder='1. e4 e5 2. Nf3 …';fenField.setAttribute('aria-label','FEN');pgnField.setAttribute('aria-label','PGN');
+  const load=(b,lines=[])=>{
+    if(!b.get||!['w','b'].every(c=>b.board().flat().filter(p=>p?.color===c&&p.type==='k').length===1))throw Error('FEN');
+    const next={standalone:true,fen:b.fen(),lines,orientation:analysis.orientation||'w',engineOn:analysis.engineOn,ply:0,selected:0,returnMode:analysis.returnMode||(!standalone?'play':undefined)};
+    analysis=next;if(!next.returnMode)standaloneAnalysis=next;render()
+  };
+  const importProblem=e=>msg.textContent=L('无法导入','無法匯入','Import failed')+' · '+e.message;
+  const pgn=()=>{
+    games.replaceChildren();msg.textContent='';
+    try{
+      const data=OpeningCore(Chess).parse(pgnField.value,false,false,{positions:true});
+      for(const [i,g] of data.entries()){
+        const use=()=>{try{
+          const start=new Chess(g.tags.FEN||undefined),lines=[g.main,...g.lines].filter((v,i,a)=>v.length&&a.findIndex(z=>z.join(' ')===v.join(' '))===i).map((v,n)=>{
+            const b=new Chess(start.fen());return {caption:n?'↳ '+n:'PGN',notes:n?(g.variations.find(r=>r.line.join(' ')===v.join(' '))?.notes||{}):g.comments,moves:v.map(s=>{const m=b.move(s);return m.from+m.to+(m.promotion||'')})}
+          });if(!lines.length)throw Error('PGN');load(start,lines)
+        }catch(e){importProblem(e)}};
+        if(data.length===1)return use();
+        games.append(button((i+1)+'. '+(g.tags.White||'?')+' – '+(g.tags.Black||'?'),use,'db-game'))
+      }
+    }catch(e){importProblem(e)}
+  };
+  file.onchange=async()=>{if(file.files.length){try{pgnField.value=await file.files[0].text();pgn()}catch(e){importProblem(e)}}};
+  importer.append(close(),make('h3','','FEN'),fenField,button(L('载入局面','載入局面','Load position'),()=>{try{load(new Chess(fenField.value.trim()))}catch(e){importProblem(e)}}),make('h3','','PGN'),pgnField,file,button(L('导入棋谱','匯入棋譜','Import PGN'),pgn),msg,games);
   async function refreshEngine(){
+    ground?.setAutoShapes([]);
     const ticket=++calculation,request=analysis;
     toggle.setAttribute('aria-checked',String(!!request.engineOn));
     pv.replaceChildren();score.textContent='';bar.hidden=true;
@@ -1513,13 +1579,14 @@ function renderAnalysis() {
     await new Promise(resolve=>setTimeout(resolve,200));
     const valid=()=>mode==='analysis'&&request===analysis&&toggle.isConnected&&ticket===calculation&&request.engineOn;
     if(!valid())return;
-    const result=await analysisCandidates(pos,valid);
+    const result=await analysisCandidates(pos,valid,pref);
     if(!valid())return;
     const best=result.best;
     if(!best){score.textContent=t('engineUnavailable');return}
     const value=best.score*(current.turn()==='w'?1:-1);
     score.textContent=best.kind==='mate'?(value<0?'−':'')+'#'+Math.abs(value):(value>0?'+':'')+(value/100).toFixed(2);
-    bar.hidden=false;
+    bar.hidden=pref.gauge===false;
+    if(pref.arrow!==false&&best.moves[0])ground.setAutoShapes([{orig:best.moves[0].slice(0,2),dest:best.moves[0].slice(2,4),brush:'green'}]);
     const percent=50+48*Math.tanh((best.kind==='mate'?Math.sign(value)*2000:value)/450);
     bar.style.background='linear-gradient(to '+(analysis.orientation==='b'?'bottom':'top')+',#fafafa '+percent+'%,#444 '+percent+'%)';
     for(const candidate of result.lines||[best]){
@@ -1576,7 +1643,7 @@ function renderAnalysis() {
   holder.append(bar);
   function navigate(step){
     calculation++;
-    analysis.ply=step;
+    analysis.ply=step;note127.textContent=line?.notes?.[step]||'';
     current=new Chess(positions[step]);
     const previousMove=san[step-1];
     const color=current.turn()==='w'?'white':'black';

@@ -101,7 +101,7 @@ internal sealed class ChessBasics : Form
         if (Disposing || IsDisposed) return;
         var view = browser.CoreWebView2;
         view.Settings.AreBrowserAcceleratorKeysEnabled = false;
-        view.Settings.UserAgent += " ChessBasics/1.26.0 (+https://github.com/prokofievf1/chess-basics-public)";
+        view.Settings.UserAgent += " ChessBasics/1.27.0 (+https://github.com/prokofievf1/chess-basics-public)";
         view.WebMessageReceived += delegate(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             if (e.Source != Home) return;
@@ -252,10 +252,10 @@ internal sealed class ChessBasics : Form
             const options=[...document.querySelectorAll('.lesson-select option')];
             const sizes=pages.map(ids=>ids.reduce((sum,id)=>sum+questions[id].length,0));
             return document.querySelector('.lesson-heading h1').textContent==='第 2 课 · 特殊规则与吃子'
-                && options.length===7 && pages.length===50 && Courses.list(2).length===18 && Courses.list(4).length===4 && options.every((option,index)=>option.textContent.startsWith('第 '+(index+1)+' 课 · '))
+                && options.length===7 && pages.length===69 && Courses.list(1).length===40 && Courses.list(2).length===18 && Courses.list(4).length===4 && options.every((option,index)=>option.textContent.startsWith('第 '+(index+1)+' 课 · '))
                 && pageFor('ladderMate')===5 && sizes[5]===89
                 && sizes.slice(0,28).every((size,index)=>index===5||(size>=155&&size<=245))
-                && sizes.slice(28).every((size,index)=>size===66*positionBook.books[index].keys.length);
+                && sizes.slice(28,47).every((size,index)=>size===Object.values(patternBank)[index].length-2) && sizes.slice(47).every((size,index)=>size===66*positionBook.books[index].keys.length);
         })()", "Course labels");
         await CaptureScreenshot(view, ".second.png");
         await Require(view, @"(()=>{

@@ -1,0 +1,84 @@
+/* Explorer table and action bar adapted from lichess-org/lila ui/analyse. */
+#course .course-volume{border-radius:6px;gap:8px;padding:22px;min-height:166px}
+#course .course-volume small:nth-of-type(2){margin-top:auto}
+#course .eg-chapter{min-height:150px;padding:18px;border-radius:6px}
+#course .eg-chapter strong{font-size:16px;line-height:1.45}
+#course .eg-chapter .eg-count{margin-top:auto}
+#course .eg-chapter .basic-feature{display:none}
+#course.lab127 .course-panel{background:var(--surface);padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden;border-radius:5px;border:1px solid var(--directory-line);align-self:stretch}
+#course.lab127 .course-grid{gap:12px}
+#course.lab127 .course-heading h1{font-size:21px}
+#course.lab127 button,#course .db-game{font-family:inherit;text-transform:none;text-shadow:none;box-shadow:none;border-radius:3px;letter-spacing:normal}
+#course.lab127 .plain127,#course .db-row,#course .db-game,#course .tabs127 button,#course .score127 button,#course .player127 button{background:transparent;color:inherit;padding:7px 10px;min-height:32px;font-size:14px;border:0;text-align:left;white-space:normal}
+#course.lab127 button:hover:not(:disabled),#course .db-game:hover,#course .tabs127 button[aria-pressed=true],#course .score127 button.active127,#course.lab127 [aria-pressed=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+#course .tabs127,#course .nav127,#course.lab127 .analysis-controls{display:flex;align-items:stretch;flex-wrap:nowrap;overflow-x:auto;background:var(--wash);gap:0;border-radius:0;flex-shrink:0;margin:0;padding:0}
+#course .tabs127 button,#course .nav127 button,#course.lab127 .analysis-controls button{flex:1;text-align:center;min-width:max-content;padding:9px;font-size:14px;min-height:40px;color:inherit;background:transparent}
+#course .tabs127 button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
+#course .nav127 button:nth-child(-n+5),#course.lab127 .analysis-controls button:nth-child(-n+4){font-size:20px;line-height:1}
+#course .db-results,#course .main127,#course .settings127{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain}
+#course .db-row{display:grid;grid-template-columns:42px 38px 55px minmax(0,1fr);align-items:center;width:100%;font-size:13px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--directory-line);border-radius:0;font-weight:400;padding:7px 9px}
+#course .db-row.labels127{font-size:12px;position:sticky;top:0;background:var(--surface);color:var(--directory-muted)}
+#course .db-row.total127{background:var(--wash);font-weight:bold}
+.wdl127{display:flex;overflow:hidden;border-radius:15px;box-shadow:0 0 0 1px #8884}
+.wdl127 span{height:17px;line-height:17px;white-space:nowrap;overflow:hidden;font-size:11px;text-align:center;color:#303338;background:#f8f8f8}
+.wdl127 span:nth-child(2){background:#94999f;color:white}.wdl127 span:nth-child(3){background:#393c40;color:white}
+#course .db-game{display:block;width:100%;border-bottom:1px solid var(--directory-line);font-weight:500;line-height:1.6}
+#course .db-title,#course .db127>small,#course .db-results p{padding:7px 12px;font-size:14px}
+#course .score127{max-height:68px;overflow:auto;flex-shrink:0}
+#course .score127 button{font:600 14px Consolas,monospace;padding:4px 7px}
+.player127{display:grid;grid-template-columns:auto minmax(70px,1fr) auto;gap:5px;padding:8px}
+.player127>*{min-width:0;font-size:14px;width:100%;padding:5px}
+#course .player127 button{background:var(--accent);color:white;grid-column:span 2;text-align:center}
+.settings127{padding:16px}.settings127 label{display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-size:15px}
+.settings127 input:not([type=checkbox]),.settings127 textarea{width:100%;padding:9px;margin:6px 0}.settings127 textarea{min-height:110px}
+.settings127>button:first-child{float:right}
+#course.lab127 .main127 .analysis-engine{margin:0;border:0;border-radius:0;padding:10px;background:var(--wash)}
+#course.lab127 .analysis-moves.paired127{display:grid;grid-template-columns:1fr 1fr;gap:0}
+#course.lab127 .analysis-moves button{font:600 15px Consolas,monospace;text-align:left;border-bottom:1px solid var(--directory-line);min-height:31px}
+#course.lab127 .task-side{font-size:14px;margin:10px}
+#course.lab127 [hidden]{display:none!important}
+dialog.cloud-panel{max-width:min(440px,94vw);background:linear-gradient(145deg,#14233e,#101929 68%);color:#eaf5ff;border:1px solid #477481;border-radius:18px;padding:0;box-shadow:0 25px 100px #0007}
+dialog.cloud-panel::backdrop{background:#071225ab;backdrop-filter:blur(5px)}
+dialog.cloud-panel form{padding:26px;background:radial-gradient(ellipse at 100% 0%,#1d798580,transparent 58%);color:inherit}
+dialog.cloud-panel form h3{color:white;font-size:23px;font-weight:700}
+dialog.cloud-panel form h3:before{content:'♞';color:#82f6db;margin-right:12px}
+dialog.cloud-panel form p,dialog.cloud-panel form .button-empty{color:#c6e7ed}
+dialog.cloud-panel form input{border:1px solid #536a84;color:#fff;background:#0d182a;border-radius:7px;padding:12px}
+dialog.cloud-panel form input::placeholder{color:#a7b9cd}
+dialog.cloud-panel form .google-auth{color:#162138;background:#fff;border-radius:8px;display:block;width:100%;padding:12px}
+dialog.cloud-panel .google-auth:before{content:'G';color:#356fea;font-weight:800;margin-right:10px}
+dialog.cloud-panel form footer{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:750px){#course .course-volume{padding:14px;min-height:118px}#course .db-row{grid-template-columns:40px 32px 47px 1fr}#course.lab127 .course-heading h1{font-size:16px}#course .player127{grid-template-columns:92px 1fr 70px}#course .nav127 button,#course.lab127 .analysis-controls button{min-height:32px;padding:5px 8px}#course.lab127 .course-grid{gap:5px}}
+.lp-picks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#course .pick127{max-width:1060px}.pick127 input{width:100%;margin-bottom:20px;padding:12px}
+.pick127 summary{padding:14px 0;font-weight:600;cursor:pointer;border-bottom:1px solid var(--directory-line)}
+.grid127{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr));gap:10px;margin:12px 0 25px}
+#course .grid127 button{padding:15px;text-align:left;background:var(--surface);border:1px solid var(--directory-line);border-radius:6px;color:var(--directory-text);font-size:15px;white-space:normal;text-transform:none;text-shadow:none;box-shadow:none}
+#course .grid127 button:hover,#course .grid127 button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--wash)}
+#course .review-courses{display:block;max-height:none;overflow:visible}
+.review-unit button{display:grid;gap:12px}.review-unit progress{width:100%;accent-color:var(--accent)}
+#course.lab127.review127 .course-panel{padding:16px;overflow:auto;gap:10px}
+#course .eg-directory .eg-chapter{background:var(--surface);border:1px solid var(--directory-line);box-shadow:none}
+#course .eg-directory .eg-chapter:hover{border-color:var(--accent)}
+#course .basic-topic .basic-preview{overflow-wrap:anywhere;white-space:normal}
+#course .basic-topic .basic-preview span:first-child{display:none}
+#course .basic-topic .basic-preview span:only-child{display:block}
+dialog.cloud-panel form>a{display:block;font-size:13px;color:#99cfef;text-align:center;padding:8px}
+.player-filters summary{padding:9px 12px;cursor:pointer;font-size:14px;color:var(--accent);font-weight:600}
+.player-filters{flex-shrink:0;max-height:68%;overflow:auto}
+.range127{display:grid;grid-template-columns:1fr 1fr;grid-column:1/-1;gap:6px}
+.range127 label{display:grid;gap:4px;min-width:0;font-size:13px}
+.range127 input{min-width:0;width:100%;padding:5px;font:inherit}
+body.course-app dialog.cloud-panel form input:not([type=checkbox]){background:#122439!important;color:#fff!important;border-color:#587791!important}
+body.course-app dialog.cloud-panel form button.button-empty:not(.google-auth){color:#9fe9df!important}
+body.course-app dialog.cloud-panel form .google-auth{color:#172944!important}
+#course .main127 .pgn-note{white-space:pre-wrap;padding:10px;font-size:15px}
+#course .main127 .pgn-note:empty{display:none}
+#course .calc-body .reader-tools{display:flex;flex-wrap:wrap}
+#course .calc-body p{margin:12px 0}
+#course .calc-body .puzzle__moves{flex-wrap:wrap;align-items:center;padding:8px;gap:3px}
+#course .calc-body .puzzle__moves strong{font-size:13px}
+#course .calc-body .puzzle__moves button[aria-pressed=true]{background:var(--accent);color:white}
+@media(min-width:751px){#course .course-grid:has(.calc-body) .example-picker{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:750px){#course .player-filters[open]{max-height:81%}#course .player-filters summary{padding:5px}#course .player127{gap:3px;padding:2px 6px}#course .range127{padding:0}}
+
