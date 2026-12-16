@@ -76,11 +76,23 @@ const GameStudy=(()=>{
    }
    return el
  }
+ function sequence(q){
+   const raw=gameContexts[id(q)];
+   if(!raw||!q.mirror)return raw;
+   // A reflection is valid from the question position onwards. Earlier
+   // positions may still have castling rights even when this one has none.
+   const [,base,main,vars,alternative]=raw;
+   const flip=u=>StrategyCourse.reflect(u,q.mirror),branches={};
+   for(const [index,choices] of Object.entries(vars)){
+     if(+index>=base)branches[index-base]=choices.map(moves=>moves.map(flip))
+   }
+   return [q.fen,0,main.slice(base).map(flip),branches,alternative.map(flip)]
+ }
  function mount(panel,q,teaching=false){
-   const code=id(q),g=StrategyCourse.details(q),raw=gameContexts[code];
+   const code=id(q),g=StrategyCourse.details(q),raw=sequence(q);
    if(!raw)return;
    const mirrored=!!q.mirror;
-   const [start,at,main,vars,engine]=mirrored?[g.fen,0,g.line,{},[]]:raw;
+   const [start,at,main,vars,engine]=raw;
    const [notes,annotations]=!mirrored&&window.localGameNotes?.[code]||[{},{}];
    const box=make('section','game-reader'),line=make('div','reader-notation'),controls=make('div','reader-tools'),article=make('article','reader-text');
    const player=new Chess(start),history=[];
@@ -189,5 +201,5 @@ const GameStudy=(()=>{
    else box.append(action(w('context'),()=>{++playback;open()},true));
 
  }
- return {mount}
+ return {mount,sequence}
 })();

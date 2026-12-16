@@ -10,13 +10,16 @@ const StrategyCourse=(()=>{
  const testTitle=['章末测验','章末測驗','Chapter test'];
  const testLaw=['先找对方的威胁，再比较候选着。','先找對方的威脅，再比較候選著。','Identify the threat, then compare the candidates.'];
  const demos=new Map(),sets={},exam=new Set();
+ function reflect(s,kind){
+   return s.replace(/[a-h][1-8]/g,([file,rank])=>
+     (kind&1?'hgfedcba'[file.charCodeAt(0)-97]:file)+(kind&2?9-Number(rank):rank))
+ }
  function transform(q,kind){
    const [pieces,turn,rights,ep,h,n]=q.fen.split(' ');
    const swap=!!(kind&2),flip=!!(kind&1);
    if(flip&&rights!=='-')throw Error('Castling rights cannot be reflected sideways');
    const reverse=c=>c===c.toUpperCase()?c.toLowerCase():c.toUpperCase();
-   const map=s=>s.replace(/[a-h][1-8]/g,([file,rank])=>
-     (flip?'hgfedcba'[file.charCodeAt(0)-97]:file)+(swap?9-Number(rank):rank));
+   const map=s=>reflect(s,kind);
    const rows=pieces.split('/');
    if(swap)rows.reverse();
    const board=rows.map(row=>{
@@ -230,5 +233,5 @@ const StrategyCourse=(()=>{
    }
    ground.setAutoShapes(shapes)
  }
- return {availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
+ return {reflect,availableExamples,groupRows,effect,annotate,register,sets,demos,exam,title,format,details,explain,caption,attempt,solution,showCandidate}
 })();
