@@ -243,24 +243,40 @@ const GameStudy=(()=>{
        focus();requestAnimationFrame(focus)
      }
    }
-   if(teaching){
-     panel.captureView=()=>({current,branch,shown,replied});
-     panel.restoreView=state=>{
+   function restore(state){
        shown=state.shown;replied=state.replied;
        const path=state.branch;
        if(path)path.label=path.id==='engine'?w('alternative'):w('var')+' '+(1+Number(path.id.split('_')[1]));
        show(state.current,path)
-     }
+   }
+   const capture=()=>({current,branch,shown,replied});
+   if(teaching){
+     panel.captureView=capture;
+     panel.restoreView=restore
    }
    function tick(){
      if(!auto||!box.isConnected)return;
      if(current>=end()){show(current,branch);return}
      handle=setTimeout(()=>{if(!auto||!box.isConnected)return;const pause=!branch&&[at,at+1,at+2].includes(current+1);show(current+1,branch,pause);if(!pause)tick()},examplePaces[saved.examplePace]??examplePaces.normal)
    }
-   const open=()=>{for(const el of panel.querySelectorAll('.plan-line,.plan-instruction,#feedback'))el.hidden=true;box.replaceChildren(controls,line,article);show(teaching?at:at+1)};
+   box.openView=(state)=>{
+     ++playback;
+     const prior=state?.prior||panel.captureView?.();
+     for(const el of panel.querySelectorAll('.plan-line,.plan-compare,.plan-instruction,#task-side,#feedback'))el.hidden=true;
+     const back=action('‹ '+StudyCoach.t('back'),()=>{
+       ++playback;
+       render();
+       if(prior)app.querySelector('.plan-solved')?.restoreView?.(prior)
+     });
+     back.classList.add('reader-return');
+     box.replaceChildren(back,controls,line,article);
+     panel.captureView=()=>({reader:capture(),prior});
+     if(state?.reader)restore(state.reader);else show(at+1);
+     panel.scrollTop=0
+   };
    panel.append(box);
    if(teaching){box.replaceChildren(controls,line,article);current=at;show(at)}
-   else box.append(action(w('context'),()=>{++playback;open()},true));
+   else box.append(action(w('context'),()=>box.openView(),true));
 
  }
  return {mount,sequence,previewSequence}

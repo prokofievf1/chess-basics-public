@@ -470,6 +470,7 @@ eLever_27:[
    const tabs=panel.querySelector('.plan-compare'),alternate=panel.querySelector('.plan-alternative');
    panel.captureView=()=>({tab:selected(tabs),step:selected(line.hidden?alternate:line),initial:$('task-side').hidden});
    panel.restoreView=state=>{
+     if(state.reader){panel.querySelector('.game-reader')?.openView?.(state);return}
      if(state.tab>=0)tabs?.children[state.tab]?.click();
      if(!state.initial)(line.hidden?alternate:line)?.children[state.step]?.click()
    };

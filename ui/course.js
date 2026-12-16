@@ -366,6 +366,7 @@ function resume(id){
 function studyOverlay(){
   if(app.querySelector('.course-grid[inert]'))return app.querySelector('.learn-toggle[aria-expanded=true]');
   if(mode==='endgames')return app.querySelector('.eg-book-switch[aria-pressed=true]');
+  if(mode==='play'&&solved&&item?.strategy)return app.querySelector('.reader-return');
 }
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
