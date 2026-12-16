@@ -70,6 +70,34 @@ function pairedOrder(list){
  }
  return out
 }
+function pawnDiagram(position){
+ const pawn=position.board().flat().find(p=>p?.type==='p');
+ if(!pawn)return null;
+ const file=pawn.square.charCodeAt(0)-97,white=pawn.color==='w',rank=white?+pawn.square[1]:9-Number(pawn.square[1]);
+ const promotion=pawn.square[0]+(white?'8':'1');
+ if(file===0||file===7||rank===7)return {pawn: pawn.square,targets:[promotion],promotion};
+ const rows=rank<=4?[rank+2]:[rank+1,rank+2];
+ const targets=rows.flatMap(r=>[file-1,file,file+1].map(f=>String.fromCharCode(97+f)+(white?r:9-r)));
+ return {pawn:pawn.square,targets,promotion}
+}
+function diagramNote(d){
+ if(!d)return '';
+ const lead=d.targets.length===1?tr('升变格|升變格|Promotion square|Pole proměny|Korotusruutu|Поле превращения|Pole przemiany|Umwandlungsfeld|昇格マス'):
+ tr('关键格|關鍵格|Key squares|Klíčová pole|Avainruudut|Ключевые поля|Pola kluczowe|Schlüsselfelder|重要なマス');
+ return lead+' · '+d.targets.join(' / ')
+}
+function pawnExplanation(q,b){
+ const diagram=pawnDiagram(b);
+ if(!diagram){
+   if(b.isStalemate())return tr('逼和|逼和|Stalemate|Pat|Patti|Пат|Pat|Patt|ステイルメイト');
+   if(b.isInsufficientMaterial())return tr('只剩双王，和棋。|只剩雙王，和棋。|Only the kings remain. Draw.|Zbyli jen králové. Remíza.|Vain kuninkaat ovat jäljellä. Tasapeli.|Остались только короли. Ничья.|Pozostały tylko króle. Remis.|Nur die Könige sind übrig. Remis.|キングだけが残り、引き分けです。');
+   return tr('兵已升变。|兵已升變。|The pawn has promoted.|Pěšec se proměnil.|Sotilas korottui.|Пешка превратилась.|Pion awansował.|Der Bauer hat sich umgewandelt.|ポーンが昇格しました。')
+ }
+ if(diagram.targets.length===1&&diagram.promotion[0]!=='a'&&diagram.promotion[0]!=='h'&&q.id!=='894356b510ef'){
+   return diagramNote(diagram)+' · '+tr('推兵前，检查对方能否吃掉升变的棋子，或被逼和。|推兵前，檢查對方能否吃掉升變的棋子，或被逼和。|Before promoting, check for a recapture or stalemate.|Před proměnou ověřte, zda soupeř může brát nebo zda nevznikne pat.|Tarkista ennen korotusta, voiko vastustaja lyödä tai jäädä pattiin.|Перед превращением проверьте, нет ли взятия или пата.|Przed przemianą sprawdź, czy grozi zbicie lub pat.|Prüfe vor der Umwandlung, ob die neue Figur geschlagen wird oder Patt entsteht.|昇格の前に、取り返しやステイルメイトがないか確認しましょう。')
+ }
+ return pawnPlan({...q,fen:b.fen()}).text
+}
 function pawnPlan(q){
  const pos=new Chess(q.fen),pieces=pos.board().flat().filter(Boolean);
  const pawn=pieces.find(p=>p.type==='p'),attack=pieces.find(p=>p.type==='k'&&p.color===pawn.color),guard=pieces.find(p=>p.type==='k'&&p.color!==pawn.color);
@@ -81,8 +109,7 @@ function pawnPlan(q){
  const adjacent=Math.abs(x(attack)-file)===1;
  const sixth=!edge&&rank===6&&adjacent&&y(attack)===6&&guard.square===promotion;
  const opposed=x(attack)===x(guard)&&y(guard)-y(attack)===2;
- const keyRanks=rank<=4?[rank+2]:rank<7?[rank+1,rank+2]:[8];
- const keys=keyRanks.flatMap(r=>[file-1,file,file+1].filter(c=>c>=0&&c<=7).map(c=>sq(c,r))).join(' / ');
+ const keys=pawnDiagram(pos).targets.join(' / ');
  const squareRace=Math.abs(file-x(guard))>=3&&Math.abs(file-x(attack))>=2;
  const title=sixth?tr(tempo?'第六横线 · 兵方先行|第六橫線 · 兵方先行|Sixth rank · pawn side moves|Šestá řada · začíná silnější|Kuudes rivi · sotilaspuoli aloittaa|Шестая горизонталь · ход сильнейшей стороны|Szósta linia · ruch strony z pionem|Sechste Reihe · Bauernseite am Zug|第六段・ポーン側の手番':'第六横线 · 守方先行|第六橫線 · 守方先行|Sixth rank · defender moves|Šestá řada · bránící začíná|Kuudes rivi · puolustaja aloittaa|Шестая горизонталь · ход защиты|Szósta linia · ruch obrońcy|Sechste Reihe · Verteidiger am Zug|第六段・守る側の手番'):
  squareRace?tr('正方形法则|正方形法則|The square rule|Pravidlo čtverce|Neliösääntö|Правило квадрата|Reguła kwadratu|Quadratregel|正方形の法則'):
@@ -665,7 +692,8 @@ function attemptSteps(q,s){
  }
  return steps
 }
-function theory(q,at,k){
+function theory(q,at,k,position){
+ if(q.group==='one'&&position)return pawnExplanation(q,position);
  return q.group==='BN'?bnNote(q,at,k):q.group==='one'?pawnPlan(q).text:notes[conceptFor(q)]?tr(notes[conceptFor(q)]):tr(lessons[q.group],9)
 }
 function previewKey(event){
@@ -879,6 +907,9 @@ function train(){
  if(preview){
    const intro=preview==='intro';
    panel.append(make('h2','',intro?goal(q):tr('关键着法|關鍵著法|Key move|Klíčový tah|Avainsiirto|Ключевой ход|Kluczowy ruch|Schlüsselzug|重要な手')));
+   const diagram=q.group==='one'?pawnDiagram(b):null;
+   const targets=diagram?.targets.map(orig=>({orig,brush:'blue'}))||[];
+   if(intro&&targets.length)ground.setAutoShapes(targets);
    if(intro&&q.group==='BN'){
      const bishop=b.board().flat().find(x=>x?.type==='b');
      if(bishop){
@@ -889,7 +920,7 @@ function train(){
    }
    if(!intro){
      const key=history.at(-1);
-     ground.setAutoShapes([{orig:key.from,dest:key.to,brush:'green'}]);
+     ground.setAutoShapes([...targets,{orig:key.from,dest:key.to,brush:'green'}]);
      const prior=history.at(-2);
      if(prior){
        const n=Number(q.fen.split(' ')[5])+Math.floor((s.ply-1+(q.fen.split(' ')[1]==='b'?1:0))/2);
@@ -898,7 +929,9 @@ function train(){
      const number=Number(q.fen.split(' ')[5])+Math.floor((s.ply+(q.fen.split(' ')[1]==='b'?1:0))/2);
      panel.append(make('strong','eg-san',number+(key.color==='b'?'... ':'. ')+key.san));
    }
-   panel.append(make('p','eg-theory',theory(q,s.ply,s.k^1)));
+   const lesson=theory(q,s.ply,s.k^1,b);
+   if(diagram&&!lesson.includes(diagramNote(diagram)))panel.append(make('p','eg-squares',diagramNote(diagram)));
+   panel.append(make('p','eg-theory',lesson));
    const advance=button(tr(intro?'下一步|下一步|Next|Další|Seuraava|Далее|Dalej|Weiter|次へ':'自己走|自己走|Your turn|Jste na tahu|Sinun vuorosi|Ваш ход|Twój ruch|Du bist am Zug|自分で指す'),()=>{
      if(intro)s.preview='key';else delete s.preview;
      cursor=null;update()
@@ -933,7 +966,7 @@ function train(){
    ]){const item=make('div','',tr(name));item.append(make('strong','',String(value)));stats.append(item)}
    panel.append(stats)
  }
- if(s.done)panel.append(make('p','eg-theory',theory(q,at,s.k^1)));
+ if(s.done)panel.append(make('p','eg-theory',theory(q,at,s.k^1,b)));
  if(reading){
    const marks=[];
    if(expected)marks.push({orig:expected.slice(0,2),dest:expected.slice(2,4),brush:'green'});
@@ -1045,5 +1078,5 @@ function train(){
 }
 function inTraining(){return playing}
 function view(){if(playing&&(replay||data().session))train();else menu()}
-return {open,view,transform,move,hub,inTraining}
+return {open,view,transform,move,hub,inTraining,pawnDiagram,pawnExplanation}
 })();
