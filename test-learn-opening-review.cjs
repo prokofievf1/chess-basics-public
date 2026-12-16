@@ -29,6 +29,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await page.locator('.hub-card').nth(1).click();
     await page.locator('.ac-resume').click()
   }
+  const book=page.locator('.eg-book-switch');
+  await book.click();await page.locator('.ac-seek button').last().click();await check(/Ne7/);
+  await book.click();await check(/1\/8/);
   await next(moves[0]);await reopen();await check(/2\/8/);
   await play(moves[1]);await page.getByText('✓ Nf3',{exact:true}).waitFor();await reopen();
   await check(/✓ Nf3/);await btn('下一题 →');
@@ -36,12 +39,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await btn('返回课程');
   await page.clock.fastForward(14400500);
   await btn('到期复习 · 1');
+  assert(!await page.locator('.ac-rail').isVisible());
+  await page.locator('.ac-toggle').click();assert(await page.locator('.ac-rail').isVisible());
+  await page.locator('.ac-toggle').click();assert(!await page.locator('.ac-rail').isVisible());
+  await book.click();await check(/Ne7/);await book.click();assert(!/Ne7/.test(await panel.innerText()));
   await play('d2d4');await check(/再试一次/);
   for(const m of moves)await next(m);
   await check(/错招重练 1\/2/);
   await next('e2e4');await reopen();await check(/错招重练 2\/2/);
   await play('d2d4');await check(/再试一次/);await next('e2e4');await check(/错招重练 1\/2/);
   await next('e2e4');await next('e2e4');
+  assert.equal(await page.locator('.ac-panel .obbody').evaluate(e=>e.scrollTop),0);
   await check(/87\.5%/);await check(/到期复习 · 0/);
   await btn('返回课程');await page.getByRole('button',{name:'复习已学 · 1',exact:true}).waitFor();
   assert.equal(await page.locator('.ac-resume').count(),0);assert.deepEqual(errors,[]);console.log('Opening review: 8 decisions, two clean recalls, failed second retry resets streak, 87.5%, queue cleared.');

@@ -271,7 +271,7 @@ function fitBoard(){
   if(reader){
     const active=layout.querySelector('.annotated-score [aria-current]');
     const body=active?.closest('.obbody');
-    if(body&&layout.dataset.readerSize!==width+'x'+height){
+    if(body&&!layout.classList.contains('ac-result')&&layout.dataset.readerSize!==width+'x'+height){
       layout.dataset.readerSize=width+'x'+height;
       requestAnimationFrame(()=>{if(active.isConnected)body.scrollTop+=active.getBoundingClientRect().top-body.getBoundingClientRect().top-32})
     }

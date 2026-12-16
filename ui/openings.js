@@ -404,7 +404,7 @@ const Openings=(()=>{
      !Number.isInteger(a.q[a.idx])||a.p!==a.q[a.idx]+Number(!!a.correct))return;
    return {item:x,cursor:a}
  }
- let reviewTimer,historyBoard;
+ let reviewTimer,historyBoard,outline;
  function library(){
    clearTimeout(reviewTimer);historyBoard?.destroy();historyBoard=null;
    const T=tr,lib=T('我的课程','我的課程','My courses'),learn=T('学习新路线','學習新路線','Learn new lines'),daily=T('到期复习','到期複習','Due review'),again=T('提前复习','提前複習','Practice again'),read=T('读谱','讀譜','Read'),back=T('返回','返回','Back'),nextText=T('下一步','下一步','Next'),finish=T('完成','完成','Done');
@@ -541,13 +541,24 @@ const Openings=(()=>{
        rail.insertBefore(chooser,rail.querySelector('.ac-category'))
      }
      wrap.replaceWith(layout);
-     const toggleMenu=btn('☰  '+lineText,()=>layout.classList.toggle('ac-open'));
+     const wide=matchMedia('(min-width:1080px)');
+     const toggleMenu=btn('☰  '+lineText,()=>{
+       if(wide.matches)outline=layout.classList.contains('ac-fold');
+       else layout.classList.toggle('ac-open');
+       updateMenu();fitBoard()
+     });
+     function updateMenu(){
+       const expanded=outline??!(s.kind==='review'||s.kind==='mistakes'||s.kind==='extra');
+       layout.classList.toggle('ac-fold',!expanded);
+       toggleMenu.setAttribute('aria-expanded',String(wide.matches?expanded:layout.classList.contains('ac-open')))
+     }
+     updateMenu();
      toggleMenu.classList.add('ac-toggle');header.prepend(toggleMenu);
      const pos=group.findIndex(y=>y.key===x.key);
      const blind=!reading&&!s.guide;
      const routeName=(y,n)=>blind?T('路线','路線','Line')+' '+(n+1):y.title;
      if(blind)header.querySelector('h3').textContent=routeName(x,pos);
-     const jump=y=>{if(y===x){layout.classList.remove('ac-open');return}
+     const jump=y=>{if(y===x){layout.classList.remove('ac-open');updateMenu();return}
        const kind=reading||!steps(y).length||state(y).paused?'read':due(y)?'review':state(y).due?'extra':'learn';
        begin(y,kind)
      };
@@ -568,8 +579,20 @@ const Openings=(()=>{
      listRoutes(Math.floor(Math.max(0,pos)/60)*60);
      const toolbar=div('ac-foot'),top=div('ac-context',label(x.name),make('strong','',pos>=0?(pos+1)+' / '+group.length:''));
      panel.classList.add('ac-panel');panel.append(top,body,toolbar);
+     if(!reading&&s.kind!=='probe'){
+       top.append(Courses.bookControl(false,()=>{
+         if(blind&&!s.correct){markForReplay();checkpoint(s)}
+         lesson={kind:'read',item:x,p:s.p,remaining:[],origin:s};show()
+       }))
+     }
+     if(s.origin){
+       const resumePlay=()=>{lesson=s.origin;show()};
+       const toggle=Courses.bookControl(true,resumePlay);
+       top.append(toggle);
+       toolbar.append(btn(toggle.title,resumePlay,true))
+     }
      if(!reading)stage.append(div('reader-nav training-meter',meter(s.idx+(s.correct?1:0),s.q.length)));
-     if(s.kind==='read'){
+     if(s.kind==='read'&&!s.origin&&!s.parent){
        const prev=btn('‹ '+T('上一条','上一條','Previous line'),()=>jump(group[pos-1])),nxt=btn(T('下一条','下一條','Next line')+' ›',()=>jump(group[pos+1]));
        prev.disabled=pos<=0;nxt.disabled=pos<0||pos+1>=group.length;if(group.length>1)toolbar.append(prev,nxt)
      }
@@ -655,8 +678,9 @@ const Openings=(()=>{
      };
 
      if(reading){
-       const seek=p=>{s.p=p;show()},next=s.remaining[0];
+       const seek=p=>{s.p=p;s.browsing=true;show()},next=s.remaining[0];
        if(s.done){
+         if(!s.browsing)grid.classList.add('ac-result');
          if(s.kind==='review')body.append(make('p','ac-remaining',daily+' · '+queue(shelfGroup?group:cat.lines,true).length));
          body.append(title('✓ '+finish+' · '+s.initial.length+' / '+s.initial.length));
          if(s.firstPass.size){
@@ -672,7 +696,7 @@ const Openings=(()=>{
        navButtons.forEach((b,i)=>{b.disabled=i<2?s.p===0:s.p===x.line.length;b.setAttribute('aria-label',[t('startPosition'),basicLabel('previous'),basicLabel('forward'),finish][i])});
        const actions=row();
        if(next)actions.append(btn(T('下一条','下一條','Next line'),()=>begin(next,s.kind,s.remaining.slice(1)),true));
-       if(steps(x).length)actions.append(btn(s.done?again:due(x)?daily:state(x).due?again:learn,()=>begin(x,s.done?'extra':due(x)?'review':state(x).due?'extra':'learn'),!next));
+       if(!s.origin&&steps(x).length)actions.append(btn(s.done?again:due(x)?daily:state(x).due?again:learn,()=>begin(x,s.done?'extra':due(x)?'review':state(x).due?'extra':'learn'),!next));
        const goBack=()=>{lesson=s.parent;show()};
        if(s.parent)toolbar.prepend(btn(StudyCoach.t('back'),goBack,true));
        if(last){
@@ -680,7 +704,7 @@ const Openings=(()=>{
          body.append(make('p','ply-info',detail.text));
          if(detail.arrows.length)ground.setAutoShapes(detail.arrows)
        }
-       if(expected&&b.turn()===book.side)actions.prepend(btn(StudyCoach.t('recall'),()=>{
+       if(!s.origin&&expected&&b.turn()===book.side)actions.prepend(btn(StudyCoach.t('recall'),()=>{
          begin(x,'probe',[],s.p);lesson.parent=s;show()
        }));
        const forks=new Map();

@@ -309,3 +309,10 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 #course.learn-workspace .course-board-side>.eg-read-next{align-self:flex-end;padding-inline:20px}
 
 #course .rail-more{width:100%;padding:12px 6px;min-height:44px;background:var(--wash);color:var(--accent);border-radius:0;font-size:14px}
+#course.academy .course-heading .ac-toggle{display:inline-flex!important;align-items:center}
+#course .ac-context strong{margin-inline-start:auto}
+#course .ac-context:has(.eg-book-switch){padding-block:3px;padding-inline-end:6px;gap:8px}
+@media(min-width:1080px){
+ #course .ac-layout.ac-fold{grid-template-columns:minmax(0,1fr)}
+ #course .ac-layout.ac-fold .ac-rail{display:none}
+}
