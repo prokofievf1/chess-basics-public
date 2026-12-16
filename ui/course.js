@@ -818,7 +818,7 @@ function renderHub(){
     svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
     const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',d);svg.append(icon);
     card.append(svg,make('strong','',i===4?GameReview.title():labels[i]),make('span','hub-summary',i===3?'Lichess · '+labels[8]:labels[5+i]),make('span','hub-action',labels[i>=2?11:10+Math.min(i,2)]));
-    if(i===4){card.querySelector('.hub-summary').textContent=Studio.L('实战、战术、残局与课程','實戰、戰術、殘局與課程','Games, tactics, endgames & lessons');card.lastElementChild.id='mist-count'}
+    if(i===4){card.querySelector('.hub-summary').textContent=Studio.L('实战、战术、残局与课程','實戰、戰術、殘局與課程','Games, tactics, endgames & lessons','Partie, taktika, koncovky a lekce','Pelit, taktiikka, loppupelit ja oppitunnit','Партии, тактика, эндшпили и уроки','Partie, taktyka, końcówki i lekcje','Partien, Taktik, Endspiele und Lektionen','対局・戦術・終盤・レッスン');card.lastElementChild.id='mist-count'}
     if(i===2||i===0){
       card.querySelector('.hub-summary').textContent=i===2?Studio.L('必备理论、实战与高阶残局','必備理論、實戰與高階殘局','Essentials, practical play and advanced theory'):Studio.L('规则、计算与局面战略','規則、計算與局面戰略','Rules, calculation and strategy');
       card.lastElementChild.remove();

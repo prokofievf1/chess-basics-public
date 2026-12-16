@@ -316,3 +316,7 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
  #course .ac-layout.ac-fold{grid-template-columns:minmax(0,1fr)}
  #course .ac-layout.ac-fold .ac-rail{display:none}
 }
+#course .ac-layout .reader-stage>.reader-nav{display:flex;align-items:center;height:44px;min-height:44px;margin:2px 0 0;padding:0;gap:4px;box-sizing:border-box}
+#course .ac-layout .ac-seek.reader-nav{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;text-align:center}
+#course .ac-layout .ac-seek button{height:44px;width:44px;padding:0;font-size:19px;text-align:center}
+#course .ac-layout .training-meter{padding-inline:10px}

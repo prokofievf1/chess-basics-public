@@ -32,7 +32,90 @@ const Openings=(()=>{
        other.stats[id]=book.stats[id]
    }
  }
- const tr=(cn,tw,en)=>[cn,tw,en][language]||en;
+ const courseWords=new Map([
+   ["Main",["Hlavní","Päälinja","Основная","Główna","Hauptvariante","本譜"]],
+   ["White",["Bílý","Valkea","Белые","Białe","Weiß","白"]],
+   ["Black",["Černý","Musta","Чёрные","Czarne","Schwarz","黒"]],
+   ["My courses",["Moje kurzy","Omat kurssit","Мои курсы","Moje kursy","Meine Kurse","マイコース"]],
+   ["Learn new lines",["Učit se nové varianty","Opiskele uusia muunnelmia","Учить новые варианты","Ucz się nowych wariantów","Neue Varianten lernen","新しい手順を学ぶ"]],
+   ["Due review",["K opakování","Kerrattavana","Пора повторить","Do powtórki","Jetzt wiederholen","今日の復習"]],
+   ["Practice again",["Procvičit znovu","Harjoittele uudelleen","Пройти ещё раз","Ćwicz ponownie","Erneut üben","もう一度練習"]],
+   ["Read",["Přehrát","Tutki","Разобрать","Przejrzyj","Nachspielen","棋譜を見る"]],
+   ["Back",["Zpět","Takaisin","Назад","Wstecz","Zurück","戻る"]],
+   ["Next",["Další","Seuraava","Далее","Dalej","Weiter","次へ"]],
+   ["Done",["Hotovo","Valmis","Готово","Gotowe","Fertig","完了"]],
+   ["Chapters",["Kapitoly","Luvut","Главы","Rozdziały","Kapitel","章"]],
+   ["Lines",["Varianty","Muunnelmat","Варианты","Warianty","Varianten","手順一覧"]],
+   ["Advanced tools",["Pokročilé nástroje","Lisätyökalut","Другие инструменты","Zaawansowane narzędzia","Weitere Werkzeuge","詳細ツール"]],
+   ["Or paste PGN here",["Nebo sem vložte PGN","Tai liitä PGN tähän","Или вставьте PGN сюда","Lub wklej PGN tutaj","Oder PGN hier einfügen","またはここにPGNを貼り付け"]],
+   ["Cancel",["Zrušit","Peruuta","Отмена","Anuluj","Abbrechen","キャンセル"]],
+   ["Import course",["Importovat kurz","Tuo kurssi","Импортировать курс","Importuj kurs","Kurs importieren","コースを読み込む"]],
+   ["Choose a PGN",["Vyberte soubor PGN","Valitse PGN-tiedosto","Выберите файл PGN","Wybierz plik PGN","PGN-Datei wählen","PGNファイルを選択"]],
+   ["Import details",["Podrobnosti importu","Tuonnin tiedot","Детали импорта","Szczegóły importu","Importdetails","読み込み結果"]],
+   ["Parsing",["Zpracování","Käsitellään","Обработка","Przetwarzanie","Verarbeitung","解析中"]],
+   ["Already imported",["Již importováno","Tuotu jo","Уже импортировано","Już zaimportowano","Bereits importiert","読み込み済み"]],
+   ["Timed out. Split the PGN.",["Vypršel čas. Rozdělte PGN.","Aika loppui. Jaa PGN osiin.","Время истекло. Разделите PGN на части.","Przekroczono czas. Podziel plik PGN.","Zeit abgelaufen. PGN aufteilen.","時間切れです。PGNを分割してください。"]],
+   ["No new courses",["Žádné nové kurzy","Ei uusia kursseja","Нет новых курсов","Brak nowych kursów","Keine neuen Kurse","新しいコースはありません"]],
+   ["Saving courses…",["Ukládání kurzů…","Tallennetaan kursseja…","Сохранение курсов…","Zapisywanie kursów…","Kurse werden gespeichert…","コースを保存中…"]],
+   ["Imported",["Importováno","Tuotu","Импортировано","Zaimportowano","Importiert","読み込み済み"]],
+   ["main lines",["hlavních variant","päämuunnelmaa","основных вариантов","wariantów głównych","Hauptvarianten","本譜"]],
+   ["Import cancelled",["Import zrušen","Tuonti peruttu","Импорт отменён","Anulowano import","Import abgebrochen","読み込みを中止しました"]],
+   ["Chapters and variations",["Kapitoly a odbočky","Luvut ja sivumuunnelmat","Главы и ответвления","Rozdziały i odgałęzienia","Kapitel und Nebenvarianten","章と変化手順"]],
+   ["Group chapters by",["Rozdělit kapitoly podle","Ryhmittelyperuste","Группировать по полю","Grupuj rozdziały według","Kapitel gruppieren nach","章の分類基準"]],
+   ["Train variations separately",["Procvičovat odbočky zvlášť","Harjoittele sivumuunnelmat erikseen","Тренировать ответвления отдельно","Ćwicz odgałęzienia osobno","Nebenvarianten einzeln üben","変化手順も個別に練習"]],
+   ["Import an opening course",["Importovat kurz zahájení","Tuo avauskurssi","Импорт курса дебютов","Importuj kurs debiutowy","Eröffnungskurs importieren","定跡コースを読み込む"]],
+   ["Play as",["Hrát za","Oma väri","Играть за","Graj jako","Farbe","手番"]],
+   ["Difficult moves",["Obtížné tahy","Vaikeat siirrot","Трудные ходы","Trudne posunięcia","Schwierige Züge","苦手な手を復習"]],
+   ["Line",["Varianta","Muunnelma","Вариант","Wariant","Variante","手順"]],
+   ["Previous",["Předchozí","Edellinen","Назад","Poprzednia","Zurück","前へ"]],
+   ["Previous line",["Předchozí varianta","Edellinen muunnelma","Предыдущий вариант","Poprzedni wariant","Vorige Variante","前の手順"]],
+   ["Next line",["Další varianta","Seuraava muunnelma","Следующий вариант","Następny wariant","Nächste Variante","次の手順"]],
+   ["That belongs to another line. Try this line again.",["Tento tah patří do jiné varianty. Zkuste to znovu.","Tämä siirto kuuluu toiseen muunnelmaan. Yritä uudelleen.","Этот ход из другого варианта. Попробуйте ещё раз.","To ruch z innego wariantu. Spróbuj ponownie.","Der Zug gehört zu einer anderen Variante. Versuche es erneut.","別の手順の手です。この手順を思い出してみましょう。"]],
+   ["Try again",["Zkusit znovu","Yritä uudelleen","Попробуйте ещё раз","Spróbuj ponownie","Noch einmal","もう一度"]],
+   ["Next review",["Další opakování","Seuraava kertaus","Следующее повторение","Następna powtórka","Nächste Wiederholung","次回の復習"]],
+   ["Variations",["Odbočky","Sivumuunnelmat","Ответвления","Odgałęzienia","Nebenvarianten","変化手順"]],
+   ["Back to course",["Zpět do kurzu","Takaisin kurssille","К курсу","Wróć do kursu","Zurück zum Kurs","コースに戻る"]],
+   ["Find position in course",["Najít pozici v kurzu","Etsi asema kurssilta","Найти позицию в курсе","Znajdź pozycję w kursie","Stellung im Kurs suchen","コース内で同じ局面を探す"]],
+   ["Round",["Kolo","Kierros","Раунд","Runda","Runde","周回"]],
+   ["Move",["Tah","Siirto","Ход","Ruch","Zug","手"]],
+   ["Play the indicated move",["Zahrajte vyznačený tah","Tee nuolen osoittama siirto","Сделайте указанный ход","Wykonaj wskazany ruch","Spiele den angezeigten Zug","矢印の手を指してください"]],
+   ["Hide guidance",["Skrýt nápovědu","Piilota opastus","Скрыть подсказку","Ukryj wskazówkę","Hilfe ausblenden","ガイドを隠す"]],
+   ["White to move",["Bílý na tahu","Valkean siirto","Ход белых","Ruch białych","Weiß am Zug","白番"]],
+   ["Black to move",["Černý na tahu","Mustan siirto","Ход чёрных","Ruch czarnych","Schwarz am Zug","黒番"]],
+   ["Try a sample line",["Vyzkoušet ukázku","Kokeile esimerkkiä","Попробовать пример","Wypróbuj przykład","Beispiel ausprobieren","例題を試す"]],
+   ["Italian Game",["Italská hra","Italialainen peli","Итальянская партия","Partia włoska","Italienische Partie","イタリアン・ゲーム"]],
+   ["Playing for the center",["Boj o centrum","Kamppailu keskustasta","Борьба за центр","Walka o centrum","Kampf ums Zentrum","中央の争い"]],
+   ["Take the center and open the diagonal for the bishop on f1.",["Obsaďte centrum a otevřete diagonálu střelci na f1.","Ota keskusta haltuun ja avaa f1-lähetin viistoreitti.","Займите центр и откройте диагональ слону f1.","Zajmij centrum i otwórz przekątną gońcowi f1.","Besetze das Zentrum und öffne dem Läufer f1 die Diagonale.","中央を占め、f1のビショップの斜線を開きます。"]],
+   ["Develop the knight and attack e5.",["Vyviňte jezdce a napadněte e5.","Kehitä ratsu ja uhkaa e5-sotilasta.","Выведите коня с нападением на e5.","Wyprowadź skoczka z atakiem na e5.","Entwickle den Springer mit Angriff auf e5.","ナイトを展開し、e5を攻撃します。"]],
+   ["Aim at f7 and prepare to castle.",["Zaměřte se na f7 a připravte rošádu.","Tähtää f7:ään ja valmistele linnoitusta.","Нацельтесь на f7 и подготовьте рокировку.","Weź na cel f7 i przygotuj roszadę.","Nimm f7 ins Visier und bereite die Rochade vor.","f7を狙い、キャスリングの準備をします。"]],
+   ["Support the d4 advance with the c3 pawn.",["Pěšec c3 podpoří postup d4.","Sotilas c3 tukee etenemistä d4:ään.","Пешка c3 поддержит продвижение d4.","Pion c3 wspiera marsz na d4.","Der Bauer c3 unterstützt den Vorstoß d4.","c3のポーンでd4への前進を支えます。"]],
+   ["Challenge e5 and attack the bishop on c5.",["Napadněte pěšce e5 i střelce c5.","Uhkaa sekä e5-sotilasta että c5-lähettiä.","Атакуйте пешку e5 и слона c5.","Zaatakuj piona e5 i gońca c5.","Greife den Bauern e5 und den Läufer c5 an.","e5のポーンとc5のビショップを同時に攻撃します。"]],
+   ["Study your openings",["Studium zahájení","Opiskele avauksia","Изучайте дебюты","Nauka debiutów","Eröffnungen lernen","定跡を学ぶ"]],
+   ["Import a PGN, learn each chapter and revisit lines when they’re due.",["Importujte PGN, projděte kapitoly a opakujte varianty podle plánu.","Tuo PGN, opiskele luku kerrallaan ja kertaa muunnelmat ajallaan.","Загрузите PGN, изучайте главы и повторяйте варианты по расписанию.","Wczytaj PGN, ucz się rozdziałami i powtarzaj warianty zgodnie z planem.","Importiere eine PGN, lerne Kapitel für Kapitel und wiederhole fällige Varianten.","PGNを読み込み、章ごとに学び、時期が来た手順を復習します。"]],
+   ["Review learned",["Zopakovat naučené","Kertaa opittua","Повторить изученное","Powtórz poznane","Gelerntes üben","学習済みを復習"]],
+   ["Course settings",["Nastavení kurzu","Kurssin asetukset","Настройки курса","Ustawienia kursu","Kurseinstellungen","コース設定"]],
+   ["Review in learning order",["Opakovat v pořadí studia","Kertaa opiskelujärjestyksessä","Повторять в порядке изучения","Powtarzaj w kolejności nauki","In Lernreihenfolge wiederholen","学んだ順に復習"]],
+   ["Practice all moves",["Procvičit všechny tahy","Harjoittele kaikki siirrot","Тренировать все ходы","Ćwicz wszystkie ruchy","Alle Züge üben","全手順を練習"]],
+   ["New line repetitions",["Počet opakování nové varianty","Uuden muunnelman toistot","Число повторов нового варианта","Liczba powtórzeń nowego wariantu","Durchgänge pro neuer Variante","新しい手順の反復回数"]],
+   ["Previous chapter",["Předchozí kapitola","Edellinen luku","Предыдущая глава","Poprzedni rozdział","Voriges Kapitel","前の章"]],
+   ["Next chapter",["Další kapitola","Seuraava luku","Следующая глава","Następny rozdział","Nächstes Kapitel","次の章"]],
+   ["Resume chapter",["Obnovit kapitolu","Jatka lukua","Возобновить главу","Wznów rozdział","Kapitel fortsetzen","章を再開"]],
+   ["Pause chapter",["Pozastavit kapitolu","Keskeytä luku","Приостановить главу","Wstrzymaj rozdział","Kapitel pausieren","章を一時停止"]],
+   ["Resume all",["Obnovit vše","Jatka kaikkia","Возобновить всё","Wznów wszystko","Alle fortsetzen","すべて再開"]],
+   ["Pause all",["Pozastavit vše","Keskeytä kaikki","Приостановить всё","Wstrzymaj wszystko","Alle pausieren","すべて一時停止"]],
+   ["Find chapter or moves",["Hledat kapitolu nebo tahy","Etsi lukua tai siirtoja","Найти главу или ходы","Znajdź rozdział lub ruchy","Kapitel oder Züge suchen","章や指し手を検索"]],
+   ["All",["Vše","Kaikki","Все","Wszystkie","Alle","すべて"]],
+   ["New",["Nové","Uudet","Новые","Nowe","Neu","未学習"]],
+   ["Learned",["Naučené","Opitut","Изученные","Poznane","Gelernt","学習済み"]],
+   ["Paused",["Pozastavené","Keskeytetyt","На паузе","Wstrzymane","Pausiert","一時停止中"]],
+   ["Resume",["Obnovit","Jatka","Возобновить","Wznów","Fortsetzen","再開"]],
+   ["Pause",["Pozastavit","Keskeytä","Приостановить","Wstrzymaj","Pausieren","一時停止"]],
+   ["No matching lines",["Nenalezeny žádné varianty","Muunnelmia ei löytynyt","Нет подходящих вариантов","Brak pasujących wariantów","Keine passenden Varianten","該当する手順はありません"]],
+   ["Auto",["Automaticky","Automaattinen","Автоматически","Automatycznie","Automatisch","自動"]],
+   ["Event",["Turnaj","Tapahtuma","Турнир","Turniej","Turnier","大会"]],
+   ["Site",["Místo","Paikka","Место","Miejsce","Ort","開催地"]]
+ ]);
+ const tr=(cn,tw,en)=>language===0?cn:language===1?tw:courseWords.get(en)?.[language-3]||en;
  const title=()=>['开局','開局','Openings','Zahájení','Avaukset','Дебюты','Debiuty','Eröffnungen','定跡'][language];
  const labels=()=>[tr('棋谱','棋譜','Book'),tr('探索','探索','Explore'),tr('补缺','補缺','Gaps'),tr('训练','訓練','Train'),tr('实战','實戰','Games'),'PGN'];
  const white=()=>tr('白棋','白棋','White'),black=()=>tr('黑棋','黑棋','Black');
@@ -425,7 +508,7 @@ const Openings=(()=>{
      const side=make('select'),group=make('select'),area=make('textarea'),branches=make('input'),status=make('p');
      branches.type='checkbox';area.placeholder=T('或在这里粘贴 PGN 棋谱','或在這裡貼上 PGN 棋譜','Or paste PGN here');
      for(const [k,v] of [['w',white()],['b',black()]])side.add(new Option(v,k));
-     for(const k of ['Auto','White','Black','Event','Site'])group.add(new Option(k,k));
+     for(const k of ['Auto','White','Black','Event','Site'])group.add(new Option(({Auto:T('自动','自動','Auto'),White:white(),Black:black(),Event:T('赛事','賽事','Event'),Site:T('地点','地點','Site')})[k],k));
      const meter=make('progress','ac-meter'),details=make('details'),log=make('pre');
      const summary=make('summary');details.append(summary,log);
      const abort=btn(T('取消','取消','Cancel'),()=>controller?.abort());
