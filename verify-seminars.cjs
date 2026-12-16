@@ -2,8 +2,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const {Chess}=require('./ui/vendor/chess.cjs');
 const source=fs.readFileSync("ui/study-coach.js","utf8")+"\n"+fs.readFileSync("ui/classic-games.js","utf8")+"\n"+fs.readFileSync('ui/game-seminars.js','utf8');
 const env=vm.createContext({Chess,language:0});
-const {mateNotes,cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}=vm.runInContext(
-  source.replace(/return \{insert,view,badge,[^}]+\}/,'return {mateNotes,cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}')+'\nGameSeminars',env);
+const {matingLines,mateNotes,cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}=vm.runInContext(
+  source.replace(/return \{insert,view,badge,[^}]+\}/,'return {matingLines,mateNotes,cases,prepareCase,badge,concise,words,games,commentary,askAt,coach:StudyCoach}')+'\nGameSeminars',env);
 assert.equal(new Set(games.map(g=>g[2])).size,50);
 assert.equal(new Set(cases.map(c=>c[1]).filter(n=>n>=0)).size,50);
 let branches=0,extraMates=0;
@@ -14,6 +14,14 @@ for(const c of cases){
    const b=new Chess(main[p].fen);
    for(const san of b.moves().filter(x=>x.endsWith('#')&&x!==main[p+1].m.san)){
      assert.equal(mateNotes[g+':'+san].split('|').filter(Boolean).length,9);extraMates++
+   }
+ }
+ for(const [san,[moves,text]] of Object.entries(matingLines[g]||{})){
+   const b=new Chess(main[at].fen),[move,answer,mate]=moves.split(' ');
+   assert.equal(move,san);b.move(move);assert.equal(text.split('|').filter(Boolean).length,9);
+   assert(b.moves().includes(answer));
+   for(const other of b.moves()){
+     b.move(other);b.move(mate);assert(b.isCheckmate());b.undo();b.undo()
    }
  }
  assert(at<end&&end<main.length);
