@@ -13,7 +13,7 @@ try{
 await p.click('#home');await p.locator('.hub-course .eg-learn').first().click();await p.waitForSelector('.rail-item[aria-current]');
 const current=()=>act("JSON.stringify([key,mode,saved.best,saved.attempts])");
 const data=await current();await p.click('.learn-rail .eg-review');await p.waitForSelector('.rail-empty');await p.click('.learn-rail .eg-learn');assert.equal(await current(),data);
-await p.locator('.rail-item').nth(1).click();await p.waitForFunction(()=>mode==='rules');assert.notEqual(await current(),data);assert.equal(await act('Object.keys(saved.best).length'),0);
+await p.locator('.rail-item:not(.rail-intro)').nth(1).click();await p.waitForFunction(()=>mode==='rules');assert.notEqual(await current(),data);assert.equal(await act('Object.keys(saved.best).length'),0);
 assert.equal(await p.locator('#course-board piece.anim, #course-board piece.fading').count(),0);
 
 await p.click('.example-actions button:last-child');await p.waitForFunction(()=>mode==='play');

@@ -63,7 +63,7 @@ const Courses=(()=>{
      const due=Mistakes.due(source).filter(c=>ids.includes(c.topic));
      const learn=button(basicLabel('learn'),()=>{
        const last=saved.location?.key;
-       topic(pending.includes(last)&&(saved.attempts[last]||saved.location.screen==='rules')?last:pending.find(id=>saved.attempts[id])||pending[0])
+       chapterStart(pending.includes(last)&&(saved.attempts[last]||saved.location.screen==='rules')?last:pending.find(id=>saved.attempts[id])||pending[0])
      },'eg-learn');
      const review=button(L('复习','複習','Review','Opakování','Kertaus','Повторение','Powtórka','Wiederholen','復習')+(due.length?' · '+due.length:''),()=>Mistakes.begin(source,ids),'eg-review');
      learn.disabled=!pending.length;review.disabled=!due.length;
@@ -101,6 +101,52 @@ const Courses=(()=>{
      pair:['多兵对王的精确推进次序','多兵對王的精確推進次序','Multiple pawns: timing the advances']
    };
    return titles[g]&&language<3?L(...titles[g]):base
+ }
+ const overviewLabel=()=>L('本章导读','本章導讀','Introduction','Úvod','Johdanto','Введение','Wprowadzenie','Einführung','はじめに');
+ function chapterStart(id){
+   if(!id)return;
+   const group=pages[pageFor(id)];
+   if(saved.attempts[id]||group.some(k=>completed(k)||saved.attempts[k])||
+     (saved.location?.screen==='rules'&&saved.location.key===id))return topic(id);
+   readChapter(pageFor(id))
+ }
+ function readChapter(p){
+   if(busy)return;
+   page=p;
+   key=pages[p].find(id=>saved.attempts[id]&&!completed(id))||pages[p].find(id=>!completed(id))||pages[p][0];
+   mode='chapter';render()
+ }
+ function chapterReader(){
+   app.className='course-screen chapter-reader';
+   const heading=make('div','course-heading'),grid=make('div','course-grid'),left=make('section','course-board-side');
+   const holder=make('div','course-board-holder'),panel=make('section','course-panel');
+   holder.id='course-board';
+   heading.append(make('h1','',lessonTitle(page)),button(t('back'),()=>menu(page),'button button-empty'));
+   const unique=new Map();
+   for(const id of pages[page]){
+     const theme=themeFor(id);
+     if(!unique.has(theme))unique.set(theme,id)
+   }
+   const topics=make('div','chapter-contents');
+   panel.append(make('h2','',overviewLabel()),topics);
+   const covered=new Set();
+   for(const [theme,id] of unique){
+     const label=localized('themes.'+theme+'.0',courseLocales.themes[theme][0]);
+     const link=button(label,()=>topic(id),'chapter-jump');
+     topics.append(link);
+     const text=law(id),note=coachingNote(id,false);
+     if(covered.has(text))continue;
+     covered.add(text);
+     const section=make('section','chapter-point');
+     section.append(make('h3','',label),make('p','',text));
+     if(note&&note!==text&&!covered.has(note)){section.append(make('p','',note));covered.add(note)}
+     panel.append(section)
+   }
+   if(level(page)===1)panel.append(button(coachText('guide'),openCalculationGuide,'button button-empty'));
+   const next=button(L('继续','繼續','Continue','Pokračovat','Jatka','Продолжить','Dalej','Weiter','続ける'),()=>topic(key),'button eg-advance');
+   left.append(holder,next);grid.append(left,panel);app.append(heading,grid);
+   attachQueue(heading,grid);
+   ground=LocalChessground.Chessground(holder,{fen:new Chess().fen(),viewOnly:true,coordinates:saved.coordinates!=='hide',drawable:{enabled:false},animation:{enabled:false}})
  }
  let collapsed=false;
  function attachQueue(heading,layout){
@@ -155,16 +201,19 @@ const Courses=(()=>{
        block.open=p===page;block.append(head);rows.append(block);
        function populate(){
          if(block.childElementCount>1)return;
+         const introRow=button(overviewLabel(),()=>readChapter(p),'rail-item rail-intro');
+         if(mode==='chapter'&&p===page){current=introRow;introRow.setAttribute('aria-current','step')}
+         block.append(introRow);
          for(const id of group){
            const row=button('',()=>{
              if(busy)return;
-             if(id===key){if(media.matches)expand(false);return}
+             if(mode!=='chapter'&&id===key){if(media.matches)expand(false);return}
              if(completed(id)&&!StrategyCourse.exam.has(id))previewLesson(id);
              else topic(id)
            },'rail-item');
            row.title=sectionName(id);
            row.append(make('span','',row.title),make('i','',completed(id)?'✓':saved.attempts[id]?'◐':'○'));
-           if(id===key){current=row;row.setAttribute('aria-current','step')}
+           if(mode!=='chapter'&&id===key){current=row;row.setAttribute('aria-current','step')}
            block.append(row)
          }
        }
@@ -182,5 +231,5 @@ const Courses=(()=>{
    observer.observe(layout);
    expand(!narrow&&!collapsed)
  }
- return {attachQueue,level,list,enter,quickStart,shelf,intro,name,theory,chapter}
+ return {chapterStart,chapterReader,attachQueue,level,list,enter,quickStart,shelf,intro,name,theory,chapter}
 })();

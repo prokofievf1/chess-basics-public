@@ -15,7 +15,7 @@ await p.click('#home');for(const width of [1250,375]){
  assert.ok(await act("app.scrollWidth<=app.clientWidth"));
 }
 await p.locator('.hub-course .eg-learn').first().click();
-assert.ok(await act("mode==='rules'"));await p.click('#home');
+assert.equal(await act('mode'),'chapter');await p.click('.chapter-reader .eg-advance');assert.equal(await act('mode'),'rules');await p.click('#home');
 await p.locator('.hub-course .eg-learn').last().click();await p.waitForSelector('.eg-advance');
 const snap=()=>act('JSON.stringify(saved.endgames.session)');
 const before=await snap();
@@ -33,6 +33,6 @@ await p.click('#home');await p.locator('.hub-course .eg-learn').last().click();
 assert.equal(await act('saved.endgames.session.id'),started);
 assert.equal(await act('saved.endgames.session.preview'),'key');
 await act('Courses.shelf(true)');await p.locator('.learn-card').nth(1).locator('.eg-learn').click();
-const target=await act('key');await p.click('#home');await p.locator('.hub-course .eg-learn').last().click();
+await p.click('.chapter-reader .eg-advance');const target=await act('key');await p.click('#home');await p.locator('.hub-course .eg-learn').last().click();
 assert.ok(await act("['rules','play'].includes(mode)"));assert.equal(await act('key'),target);
 console.log('Scheduled review and practical endgame resume OK');assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})

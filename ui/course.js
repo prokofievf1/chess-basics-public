@@ -831,6 +831,7 @@ function render(){
   if(mode==='seminar'){GameSeminars.view();return;}
   if(mode==='basics'||mode==='end-shelf')return Courses.shelf(mode==='end-shelf');
   if(mode==='volume'){basicsDirectory(true);return;}
+  if(mode==='chapter')return Courses.chapterReader();
   if(mode==='menu'){renderMenu();return;}
   if(mode==='result'){result();return;}
   if(mode==='library'){renderReviewLibrary();return;}
