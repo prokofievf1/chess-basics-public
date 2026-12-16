@@ -632,6 +632,18 @@ const Openings=(()=>{
        const fields=[file,side,group,area,branches,encoding,chapter,...indexes,submit];
        fields.forEach(x=>x.disabled=true);abort.hidden=meter.hidden=false;details.hidden=true;
        meter.max=inputs.length;meter.value=0;
+       function describeIssue(issue){
+         const [,prefix='',reason]=/^(#\d+ · )?([\s\S]*)$/.exec(issue);
+         if(reason==='PGN')return prefix+L('没有可读的棋谱','沒有可讀的棋譜','No readable game','Nečitelná partie','Ei luettavaa peliä','Нет читаемой партии','Nie można odczytać partii','Keine lesbare Partie','読み取れる棋譜がありません');
+         if(reason.startsWith('Invalid FEN'))return prefix+L('跳过无效的起始局面','略過無效的起始局面','Skipped invalid starting position','Neplatná výchozí pozice přeskočena','Virheellinen alkuasema ohitettu','Недопустимая начальная позиция пропущена','Pominięto błędną pozycję początkową','Ungültige Startstellung übersprungen','無効な初期局面をスキップしました');
+         if(reason.startsWith('Invalid move: '))return prefix+L('无法解析走法','無法解析走法','Unrecognized move','Nerozpoznaný tah','Tuntematon siirto','Неизвестный ход','Nierozpoznany ruch','Unbekannter Zug','解釈できない指し手')+' · '+reason.slice(14);
+         if(reason==='main line only')return prefix+L('仅保留主线','僅保留主線','Only the main line was kept','Zachována jen hlavní varianta','Vain pääjatko säilytettiin','Сохранён только главный вариант','Zachowano tylko wariant główny','Nur Hauptvariante übernommen','本譜のみ保存しました');
+         if(reason==='PGN …')return prefix+L('原文不完整，已保留可读部分','原文不完整，已保留可讀部分','Incomplete record, readable part kept','Neúplný záznam, čitelná část zachována','Vajaa tietue, luettava osa säilytettiin','Сохранена читаемая часть неполной записи','Zachowano czytelną część niepełnego zapisu','Unvollständiger Eintrag, lesbarer Teil übernommen','不完全な棋譜の読み取れる部分を保存しました');
+         if(reason==='RAV'||reason==='PGN {…}')return prefix+L('已修复评注格式','已修復評註格式','Annotation formatting repaired','Formát komentáře opraven','Kommentin muotoilu korjattiin','Формат комментария исправлен','Poprawiono format komentarza','Kommentarformat korrigiert','注釈の書式を修正しました');
+         if(reason==='Null move')return prefix+L('无法训练空着','無法訓練空著','Null moves cannot be trained','Nulový tah nelze trénovat','Nollasiirtoa ei voi harjoitella','Нулевой ход нельзя тренировать','Nie można ćwiczyć pustego ruchu','Nullzüge sind nicht trainierbar','パスは練習できません');
+         if(!prefix)return reason;
+         return prefix+L('请核对变例','請核對變例','Check variation','Zkontrolujte variantu','Tarkista muunnelma','Проверьте вариант','Sprawdź wariant','Variante prüfen','変化を確認してください')+' · '+reason
+       }
        const showReport=()=>{
          const items=failed.concat(warnings);
          details.hidden=!items.length;
@@ -655,10 +667,10 @@ const Openings=(()=>{
              });
              if(data.books.some(same)||added.some(same)){failed.push(prefix+' · '+T('已存在','已存在','Already imported'));continue}
              added.push(b);
-             for(const warning of result.warnings)warnings.push(prefix+' '+warning);
+             for(const warning of result.warnings)warnings.push(prefix+' '+describeIssue(warning));
            }catch(e){
              if(signal.aborted)return;
-             const reason=e.message==='timeout'?T('解析超时，请拆分文件','解析逾時，請拆分檔案','Timed out. Split the PGN.'):e.message;
+             const reason=e.message==='timeout'?T('解析超时，请拆分文件','解析逾時，請拆分檔案','Timed out. Split the PGN.'):describeIssue(e.message);
              failed.push(prefix+' · '+reason)
            }
          }
