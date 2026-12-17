@@ -1367,7 +1367,7 @@ function train(){
    // Correct only the missed decisions. Keep the first pass for accuracy
    // and spacing, even when the learner uses a different correct answer.
    if(s.correction.round===s.rounds){
-     const card=Mistakes.due(1).find(c=>c.endgameId===q.id&&c.fen===b.fen()&&c.moves.includes(u));
+     const card=Mistakes.due(1).find(c=>c.endgameId===q.id&&c.endgamePly===(s.branch?.index??at)&&c.fen===b.fen()&&c.moves.includes(u));
      if(card)Mistakes.schedule(card,true)
    }
    if(nextCorrection(s)){update();return}

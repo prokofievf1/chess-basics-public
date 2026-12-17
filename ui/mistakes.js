@@ -8,8 +8,14 @@ const Mistakes=(()=>{
  let toHub=false,toResults=false,queue=[],index=0,passed=null,notice='',hint=0,mistakes=[];
  function put(source,fen,moves,extra={},seed=false){
    if(!fen||!moves?.length&&extra.value===undefined&&!extra.drill)return;
-   const id=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').split('.').join('_');
+   const base=[source,extra.topic||'',extra.question??'',fen.split(' ').slice(0,4).join('_'),moves?.[0]||extra.value||''].join(':').split('.').join('_');
    const cards=saved.mistakeCards??={};
+   // A drawing loop can ask the same move twice. Its two review clocks
+   // belong to different decisions, even when the board is identical.
+   const old=cards[base];
+   const specific=source===1&&extra.endgameId&&Number.isInteger(extra.endgamePly);
+   const id=specific&&!(old?.endgameId===extra.endgameId&&old.endgamePly===extra.endgamePly)
+     ?base+':'+extra.endgameId+':'+extra.endgamePly:base;
    if(seed&&cards[id])return;
    const updated=Date.now();
    cards[id]={id,source,fen,moves,...extra,updated,due:updated,streak:0};

@@ -94,4 +94,18 @@ assert.equal(await act('ground.state.drawable.autoShapes.length'),6);
 await p.locator('.eg-compare:not(.eg-misses) .eg-bar').last().locator('button').nth(1).click();
 assert.match(await p.locator('.eg-inspect-controls').innerText(),/key square d3/);
 console.log('PASS defended key squares and sideline in nine locales');
+// Two decisions in the same drawing loop have the same board and move.
+// The first card can already exist in a save from before per-ply IDs.
+const loop=await p.evaluate(()=>{
+ const id='5eb6cc80e16e',fen='8/PK5r/8/2k5/8/8/8/8 w - - 0 1';
+ const legacy='1:::8/PK5r/8/2k5/8/8/8/8_w_-_-:b7a6';
+ saved.mistakeCards[legacy]={id:legacy,endgameId:id,endgamePly:0};
+ const record=saved.endgames.records[id]={errors:[0,4]};
+ for(const ply of [0,4])Mistakes.put(1,ply?fen.replace('0 1','4 3'):fen,['b7a6'],{endgameId:id,endgamePly:ply});
+ const cards=Mistakes.due(1).filter(c=>c.endgameId===id).sort((a,b)=>a.endgamePly-b.endgamePly);
+ const states=cards.map(card=>{Mistakes.schedule(card,true);return [...record.errors]});
+ return [cards.length,cards[0].id===legacy,states];
+});
+assert.deepEqual(loop,[2,true,[[4],[]]]);
+console.log('PASS separate review clocks on repeated boards and legacy card reuse');
 assert.deepEqual(errors,[])}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)})
