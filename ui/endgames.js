@@ -1059,11 +1059,19 @@ function lessonRail(q,s){
      const queue=pending.filter(line=>eligible(line,'review'));
      const results=s.kind==='review'&&s.done&&!queue.some(x=>x.id===q.id);
      if(results)queue.unshift(q);
-     if(!queue.length){
+     const finished=results&&queue.length===1;
+     const completion=()=>{
        const earliest=Math.min(...items.filter(line=>!suspended(line)).map(x=>rec(x).due).filter(ms=>ms>Date.now()));
-       list.append(make('p','rail-empty',Number.isFinite(earliest)?nextTime(earliest):tr('暂无到期复习|暫無到期複習|No reviews due|Žádné opakování|Ei kerrattavaa|Повторений пока нет|Brak powtórek|Keine Wiederholungen fällig|復習はまだありません')));
-       return
-     }
+       const wrap=make('div','rail-empty eg-review-finished');
+       wrap.setAttribute('role','status');
+       wrap.append(make('strong','',tr('本册暂无到期复习|本冊暫無到期複習|No reviews due in this course|V tomto kurzu není co opakovat|Tällä kurssilla ei ole kerrattavaa|В этом курсе пока нет повторений|W tym kursie nie ma powtórek|In diesem Kurs ist keine Wiederholung fällig|このコースで今復習する手順はありません')));
+       if(Number.isFinite(earliest)){
+         const time=make('time','',nextTime(earliest));time.dateTime=new Date(earliest).toISOString();
+         wrap.append(time)
+       }
+       list.append(wrap)
+     };
+     if(!queue.length)return completion();
      // Materialise a window around the current position. Both ends can
      // expand, so a long due list never needs to be truncated.
      const size=40,offset=queue.findIndex(line=>line.id===q.id);
@@ -1116,6 +1124,7 @@ function lessonRail(q,s){
      }
      if(lo)list.append(more(-1));
      fill(list,lo,hi);
+     if(finished)completion();
      if(hi<queue.length)list.append(more(1));
      list.onscroll=()=>{
        if(!list.isConnected||!list.clientHeight)return;

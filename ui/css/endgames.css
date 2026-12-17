@@ -298,6 +298,9 @@ body.course-app.light:has(#course .reader-grid) #top{background:#2050c9!importan
 #course .learn-rail .eg-review[aria-pressed=true]{border-color:#16a575;color:var(--accent)}
 #course .eg-due-list .eg-review-chapter{display:block;position:sticky;top:0;z-index:1;background:var(--surface);padding:14px;border-bottom:1px solid var(--directory-line);white-space:normal}
 #course .learn-rail .eg-due-list .rail-item[aria-current]{background:#087753}
+#course .eg-review-finished{display:grid;gap:6px;overflow-wrap:anywhere}
+#course .eg-review-finished strong{color:var(--directory-text)}
+#course .eg-review-finished time{font-size:14px;font-variant-numeric:tabular-nums}
 #course .eg-due-list i{display:grid;place-items:center;min-width:24px;height:24px;border:1px solid currentColor;border-radius:1em;font-size:13px;font-variant-numeric:tabular-nums}
 #course .eg-line .eg-current{background:var(--accent);color:var(--surface);border-radius:4px}
 #course .eg-line .eg-current :is(.move-number,.move-san){color:inherit}

@@ -53,7 +53,7 @@ const check=async round=>{
 };
 await check(2);
 await play(line.steps[bad][0]);await check(3);
-await p.reload();await p.waitForFunction(()=>window.__courseReady);await p.setViewportSize({width:390,height:844});await review();
+await p.reload();await p.waitForFunction(()=>window.__courseReady);await p.setViewportSize({width:390,height:844});await act('language=2;render()');await review();
 await check(3);
 await p.click('.eg-hint');await play(line.steps[bad][0]);await check(3);
 await play(line.steps[bad][0]);
@@ -75,6 +75,9 @@ await p.keyboard.press('Home');
 assert.equal(await act('ground.getFen()'),line.fen.split(' ')[0]);
 await p.click('.learn-toggle');
 assert.equal(await p.locator('.eg-due-list [aria-current] i').innerText(),'✓');
+assert.match(await p.locator('.eg-review-finished').innerText(),/No reviews due[\s\S]*Next review/);
+assert.equal(await p.locator('.eg-review-finished time').getAttribute('datetime'),new Date(record.due).toISOString());
+assert.match(await p.locator('.eg-stats').innerText(),/87.5%/);
 await p.keyboard.press('Escape');
 assert.equal(await snap(),before);
 console.log('PASS review selection and keyboard replay');

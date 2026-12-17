@@ -26,7 +26,7 @@ for(let i=0;i<size;i++){
   }
   const [line,side]=await act('[puzzlePath,board.turn()]');
   sideSet.add(side);
-  
+
 const playStep=async(u,selector='#course-board',selected=false)=>{
  await p.locator(selector).waitFor({state:'visible'});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const r=await p.locator(selector).boundingBox();
  for(const off of (selected?[2]:[0,2])){

@@ -22,7 +22,7 @@ await act("Mistakes.put(2,new Chess().fen(),['e2e4']);Mistakes.open()");
 for(let i=0;i<9;i++){
  await act('language='+i+';render()');
  const report=await act("[app.innerText.slice(0,320),app.scrollWidth,app.clientWidth]");
- console.log(i,report[0].slice(0,42),report[1],report[2]); 
+ console.log(i,report[0].slice(0,42),report[1],report[2]);
  if(i!==2)assert.doesNotMatch(report[0],/Beginner & strategy|Game drills|Due |Games & scanning|Retry due mistakes|Mastered /);
  assert.ok(report[1]<=report[2]+2);
 
