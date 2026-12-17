@@ -11,13 +11,16 @@ try{
  const act=async s=>p.evaluate(s);
  await act("language=2;render()");
 const play=async u=>{
- const box=await p.locator('cg-board').first().boundingBox();
+ const target=p.locator('cg-board').first();
+ await target.waitFor({state:'visible'});
+ await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ const box=await target.boundingBox();
  const reverse=await act('ground.state.orientation==="black"');
  for(const sq of u.match(/../g)){
    const x=sq.charCodeAt(0)-97,y=8-Number(sq[1]);
    await p.mouse.click(box.x+box.width*((reverse?7-x:x)+.5)/8,box.y+box.height*((reverse?7-y:y)+.5)/8);
  }
- await p.waitForTimeout(300)
+ await p.locator('.study-clean').waitFor({state:'visible'})
 };
 
 for(const [theme,n,u,expected] of [['bishop',9,'c6c5','d4'],['bishop',10,'g7g5','g5'],['bishop',12,'c8g4','gxf3'],['eMinor',19,'f8b8','h4'],['eMinor',23,'c5c4','Rb4']]){
@@ -30,7 +33,6 @@ for(const [theme,n,u,expected] of [['bishop',9,'c6c5','d4'],['bishop',10,'g7g5',
  assert.equal(await act('ground.state.orientation'),'black');
  assert.equal(await p.locator('.study-summary').count(),0);
  await play(u);
- await p.waitForSelector('.study-clean',{timeout:3500});
  assert.ok((await p.locator('.lesson-reason').innerText()).includes(expected));
  await p.click('.eg-book-switch');
  await p.locator('.lesson-alt[open] [data-step]').last().click();
