@@ -72,6 +72,7 @@ const Openings=(()=>{
    ["Next line",["Další varianta","Seuraava muunnelma","Следующий вариант","Następny wariant","Nächste Variante","次の手順"]],
    ["That belongs to another line. Try this line again.",["Tento tah patří do jiné varianty. Zkuste to znovu.","Tämä siirto kuuluu toiseen muunnelmaan. Yritä uudelleen.","Этот ход из другого варианта. Попробуйте ещё раз.","To ruch z innego wariantu. Spróbuj ponownie.","Der Zug gehört zu einer anderen Variante. Versuche es erneut.","別の手順の手です。この手順を思い出してみましょう。"]],
    ["Try again",["Zkusit znovu","Yritä uudelleen","Попробуйте ещё раз","Spróbuj ponownie","Noch einmal","もう一度"]],
+   ["Unassisted in every round",["Bez pomoci ve všech kolech","Ilman apua joka kierroksella","Без подсказок и ошибок во всех раундах","Bez pomocy w każdej rundzie","In jeder Runde ohne Hilfe","全ラウンドで自力正解"]],
    ["Next review",["Další opakování","Seuraava kertaus","Следующее повторение","Następna powtórka","Nächste Wiederholung","次回の復習"]],
    ["Variations",["Odbočky","Sivumuunnelmat","Ответвления","Odgałęzienia","Nebenvarianten","変化手順"]],
    ["Back to course",["Zpět do kurzu","Takaisin kurssille","К курсу","Wróć do kursu","Zurück zum Kurs","コースに戻る"]],
@@ -1112,14 +1113,23 @@ const Openings=(()=>{
      }
      if(reading){
        const seek=p=>{s.p=p;s.browsing=true;show()},next=s.remaining[0];
+       // An assisted move in guided recall is still a miss, even if the
+       // following blind rounds are perfect. Count distinct decisions only.
+       const score=()=>{
+         const learning=s.kind==='learn';
+         const marks=learning?s.initial.map(p=>!s.errors.has(p)):[...s.firstPass.values()];
+         if(!marks.length)return;
+         const n=marks.filter(Boolean).length;
+         const title=learning?T('每轮都独立答对','每輪都獨立答對','Unassisted in every round'):StudyCoach.t('firstPass');
+         return [Math.round(1000*n/marks.length)/10+'%',title+' · '+n+' / '+marks.length]
+       };
+       const dueTime=()=>state(x).due?T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString(courseLanguages[language],{dateStyle:'short',timeStyle:'short'}):'';
        if(s.done&&!s.browsing){
          grid.classList.add('ac-result');
          const recap=div('ac-recap'),stats=div('ac-numbers');
          recap.append(div('ac-finish',label('✓ '+finish),label(s.initial.length+' / '+s.initial.length)));
-         if(s.firstPass.size){
-           const correct=[...s.firstPass.values()].filter(Boolean).length;
-           stats.append(div('first-score',make('strong','',Math.round(1000*correct/s.firstPass.size)/10+'%'),label(StudyCoach.t('firstPass')+' · '+correct+' / '+s.firstPass.size)))
-         }
+         const result=score();
+         if(result)stats.append(div('first-score',make('strong','',result[0]),label(result[1])))
          if(s.kind==='review'){
            const pending=queue(shelfGroup?group:cat.lines,true);
            stats.append(div('ac-remaining',make('strong','',String(pending.length)),label(daily)));
@@ -1158,7 +1168,7 @@ const Openings=(()=>{
            }
            recap.append(misses)
          }
-         if(state(x).due)recap.append(make('p','obsub',T('下次复习','下次複習','Next review')+' · '+new Date(state(x).due).toLocaleString(courseLanguages[language],{dateStyle:'short',timeStyle:'short'})));
+         if(dueTime())recap.append(make('p','obsub',dueTime()));
          body.append(recap);
          const strip=div('annotated-score ac-summary-line');
          if(alternative)body.append(make('p','ac-mate','✓ '+OpeningOptions.word('mate')+' · '+last.san+'   /   PGN · '+x.line[ply-1]));
@@ -1212,7 +1222,9 @@ const Openings=(()=>{
          if(!next)actions.append(btn(T('返回课程','返回課程','Back to course'),exit));
          actions.classList.add('ac-result-actions');toolbar.append(actions);
          top.append(Courses.bookControl(!!s.browsing,()=>{s.browsing=!s.browsing;show()}));
-         if(!s.browsing)return
+         if(!s.browsing)return;
+         const result=score();
+         if(result)body.prepend(make('p','obsub ac-replay-score',[...result,dueTime()].filter(Boolean).join(' · ')))
        }else body.append(actions);
        const moves=div('study-moves annotated-score');body.append(moves);
        note(0,moves);

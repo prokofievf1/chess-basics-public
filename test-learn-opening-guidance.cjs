@@ -34,7 +34,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await check(/central pawn/);await page.clock.fastForward(1400);
   await play('d2d4');await check(/central pawn/);assert(!await page.locator('.oberr').count());
   await page.locator('.ac-replay').click();
-  await ask();await page.clock.fastForward(1400);await play('e2e4');
+  await ask();await page.clock.fastForward(1400);
+  await play('d2d4');await check(/再试一次/);
+  await play('e2e4');
   await check(/counterclaim[\s\S]*pressure/);
   await ask();await play('g1f3');
   await check(/轮次 2\/3/);
@@ -43,7 +45,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
       await check(new RegExp('轮次 '+n+'/3 · 走法 '+(i+1)+'/2'));
       await panel.getByText('白方走',{exact:true}).waitFor();
       assert(!await page.locator('.ac-recall').count());
-      if(n===2&&!i){await play('d2d4');await check(/再试一次/)}
       await play(m)
     }
   }
@@ -53,6 +54,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await correction.locator('.ac-wrong-san').click();
   await check(/Compare the alternative here/);
   await page.locator('.ac-foot button').first().click();await check(/50%/);assert.deepEqual(errors,[]);
-  console.log('Demonstration, replay, blind recall, annotation placement and first independent accuracy OK.');
+  await page.locator('.ac-seek button').first().click();
+  assert.match(await panel.locator('.ac-replay-score').innerText(),/50%.*每轮都独立答对.*1 \/ 2.*下次复习/);
+  await page.locator('.eg-book-switch').click();
+  assert.match(await panel.locator('.first-score').innerText(),/50%/);
+  assert.deepEqual(errors,[]);
+  console.log('Guided miss survives two perfect rounds, selective retry and annotated replay.');
  }finally{await browser.close()}
 })()
