@@ -2,6 +2,7 @@ package org.chessbasics.offline;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -27,6 +28,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private boolean fullscreen = true;
     private boolean handlingBack;
+    private int densityDpi;
     private ValueCallback<Uri[]> fileResult;
 
     @Override protected void onActivityResult(int code, int result, Intent intent) {
@@ -64,6 +66,7 @@ public final class MainActivity extends Activity {
             setContentView(message);
             return;
         }
+        densityDpi = getResources().getConfiguration().densityDpi;
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         String defaultAgent = web.getSettings().getUserAgentString();
@@ -138,6 +141,29 @@ public final class MainActivity extends Activity {
         setContentView(web);
         applyFullscreen();
         web.loadUrl(BASE + "index.html");
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if (densityDpi == config.densityDpi) return;
+        densityDpi = config.densityDpi;
+        // A display-size change can leave WebView using its previous CSS viewport
+        // when the physical window is unchanged. Request a real resize without
+        // reloading the document or losing the learner's current decision.
+        if (web == null) return;
+        web.post(() -> {
+            if (web == null || web.getWidth() < 2) return;
+            ViewGroup.LayoutParams params = web.getLayoutParams();
+            params.width = web.getWidth() - 1;
+            web.setLayoutParams(params);
+            WebView current = web;
+            current.postOnAnimation(() -> current.postOnAnimation(() -> {
+                if (web == null) return;
+                ViewGroup.LayoutParams normal = web.getLayoutParams();
+                normal.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                web.setLayoutParams(normal);
+            }));
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
