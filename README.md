@@ -38,3 +38,14 @@ Connect Lichess, enter a Chess.com username or import games from a PGN. **Mistak
 | Android | Download the APK and open it on your device to install. |
 | Debian 12+ or Ubuntu 24.04+ | Download the DEB and install it with your package manager. |
 
+## Get involved
+
+Chess Basics is a learning project as well as an application. Feedback from learners and coaches is particularly valuable:
+
+- Are the explanations clear enough to apply the idea in a new position?
+- Where do you get stuck in a course, opening review or mistake-review session?
+- What would make a regular practice routine easier to maintain?
+
+For bugs or feature suggestions, [open a GitHub issue](https://github.com/prokofievf1/chess-basics-public/issues) and include your platform, app version and a reproducible example where possible. Please avoid including account credentials, private game records or other personal information in public reports.
+
+For more about the developer and related educational projects, see [Jinren Xu's portfolio](https://github.com/prokofievf1). The [Puzzle Variants collection](https://github.com/prokofievf1/chess-basics-puzzle-variants) contains separate public PGN exercises for studying chess rules across transformed board positions.
